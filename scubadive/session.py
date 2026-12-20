@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional, Protocol
 
-from .commands import parse_reply
+from .commands import Command, parse_reply
 from .config import Config, ModelSpec
 from .executor import CommandResult, DesktopExecutor
 from .geometry import Picture
@@ -32,6 +32,28 @@ class SessionEvent:
 
 class SessionError(Exception):
     pass
+
+
+def _needs_pointer(cmd: Command) -> bool:
+    """Commands that act at the current pointer instead of explicit X,Y."""
+    if cmd.name == "move":
+        return bool(cmd.relative)
+    if cmd.name in ("click", "up"):
+        return cmd.x is None or cmd.y is None or bool(cmd.relative)
+    return cmd.name in ("scroll", "inspect")
+
+
+def _first_bad_line(reply: str, parsed: int) -> str:
+    """The command line parse_reply stopped at, after `parsed` good ones."""
+    seen = 0
+    for line in reply.splitlines():
+        s = line.strip()
+        if not s or s.startswith("# ") or s.startswith("```"):
+            continue
+        if seen == parsed:
+            return s
+        seen += 1
+    return ""
 
 
 class _Model(Protocol):
@@ -89,6 +111,7 @@ class Session:
         self.drawings = self.executor.drawings
         self.last_error = ""
         self._feedback = ""
+        self._unparsed_line = ""
         self.lock = threading.RLock()
         self._closing = self.executor.cancel_requested
         self.on_event = on_event
@@ -158,6 +181,7 @@ class Session:
             picture_height=pic.height,
             extra=self.system_prompt_extra,
             notes=notes or None,
+            platform_name=getattr(self.source, "name", "macos"),
         )
 
     def _release_inputs(self) -> None:
@@ -230,12 +254,14 @@ class Session:
         for step in range(max_steps):
             self._check_open()
             pic = self.platform.picture()
-            target = self.platform.pointer() if self.live else None
+            target = self._live_pointer() if self.live else None
             supplied = image if step == 0 else None
             frame = self._frame(pic, supplied) if self.vision or supplied is not None else None
             request = text
             if self._feedback:
                 request = f"Previous results:\n{self._feedback}\nGoal: {text}"
+            elif step:
+                request = f"Goal: {text}"
             reply = self._ask_model(pic, request, frame)
             self._check_open()
             self.turn_index += 1
@@ -247,6 +273,7 @@ class Session:
             commands, error = parse_reply(
                 reply, pic, max_bytes=min(self.config.max_command_bytes, self.config.max_reply_bytes)
             )
+            self._unparsed_line = _first_bad_line(reply, len(commands)) if error else ""
             rejection = "invalid_reply" if error else ""
             if commands:
                 self._emit("computer.commands", commands=[c.raw for c in commands])
@@ -259,13 +286,13 @@ class Session:
                 self._check_open()
                 if (len(commands) != 1 or commands[0].duration_ms
                         or commands[0].name in ("hold", "down", "confirm", "wait", "sleep")
-                        or not self._reviewable_state(commands[0].name)):
+                        or not self._reviewable_state(commands[0].name, commands[0])):
                     veto, rejection = "Live review requires one self-contained command.", "review_scope"
                 elif self.review is None or self.review(commands[0].raw) is not True:
                     veto, rejection = "Review declined.", "review_declined"
                 else:
                     self._check_open()
-                    if self.platform.picture() != pic or self.platform.pointer() != target:
+                    if self.platform.picture() != pic or self._live_pointer() != target:
                         veto, rejection = "Display or pointer changed during review.", "target_changed"
                     elif self.vision and self._frame(pic) != frame:
                         veto, rejection = "Display image changed during review.", "target_changed"
@@ -304,9 +331,22 @@ class Session:
                 break
         return all_results
 
-    def _reviewable_state(self, action: str) -> bool:
+    def _live_pointer(self):
+        """The pointer for the review guard, or None where it cannot be read back."""
+        if getattr(self.platform, "pointer_unknown", False):
+            return None
+        return self.platform.pointer()
+
+    def _reviewable_state(self, action: str, cmd: Command | None = None) -> bool:
+        if cmd is not None and not self._pointer_readable() and _needs_pointer(cmd):
+            # KDE and GNOME Wayland cannot read the pointer back, so the guard
+            # could not notice it moving during review. Require explicit X,Y.
+            return False
         return (self.executor.platform is self.platform and self.executor.confirmation is None
                 and (not self.executor.any_held or action in ("release", "hangup")))
+
+    def _pointer_readable(self) -> bool:
+        return not getattr(self.platform, "_shell", "") or getattr(self.platform, "dry_run", False)
 
     def _ask_model(self, picture: Picture, request: str, image: str | None) -> str:
         keep = max(1, self.config.history_turns) * 2
@@ -329,7 +369,14 @@ class Session:
         return reply
 
     def _record_feedback(self, results: list[CommandResult], rejection: str | None) -> None:
-        lines = [f"Rejected reply: {rejection}"] if rejection else []
+        lines = []
+        if rejection:
+            lines.append(f"Rejected reply: {rejection}")
+            bad = self._unparsed_line
+            if bad:
+                lines.append(f"The line that failed was: {bad[:200]}")
+                lines.append("Reply again with only the listed commands, one per line, "
+                             "without brackets, markdown or tool-call syntax.")
         for r, row in zip(results, self.record[-len(results):]):
             status = f"{row['effect']} ({row['evidence']})"
             detail = {k: v for k, v in r.detail.items() if k not in ("text", "reason")}

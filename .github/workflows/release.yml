@@ -1,0 +1,177 @@
+name: Release
+
+# Build once, test the built files on every OS, then publish.
+#   - Pull requests and pushes to main: build and test only (a dry run).
+#   - A v* tag (for example v0.2.0): also create the GitHub Release with the
+#     wheel, source archive, single-file .pyz, SHA256SUMS and build provenance.
+#   - PyPI: runs on a tag only when the repository variable PUBLISH_PYPI is
+#     "true" and PyPI trusted publishing is set up for this workflow and the
+#     "pypi" environment. No API token is stored.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Read the version
+        id: version
+        run: |
+          version="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          pkg="$(python -c 'import scubadive; print(scubadive.__version__)')"
+          test "$version" = "$pkg" || { echo "::error::pyproject $version != scubadive.__version__ $pkg"; exit 1; }
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            test "${GITHUB_REF_NAME#v}" = "$version" || { echo "::error::tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build wheel, source archive and single-file app
+        run: |
+          python -m pip install --disable-pip-version-check build==1.3.0 twine==6.2.0
+          python -m build --outdir dist .
+          python tools/build_zipapp.py --out dist
+          python -m twine check --strict dist/*.whl dist/*.tar.gz
+          cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  # The full source test suite (same as CI) must pass on the tagged commit too,
+  # so a release never depends only on the built-file smoke tests.
+  ci:
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/ci.yml
+
+  test-dist:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest, windows-latest]
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Verify checksums
+        shell: bash
+        working-directory: dist
+        run: |
+          if command -v sha256sum >/dev/null; then sha256sum -c SHA256SUMS; else shasum -a 256 -c SHA256SUMS; fi
+      - name: Install the built wheel, not the checkout
+        shell: bash
+        run: python -m pip install --disable-pip-version-check --no-deps dist/*.whl
+      - name: Installed console script and module
+        working-directory: ${{ runner.temp }}
+        run: python -I "${{ github.workspace }}/tools/smoke_install.py"
+      - name: Single-file app
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          pyz="$(ls "$GITHUB_WORKSPACE"/dist/*.pyz)"
+          python "$pyz" --version
+          out="$(printf 'move 10,10\nclick\ntext it'"'"'s done\n' | python "$pyz" exec --platform memory)"
+          echo "$out"
+          test "$(printf '%s\n' "$out" | grep -c '^ok')" = 3
+          python "$pyz" prompt --platform windows | grep -q 'ctrl+c'
+          python "$pyz" doctor --json > doctor.json || true
+          python -c "import json; d=json.load(open('doctor.json')); assert d['version'] and d['checks'], d"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, test-dist, ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Build provenance for every file
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/*.pyz
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+          v = os.environ["VERSION"]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"^## {re.escape(v)}\b.*?$(.*?)(?=^## |\Z)", text, re.S | re.M)
+          if not m:
+              raise SystemExit(f"CHANGELOG.md has no '## {v}' section")
+          pathlib.Path("notes.md").write_text(m.group(1).strip() + "\n", encoding="utf-8")
+          PY
+          cat notes.md
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" --title "Scubadive $VERSION" \
+            --notes-file notes.md --verify-tag
+
+  pypi:
+    # Only after the GitHub Release (with provenance) succeeded.
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_PYPI == 'true'
+    needs: [build, release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/scubadive/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Keep only the wheel and source archive
+        run: rm -f dist/*.pyz dist/SHA256SUMS
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

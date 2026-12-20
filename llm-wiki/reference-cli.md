@@ -8,6 +8,11 @@ Generated from `scubadive.cli.build_parser()`.
 
 - `-h`, `--help`: show this help message and exit
 - `--config`: config file (JSON or TOML)
+- `--version`: show program's version number and exit
+
+## `scubadive doctor`
+
+- `--json` <json> (default `False`): machine-readable output
 
 ## `scubadive platforms`
 
@@ -52,6 +57,7 @@ Generated from `scubadive.cli.build_parser()`.
 
 - `--width` <width>, type `float`
 - `--height` <height>, type `float`
+- `--platform` <platform>: prompt variant (default macos)
 
 ## `scubadive serve`
 

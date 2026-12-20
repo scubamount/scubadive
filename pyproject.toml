@@ -4,10 +4,40 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scubadive"
-version = "0.1.0"
-description = "Clean-room Scubadive computer-use agent with user-supplied models and cross-platform desktop backends"
+version = "0.2.0"
+description = "Give your AI a desktop: connect your own model to the mouse, keyboard and screen on macOS, Windows and Linux"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "scubamount" }]
 requires-python = ">=3.11"
 dependencies = []
+keywords = ["computer-use", "desktop-automation", "agent", "llm", "accessibility"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Desktop Environment",
+    "Topic :: Software Development :: Testing",
+]
+
+[project.optional-dependencies]
+# Live input on macOS. Rehearsal, parsing and every other platform need nothing.
+macos = ["pyobjc-framework-Quartz>=10; sys_platform == 'darwin'"]
+
+[project.urls]
+Homepage = "https://scubamount.github.io/scubadive/"
+Source = "https://github.com/scubamount/scubadive"
+Issues = "https://github.com/scubamount/scubadive/issues"
+Changelog = "https://github.com/scubamount/scubadive/blob/main/CHANGELOG.md"
 
 [project.scripts]
 scubadive = "scubadive.cli:main"

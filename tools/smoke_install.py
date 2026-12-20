@@ -21,7 +21,9 @@ def main() -> None:
     assert not package.is_relative_to(checkout), package
     installed = dist.locate_file("scubadive/__init__.py")
     assert package == Path(str(installed)).resolve(), package
-    assert dist.version == scubadive.__version__ and not dist.requires, dist.metadata
+    # Only the optional macOS extra may declare a dependency.
+    core = [r for r in dist.requires or [] if "extra ==" not in r]
+    assert dist.version == scubadive.__version__ and not core, dist.metadata
     assert find_spec("scubadive.tests") is None, "tests shipped in wheel"
 
     script = Path(sysconfig.get_path("scripts")) / (

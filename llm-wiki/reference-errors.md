@@ -7,14 +7,14 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.cli`
 
-- L90: `Native input requires --live. Omit --platform for rehearsal.`
-- L94: `Select a native platform for --live or --vision.`
-- L119: `For literal capture commands use exec --live --vision.`
-- L163: `Configure a model or use --model echo for the offline demo.`
-- L166: `The echo ID is reserved for the offline demo.`
-- L174: `The echo demo cannot use live input or vision.`
-- L176: `Live model actions require an interactive terminal for review.`
-- L212: `A request is required.`
+- L97: `Native input requires --live. Omit --platform for rehearsal.`
+- L101: `Select a native platform for --live or --vision.`
+- L126: `For literal capture commands use exec --live --vision.`
+- L170: `Configure a model or use --model echo for the offline demo.`
+- L173: `The echo ID is reserved for the offline demo.`
+- L181: `The echo demo cannot use live input or vision.`
+- L183: `Live model actions require an interactive terminal for review.`
+- L219: `A request is required.`
 
 ## `scubadive.codec`
 
@@ -25,126 +25,127 @@ produce; tests assert many of them verbatim.
 ## `scubadive.commands`
 
 - L166: `Invalid quoting: {exc}`
-- L173: `Invalid {what} {text!r}.`
-- L177: `Invalid {what} {text!r}.`
-- L184: `Missing {what}.`
-- L191: `Choose left, right, or middle for a mouse button.`
-- L197: `Duration must be a finite, non-negative number of milliseconds.`
-- L203: `Duration must be a finite, non-negative number of milliseconds.`
-- L207: `Duration must be a finite, non-negative number of milliseconds.`
-- L218: `Use move X,Y [SPEED].`
-- L222: `Use move X,Y with two finite coordinates. Absolute coordinates must be within the picture.`
-- L230: `Move speed must be finite and at least 1 desktop point per second.`
-- L254: `Unexpected click argument {t!r}.`
-- L274: `For remote drags, hold the mouse button, move through intermediate waypoints, then release.`
-- L279: `Use drag X1,Y1 X2,Y2 [left|right|middle].`
-- L286: `Use scrollDY or scrollDY,DX with integer pixels.`
-- L292: `Use scrollDY or scrollDY,DX with integer pixels.`
-- L301: `Use scrollDY or scrollDY,DX with integer pixels.`
-- L305: `Use scrollDY or scrollDY,DX with integer pixels.`
-- L314: `Missing key.`
-- L323: `Use press KEY [MILLISECONDS].`
-- L331: `Unexpected press argument {toks[i]!r}.`
-- L338: `Use hold KEY or hold left|right|middle.`
-- L357: `Use down [left|right|middle].`
-- L384: `Use {name} TEXT.`
-- L399: `Duration must be a finite, non-negative number of milliseconds.`
-- L408: `Duration must be a finite, non-negative number of milliseconds.`
-- L412: `Duration must be a finite, non-negative number of milliseconds.`
-- L416: `Use sleep or sleepMILLISECONDS.`
-- L420: `Duration must be a finite, non-negative number of milliseconds.`
-- L424: `Duration must be a finite, non-negative number of milliseconds.`
-- L432: `Use sleep or sleepMILLISECONDS.`
-- L439: `Use wait TIMESTAMP with one finite, nonnegative monotonic reference timestamp in seconds.`
-- L445: `Use wait TIMESTAMP with one finite, nonnegative monotonic reference timestamp in seconds.`
-- L449: `Use wait TIMESTAMP with one finite, nonnegative monotonic reference timestamp in seconds.`
-- L453: `The wait timestamp is too large.`
-- L461: `Use confirm MILLISECONDS X,Y with a positive duration.`
-- L465: `Use confirm MILLISECONDS X,Y with a positive duration.`
-- L469: `Use confirm MILLISECONDS X,Y with a positive duration.`
-- L473: `Use confirm MILLISECONDS X,Y with absolute picture coordinates.`
-- L483: `Use {name} X1,Y1,X2,Y2.`
-- L486: `Use {name} X1,Y1,X2,Y2.`
-- L490: `Use {name} X1,Y1,X2,Y2.`
-- L492: `{name} requires integer picture coordinates.`
-- L495: `{name} takes no arguments.`
-- L501: `release takes no arguments and clears all holds.`
-- L514: `Missing tint color.`
-- L518: `Invalid color {tail[i + 1]!r}.`
-- L522: `radius is nonnegative.`
-- L526: `radius is nonnegative.`
-- L528: `radius is nonnegative.`
-- L532: `Missing drawing id.`
-- L536: `Invalid drawing id {tail[i + 1]!r}.`
-- L540: `Missing {t} color.`
-- L544: `Invalid color {tail[i + 1]!r}.`
-- L549: `Width and size must be positive finite numbers.`
-- L553: `Width and size must be positive finite numbers.`
-- L557: `Width and size must be positive finite numbers.`
-- L562: `Missing text style.`
-- L570: `Width and size must be positive finite numbers.`
-- L574: `Width and size must be positive finite numbers.`
-- L578: `Width and size must be positive finite numbers.`
-- L583: `Missing font name.`
-- L590: `Unknown drawing option {t!r}.`
-- L599: `platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]; nonempty corners, radius is nonnegative.`
-- L604: `platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]; nonempty corners, radius is nonnegative.`
-- L610: `platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]; nonempty corners, radius is nonnegative.`
-- L614: `platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]; nonempty corners, radius is nonnegative.`
-- L643: `label X,Y ... : TEXT requires a coordinate pair.`
-- L657: `Invalid color {t!r}.`
-- L660: `Unknown label option {t!r}.`
-- L665: `polyline X1,Y1 X2,Y2 ... [COLOR] [stroke COLOR] [width N] [id NAME]; at least two different points.`
-- L673: `polyline X1,Y1 X2,Y2 ... [COLOR] [stroke COLOR] [width N] [id NAME]; at least two different points.`
-- L685: `Unknown drawing command.`
-- L689: `arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME].`
-- L694: `arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME].`
-- L700: `arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME].`
-- L704: `Coordinates and circle radius must be inside the picture.`
-- L720: `circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME].`
-- L725: `circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME].`
-- L731: `circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME].`
-- L735: `Coordinates and circle radius must be inside the picture.`
-- L771: `Invalid {name} coordinates.`
-- L773: `line X1,Y1,X2,Y2 [COLOR] [stroke COLOR] [width N] [id NAME]; different endpoints inside the picture.`
-- L777: `rect X1,Y1,X2,Y2 [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]; nonempty top-left to bottom-right inside the picture.`
-- L790: `Unknown drawing command.`
-- L804: `Unknown ink tool.`
-- L809: `Use text1 [COLOR] [SIZE] X,Y:TEXT. Only text1 accepts text.`
-- L814: `Start a label with X,Y:TEXT.`
-- L818: `Start a label with X,Y:TEXT.`
-- L822: `Start a label with X,Y:TEXT.`
-- L829: `Use @1 to @10000 on pens, bg or erase.`
-- L839: `Unexpected ink token {t!r}.`
-- L841: `Unexpected ink token {t!r}.`
-- L854: `Use @1 to @10000 on pens, bg or erase.`
-- L873: `Unknown ink command {t!r}.`
-- L876: `Use bg on [COLOR] or bg off for text backgrounds. Marker actions are move, down and up.`
-- L880: `Use bg move [@SPEED] X,Y. Set color and width with bg down.`
-- L886: `Use selection copy, selection cut or selection paste [X,Y].`
-- L890: `Unknown ink tool.`
-- L894: `Start with an absolute point.`
-- L898: `Unknown ink tool.`
-- L900: `Start with an absolute point.`
-- L914: `Invalid command argument.`
-- L920: `Expected a Scubadive app command.`
-- L928: `{low} takes no arguments.`
-- L948: `Use text TEXT.`
-- L976: `Use task activate|dismiss|finish TASK_ID.`
-- L984: `Unknown symbolic hotkey.`
-- L988: `Missing hotkey.`
-- L990: `Unexpected hotkey argument.`
-- L1000: `Expected a Scubadive app command.`
-- L1015: `Screenshot region must be inside the picture and have positive area.`
-- L1021: `Absolute mouse coordinates must be within the picture. Use + or - in move for relative offsets.`
-- L1027: `Absolute mouse coordinates must be within the picture. Use + or - in move for relative offsets.`
-- L1032: `Use confirm MILLISECONDS X,Y with absolute picture coordinates.`
-- L1038: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
-- L1044: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
-- L1050: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
-- L1055: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
-- L1061: `Coordinates and circle radius must be inside the picture.`
-- L1074: `input exceeds {max_bytes}-byte limit`
+- L181: `Start a label with X,Y:TEXT.`
+- L191: `Invalid {what} {text!r}.`
+- L195: `Invalid {what} {text!r}.`
+- L202: `Missing {what}.`
+- L209: `Choose left, right, or middle for a mouse button.`
+- L215: `Duration must be a finite, non-negative number of milliseconds.`
+- L221: `Duration must be a finite, non-negative number of milliseconds.`
+- L225: `Duration must be a finite, non-negative number of milliseconds.`
+- L236: `Use move X,Y [SPEED].`
+- L240: `Use move X,Y with two finite coordinates. Absolute coordinates must be within the picture.`
+- L248: `Move speed must be finite and at least 1 desktop point per second.`
+- L272: `Unexpected click argument {t!r}.`
+- L292: `For remote drags, hold the mouse button, move through intermediate waypoints, then release.`
+- L297: `Use drag X1,Y1 X2,Y2 [left|right|middle].`
+- L304: `Use scrollDY or scrollDY,DX with integer pixels.`
+- L310: `Use scrollDY or scrollDY,DX with integer pixels.`
+- L319: `Use scrollDY or scrollDY,DX with integer pixels.`
+- L323: `Use scrollDY or scrollDY,DX with integer pixels.`
+- L332: `Missing key.`
+- L341: `Use press KEY [MILLISECONDS].`
+- L349: `Unexpected press argument {toks[i]!r}.`
+- L356: `Use hold KEY or hold left|right|middle.`
+- L375: `Use down [left|right|middle].`
+- L402: `Use {name} TEXT.`
+- L417: `Duration must be a finite, non-negative number of milliseconds.`
+- L426: `Duration must be a finite, non-negative number of milliseconds.`
+- L430: `Duration must be a finite, non-negative number of milliseconds.`
+- L434: `Use sleep or sleepMILLISECONDS.`
+- L438: `Duration must be a finite, non-negative number of milliseconds.`
+- L442: `Duration must be a finite, non-negative number of milliseconds.`
+- L450: `Use sleep or sleepMILLISECONDS.`
+- L457: `Use wait TIMESTAMP with one finite, nonnegative monotonic reference timestamp in seconds.`
+- L463: `Use wait TIMESTAMP with one finite, nonnegative monotonic reference timestamp in seconds.`
+- L467: `Use wait TIMESTAMP with one finite, nonnegative monotonic reference timestamp in seconds.`
+- L471: `The wait timestamp is too large.`
+- L479: `Use confirm MILLISECONDS X,Y with a positive duration.`
+- L483: `Use confirm MILLISECONDS X,Y with a positive duration.`
+- L487: `Use confirm MILLISECONDS X,Y with a positive duration.`
+- L491: `Use confirm MILLISECONDS X,Y with absolute picture coordinates.`
+- L501: `Use {name} X1,Y1,X2,Y2.`
+- L504: `Use {name} X1,Y1,X2,Y2.`
+- L508: `Use {name} X1,Y1,X2,Y2.`
+- L510: `{name} requires integer picture coordinates.`
+- L513: `{name} takes no arguments.`
+- L519: `release takes no arguments and clears all holds.`
+- L532: `Missing tint color.`
+- L536: `Invalid color {tail[i + 1]!r}.`
+- L540: `radius is nonnegative.`
+- L544: `radius is nonnegative.`
+- L546: `radius is nonnegative.`
+- L550: `Missing drawing id.`
+- L554: `Invalid drawing id {tail[i + 1]!r}.`
+- L558: `Missing {t} color.`
+- L562: `Invalid color {tail[i + 1]!r}.`
+- L567: `Width and size must be positive finite numbers.`
+- L571: `Width and size must be positive finite numbers.`
+- L575: `Width and size must be positive finite numbers.`
+- L580: `Missing text style.`
+- L588: `Width and size must be positive finite numbers.`
+- L592: `Width and size must be positive finite numbers.`
+- L596: `Width and size must be positive finite numbers.`
+- L601: `Missing font name.`
+- L608: `Unknown drawing option {t!r}.`
+- L617: `platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]; nonempty corners, radius is nonnegative.`
+- L622: `platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]; nonempty corners, radius is nonnegative.`
+- L628: `platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]; nonempty corners, radius is nonnegative.`
+- L632: `platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]; nonempty corners, radius is nonnegative.`
+- L661: `label X,Y ... : TEXT requires a coordinate pair.`
+- L675: `Invalid color {t!r}.`
+- L678: `Unknown label option {t!r}.`
+- L683: `polyline X1,Y1 X2,Y2 ... [COLOR] [stroke COLOR] [width N] [id NAME]; at least two different points.`
+- L691: `polyline X1,Y1 X2,Y2 ... [COLOR] [stroke COLOR] [width N] [id NAME]; at least two different points.`
+- L703: `Unknown drawing command.`
+- L707: `arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME].`
+- L712: `arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME].`
+- L718: `arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME].`
+- L722: `Coordinates and circle radius must be inside the picture.`
+- L738: `circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME].`
+- L743: `circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME].`
+- L749: `circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME].`
+- L753: `Coordinates and circle radius must be inside the picture.`
+- L789: `Invalid {name} coordinates.`
+- L791: `line X1,Y1,X2,Y2 [COLOR] [stroke COLOR] [width N] [id NAME]; different endpoints inside the picture.`
+- L795: `rect X1,Y1,X2,Y2 [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]; nonempty top-left to bottom-right inside the picture.`
+- L808: `Unknown drawing command.`
+- L822: `Unknown ink tool.`
+- L827: `Use text1 [COLOR] [SIZE] X,Y:TEXT. Only text1 accepts text.`
+- L832: `Start a label with X,Y:TEXT.`
+- L836: `Start a label with X,Y:TEXT.`
+- L840: `Start a label with X,Y:TEXT.`
+- L847: `Use @1 to @10000 on pens, bg or erase.`
+- L857: `Unexpected ink token {t!r}.`
+- L859: `Unexpected ink token {t!r}.`
+- L872: `Use @1 to @10000 on pens, bg or erase.`
+- L891: `Unknown ink command {t!r}.`
+- L894: `Use bg on [COLOR] or bg off for text backgrounds. Marker actions are move, down and up.`
+- L898: `Use bg move [@SPEED] X,Y. Set color and width with bg down.`
+- L904: `Use selection copy, selection cut or selection paste [X,Y].`
+- L908: `Unknown ink tool.`
+- L912: `Start with an absolute point.`
+- L916: `Unknown ink tool.`
+- L918: `Start with an absolute point.`
+- L932: `Invalid command argument.`
+- L938: `Expected a Scubadive app command.`
+- L952: `{low} takes no arguments.`
+- L972: `Use text TEXT.`
+- L1000: `Use task activate|dismiss|finish TASK_ID.`
+- L1008: `Unknown symbolic hotkey.`
+- L1012: `Missing hotkey.`
+- L1014: `Unexpected hotkey argument.`
+- L1024: `Expected a Scubadive app command.`
+- L1039: `Screenshot region must be inside the picture and have positive area.`
+- L1045: `Absolute mouse coordinates must be within the picture. Use + or - in move for relative offsets.`
+- L1051: `Absolute mouse coordinates must be within the picture. Use + or - in move for relative offsets.`
+- L1056: `Use confirm MILLISECONDS X,Y with absolute picture coordinates.`
+- L1062: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
+- L1068: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
+- L1074: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
+- L1079: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
+- L1085: `Coordinates and circle radius must be inside the picture.`
+- L1098: `input exceeds {max_bytes}-byte limit`
 
 ## `scubadive.config`
 
@@ -176,26 +177,26 @@ produce; tests assert many of them verbatim.
 - L168: `Unsupported Scubadive command {cmd.name}.`
 - L257: `Mouse move must end within a display.`
 - L258: `Absolute mouse coordinates must be within the picture. Use + or - in move for relative offsets.`
-- L282: `Mouse button is already held.`
-- L315: `Mouse button is already held.`
-- L335: `Mouse button is already held.`
-- L350: `Mouse button is not held.`
-- L363: `{name} is unavailable in the current keyboard layout. Use text for literal text.`
-- L367: `{name} is already held. Use release before tapping it.`
-- L426: `Use release before text when any keys or modifiers are held.`
-- L430: `Oversized text command.`
-- L434: `Text input is unavailable on this platform.`
-- L440: `Symbolic hotkeys are disabled on this platform.`
-- L442: `Use release before a symbolic hotkey when keys or mouse buttons are held.`
-- L474: `The confirm command requires the local Mac.`
-- L476: `Use release before confirm.`
-- L491: `Image clipboard is unavailable on this platform.`
-- L496: `Invalid screenshot region.`
-- L507: `Region capture is unavailable on this platform.`
-- L512: `Capture dimensions do not match the requested picture.`
-- L606: `Task commands require a session store.`
-- L609: `A numeric task ID is required.`
-- L617: `Unknown task action.`
+- L289: `Mouse button is already held.`
+- L322: `Mouse button is already held.`
+- L342: `Mouse button is already held.`
+- L357: `Mouse button is not held.`
+- L370: `{name} is unavailable in the current keyboard layout. Use text for literal text.`
+- L374: `{name} is already held. Use release before tapping it.`
+- L433: `Use release before text when any keys or modifiers are held.`
+- L437: `Oversized text command.`
+- L441: `Text input is unavailable on this platform.`
+- L447: `Symbolic hotkeys are disabled on this platform.`
+- L449: `Use release before a symbolic hotkey when keys or mouse buttons are held.`
+- L481: `The confirm command requires the local Mac.`
+- L483: `Use release before confirm.`
+- L498: `Image clipboard is unavailable on this platform.`
+- L503: `Invalid screenshot region.`
+- L514: `Region capture is unavailable on this platform.`
+- L519: `Capture dimensions do not match the requested picture.`
+- L613: `Task commands require a session store.`
+- L616: `A numeric task ID is required.`
+- L624: `Unknown task action.`
 
 ## `scubadive.geometry`
 
@@ -209,16 +210,16 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.models`
 
-- L158: `model HTTP {exc.code}`
-- L160: `model connection failed`
-- L164: `unexpected model response`
-- L178: `command model has no command`
-- L201: `command model timed out`
-- L203: `could not start command model`
-- L205: `command model exited {proc.returncode}`
-- L218: `script model has no callable`
-- L241: `unknown model {model_id!r}`
-- L255: `unknown model provider {spec.provider!r}`
+- L161: `model HTTP {exc.code}`
+- L163: `model connection failed`
+- L167: `unexpected model response`
+- L181: `command model has no command`
+- L216: `command model timed out`
+- L218: `could not start command model`
+- L220: `command model exited {proc.returncode}`
+- L233: `script model has no callable`
+- L256: `unknown model {model_id!r}`
+- L270: `unknown model provider {spec.provider!r}`
 
 ## `scubadive.platforms.__init__`
 
@@ -247,22 +248,27 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.platforms.linux`
 
-- L128: `{args[0]} is not installed`
-- L133: `{args[0]} failed or timed out`
-- L135: `{args[0]} exited with status {result.returncode}`
-- L167: `No active Wayland or X11 display`
-- L180: `Invalid monitor geometry`
-- L186: `Invalid Hyprland monitor data`
-- L188: `No active Hyprland monitors`
-- L203: `xrandr returned no active display`
-- L213: `Unknown display`
-- L227: `No screenshot available in dry run`
-- L257: `Hyprland returned no pointer location`
-- L262: `xdotool returned no pointer location`
-- L270: `Hyprland rejected the pointer move`
-- L299: `Wayland wheel scrolling is unsupported`
-- L311: `Unsupported key {key!r}. Use text for literal text.`
-- L336: `Symbolic hotkeys are unsupported on Linux`
+- L129: `{args[0]} is not installed`
+- L134: `{args[0]} failed or timed out`
+- L138: `ydotool could not reach ydotoold. Start ydotoold and set YDOTOOL_SOCKET; see the README's Linux setup.`
+- L141: `{args[0]} exited with status {result.returncode}`
+- L149: `Install ImageMagick to capture one monitor or a region on KDE or GNOME`
+- L202: `No active Wayland or X11 display`
+- L215: `Invalid monitor geometry`
+- L221: `Invalid Hyprland monitor data`
+- L223: `No active Hyprland monitors`
+- L238: `xrandr returned no active display`
+- L248: `Unknown display`
+- L262: `No screenshot available in dry run`
+- L294: `{tool} wrote no screenshot`
+- L297: `{tool} wrote an empty screenshot`
+- L324: `The pointer position is unknown on KDE or GNOME Wayland. Use an absolute move or click X,Y first.`
+- L334: `Hyprland returned no pointer location`
+- L339: `xdotool returned no pointer location`
+- L350: `Hyprland rejected the pointer move`
+- L398: `Wayland wheel scrolling is unsupported`
+- L410: `Unsupported key {key!r}. Use text for literal text.`
+- L440: `Symbolic hotkeys are unsupported on Linux`
 
 ## `scubadive.platforms.macos`
 
@@ -285,14 +291,18 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.platforms.wsl`
 
-- L149: `Windows PowerShell is unavailable`
-- L159: `PowerShell failed or timed out`
-- L161: `PowerShell exited with status {proc.returncode}`
-- L170: `Invalid Windows virtual screen geometry`
-- L175: `Only the Windows virtual screen is available`
-- L190: `No screenshot available in dry run`
-- L266: `Unsupported key {key!r}. Use text for literal text.`
-- L286: `Symbolic hotkeys are unsupported on Windows`
+- L167: `Windows PowerShell is unavailable`
+- L177: `PowerShell failed or timed out`
+- L179: `PowerShell exited with status {proc.returncode}`
+- L188: `Invalid Windows virtual screen geometry`
+- L193: `Only the Windows virtual screen is available`
+- L208: `No screenshot available in dry run`
+- L284: `Unsupported key {key!r}. Use text for literal text.`
+- L304: `Symbolic hotkeys are unsupported on Windows`
+
+## `scubadive.prompts`
+
+- L94: `Prompt text changed; update _language_for: {old[:40]!r}`
 
 ## `scubadive.protocol`
 
@@ -318,16 +328,16 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.session`
 
-- L68: `Live model actions require a review callback.`
-- L71: `Executor and session must use the same platform.`
-- L73: `A capture-enabled executor requires vision=True.`
-- L77: `Native platforms require live input or vision opt-in.`
-- L81: `Native input requires live=True.`
-- L119: `The echo demo cannot use live input or vision.`
-- L187: `Scubadive session closed.`
-- L218: `Expected a valid PNG observation.`
-- L220: `Display changed. Start a new session.`
-- L225: `max_steps must be positive.`
+- L90: `Live model actions require a review callback.`
+- L93: `Executor and session must use the same platform.`
+- L95: `A capture-enabled executor requires vision=True.`
+- L99: `Native platforms require live input or vision opt-in.`
+- L103: `Native input requires live=True.`
+- L142: `The echo demo cannot use live input or vision.`
+- L211: `Scubadive session closed.`
+- L242: `Expected a valid PNG observation.`
+- L244: `Display changed. Start a new session.`
+- L249: `max_steps must be positive.`
 
 ## `scubadive.store`
 

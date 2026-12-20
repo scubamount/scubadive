@@ -36,14 +36,16 @@ call the app observer. A dry run cannot prove helper or permission availability.
 | Adapter | Native requirements and limits |
 | --- | --- |
 | `linux` on X11 | An X display, `xdotool` for input, `xrandr` or `xdotool` for geometry, ImageMagick `import` or `scrot` for capture. Installing `grim` does not make it an X11 capture tool. |
-| `linux` on Wayland | Hyprland geometry and pointer access through `hyprctl`. `ydotool` requires its input service. Text needs `wtype`, capture needs `grim`. Wheel scrolling is unavailable. |
+| `linux` on Wayland (Hyprland) | Geometry and pointer through `hyprctl`. `ydotool` requires its input service. Text needs `wtype`, capture needs `grim`. Wheel scrolling is unavailable. |
+| `linux` on Wayland (KDE Plasma, GNOME) | Geometry from XWayland's `xrandr`. Pointer, keys, text and wheel through `ydotool` and its `ydotoold` service; a missing service is an error that names it. Capture with `spectacle` (KDE) or `gnome-screenshot` (GNOME); ImageMagick crops one monitor of several or a region. The pointer cannot be read back, so relative moves and plain clicks need an absolute move first. |
 | `macos` | PyObjC Quartz for geometry and input, `screencapture` for PNGs, AppKit for image clipboard. The OS can deny input or capture. |
 | `windows` | Windows PowerShell or PowerShell Core, User32 and System.Drawing. No image clipboard operation. |
 | `wsl` | Windows executable interop and an interactive Windows session. The target is Windows, not a Linux window. No image clipboard operation. |
 | `memory` | Virtual pointer, key and mouse state and an event list. No desktop pixels. |
 
 The `PlatformCapabilities` flags are operation hints. A present executable
-can still fail. Native adapters reject unsupported symbolic hotkeys. Capture
+can still fail. Run `scubadive doctor` to list the helpers this machine has and
+the fix for each missing one; it sends no input. Native adapters reject unsupported symbolic hotkeys. Capture
 commands use picture points, which can differ from the pixel dimensions of a
 PNG. A requested region must be inside the picture and have positive area.
 
