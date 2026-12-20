@@ -2,7 +2,7 @@
 
 Generated inventory of test modules and test functions under
 `scubadive/tests/`. Run them with `python3 -m pytest scubadive/tests -q`.
-Test functions: **199**. Parameterized cases and skips depend on the run.
+Test functions: **223**. Parameterized cases and skips depend on the run.
 
 
 ## `scubadive/tests/test_cli_server.py` (9 functions)
@@ -184,6 +184,33 @@ Test functions: **199**. Parameterized cases and skips depend on the run.
 - `test_impossible_local_input_and_false_cleanup_are_rejected`
 - `test_literal_dry_run_keeps_adapter_name_without_claiming_input`
 - `test_native_dry_run_cannot_claim_observed_input`
+
+## `scubadive/tests/test_regressions.py` (24 functions)
+
+- `test_text_with_apostrophe_is_typed`
+- `test_apostrophes_and_quotes_in_free_text`
+- `test_garbled_reply_is_retried_with_a_useful_message`
+- `test_bracketed_usage_syntax_is_retried`
+- `test_task_stays_in_view_on_a_long_run`
+- `test_model_is_told_which_command_failed`
+- `test_mac_prompt_is_unchanged`
+- `test_prompt_off_mac_uses_ctrl_and_no_spotlight`
+- `test_session_prompt_follows_the_platform`
+- `test_timeout_does_not_leak_into_the_request_body`
+- `test_command_model_gets_the_newest_screenshot`
+- `test_command_model_without_image_has_no_path`
+- `test_kde_wayland_screenshot_uses_spectacle`
+- `test_gnome_wayland_screenshot_uses_gnome_screenshot`
+- `test_kde_wayland_input_uses_ydotool_not_hyprctl`
+- `test_hyprland_keeps_hyprctl`
+- `test_kde_region_capture_crops_in_device_pixels`
+- `test_missing_ydotoold_names_the_daemon`
+- `test_x11_double_click_is_one_call`
+- `test_version_flag_matches_package`
+- `test_doctor_is_read_only_and_names_fixes`
+- `test_doctor_on_memory_is_ready`
+- `test_windows_typing_is_one_call_and_paced`
+- `test_windows_double_click_is_one_call`
 
 ## `scubadive/tests/test_rehearsal.py` (10 functions)
 

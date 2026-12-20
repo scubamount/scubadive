@@ -15,11 +15,11 @@ Models are described by ``ModelSpec`` in scubadive.config.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess
-import urllib.error
-import urllib.request
+import tempfile
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional, Protocol
 
@@ -139,7 +139,8 @@ class OpenAICompatibleModel(ChatModel):
         elif "temperature" in kwargs and kwargs["temperature"] is not None:
             body["temperature"] = kwargs["temperature"]
         for k, v in self.spec.extra.items():
-            if k in ("replies", "reply"):
+            # Client-side settings, not request fields.
+            if k in ("replies", "reply", "timeout"):
                 continue
             body.setdefault(k, v)
         data = json.dumps(body).encode("utf-8")
@@ -147,6 +148,12 @@ class OpenAICompatibleModel(ChatModel):
         key = self.spec.resolved_api_key()
         if key:
             headers["Authorization"] = f"Bearer {key}"
+        # Imported on first request: urllib.request pulls in http.client and
+        # email, which is about half of the CLI's import time.
+        global urllib
+        import urllib.error
+        import urllib.request
+
         req = urllib.request.Request(
             self._endpoint(), data=data, headers=headers, method="POST"
         )
@@ -178,29 +185,41 @@ class CommandModel(ChatModel):
             raise ModelError("command model has no command")
         prompt = "\n\n".join(f"{m.role}: {m.content}" for m in messages)
         env = dict(os.environ)
+        env.pop("SCUBADIVE_IMAGE", None)
         if self.spec.resolved_api_key():
             env.setdefault("SCUBADIVE_MODEL_API_KEY", self.spec.resolved_api_key())
-        payload = json.dumps(
-            {
-                "model": self.spec.model or self.spec.id,
-                "messages": [m.to_dict() for m in messages],
-                "prompt": prompt,
-                "reasoning": self.spec.reasoning,
-            }
-        )
-        try:
-            proc = subprocess.run(
-                args,
-                input=payload.encode("utf-8"),
-                capture_output=True,
-                env=env,
-                timeout=float(kwargs.get("timeout") or 120),
-                check=False,
+        # A local CLI cannot read inline base64 easily, so the newest frame is
+        # also written to a private temporary PNG for the length of the call.
+        image = next((m.image for m in reversed(messages) if m.image), None)
+        with tempfile.TemporaryDirectory(prefix="scubadive-") as tmp:
+            image_path = None
+            if image:
+                image_path = os.path.join(tmp, "screen.png")
+                with open(image_path, "wb") as fh:
+                    fh.write(base64.b64decode(image))
+                env["SCUBADIVE_IMAGE"] = image_path
+            payload = json.dumps(
+                {
+                    "model": self.spec.model or self.spec.id,
+                    "messages": [m.to_dict() for m in messages],
+                    "prompt": prompt,
+                    "reasoning": self.spec.reasoning,
+                    "image_path": image_path,
+                }
             )
-        except subprocess.TimeoutExpired:
-            raise ModelError("command model timed out") from None
-        except OSError:
-            raise ModelError("could not start command model") from None
+            try:
+                proc = subprocess.run(
+                    args,
+                    input=payload.encode("utf-8"),
+                    capture_output=True,
+                    env=env,
+                    timeout=float(kwargs.get("timeout") or self.spec.extra.get("timeout") or 120),
+                    check=False,
+                )
+            except subprocess.TimeoutExpired:
+                raise ModelError("command model timed out") from None
+            except OSError:
+                raise ModelError("could not start command model") from None
         if proc.returncode != 0:
             raise ModelError(f"command model exited {proc.returncode}")
         return proc.stdout.decode("utf-8", "replace")

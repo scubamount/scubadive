@@ -10,6 +10,7 @@ from contextlib import ExitStack, closing, nullcontext
 from typing import Optional
 from urllib.parse import urlsplit
 
+from . import __version__
 from .commands import CommandError, parse_commands, parse_reply
 from .config import Config, ModelSpec
 from .executor import CommandResult, DesktopExecutor, ExecutorError
@@ -28,6 +29,12 @@ def _default_config(extra_path: Optional[str] = None) -> Config:
 def _terminal_text(text: str) -> str:
     # A provider reply can contain terminal control characters.
     return text if text.isprintable() else ascii(text)
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    from .doctor import run
+
+    return run(as_json=args.json)
 
 
 def cmd_platforms(args: argparse.Namespace) -> int:
@@ -230,7 +237,8 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 
 def cmd_prompt(args: argparse.Namespace) -> int:
-    print(build_system_prompt(picture_width=args.width, picture_height=args.height))
+    print(build_system_prompt(picture_width=args.width, picture_height=args.height,
+                              platform_name=args.platform or "macos"))
     return 0
 
 
@@ -252,7 +260,12 @@ def build_parser() -> argparse.ArgumentParser:
         description="Rehearse desktop commands and review model actions",
     )
     p.add_argument("--config", help="config file (JSON or TOML)")
+    p.add_argument("--version", action="version", version=f"scubadive {__version__}")
     sub = p.add_subparsers(dest="command")
+
+    sp = sub.add_parser("doctor", help="check what this machine needs for live input and capture")
+    sp.add_argument("--json", action="store_true", help="machine-readable output")
+    sp.set_defaults(func=cmd_doctor)
 
     sp = sub.add_parser("platforms", help="list platform backends")
     sp.set_defaults(func=cmd_platforms)
@@ -294,6 +307,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("prompt", help="print the system prompt")
     sp.add_argument("--width", type=float)
     sp.add_argument("--height", type=float)
+    sp.add_argument("--platform", choices=("macos", "linux", "windows", "wsl"),
+                    help="prompt variant (default macos)")
     sp.set_defaults(func=cmd_prompt)
 
     sp = sub.add_parser("serve", help="run the local HTTP engine")
@@ -318,6 +333,13 @@ def main(argv: Optional[list[str]] = None) -> int:
         return 1
     except KeyboardInterrupt:
         return 130
+
+
+def _pyz_main() -> None:
+    """Entry point for the single-file scubadive.pyz."""
+    if sys.version_info < (3, 11):
+        sys.exit("scubadive needs Python 3.11 or newer")
+    raise SystemExit(main())
 
 
 if __name__ == "__main__":

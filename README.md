@@ -8,6 +8,49 @@ commands using the same menus and dialogs you use.
 
 [Project site](https://scubamount.github.io/scubadive/) · [Command language](llm-wiki/command-language.md) · [Python and HTTP examples](llm-wiki/recipes.md)
 
+## Install
+
+Scubadive needs Python 3.11 or newer and nothing else.
+
+| Route | Command |
+| --- | --- |
+| One file, no install | Download `scubadive-VERSION.pyz` from the [latest release](https://github.com/scubamount/scubadive/releases/latest), then `python3 scubadive-VERSION.pyz doctor` |
+| pipx or uv | `pipx install scubadive` or `uv tool install scubadive` (from PyPI once published; until then use the wheel from the release) |
+| From a checkout | `python3 -m pip install .` |
+
+For live input on macOS, add the Quartz bindings: `pip install 'scubadive[macos]'`.
+
+Then ask your machine what it is missing:
+
+```sh
+scubadive doctor
+```
+
+`doctor` names each helper that live input and capture need on this platform,
+says whether it is installed, and prints the fix. It sends no input.
+
+### Linux setup
+
+| Desktop | Input | Screenshots |
+| --- | --- | --- |
+| X11 | `xdotool` | ImageMagick `import` or `scrot` |
+| Hyprland | `ydotool` + `hyprctl` | `grim`, text with `wtype` |
+| KDE Plasma (Wayland) | `ydotool` | `spectacle`, geometry from `xrandr` |
+| GNOME (Wayland) | `ydotool` | `gnome-screenshot`, geometry from `xrandr` |
+
+`ydotool` needs its daemon running with access to `/dev/uinput`:
+
+```sh
+sudo ydotoold --socket-path="$XDG_RUNTIME_DIR/.ydotool_socket" --socket-own="$(id -u):$(id -g)" &
+export YDOTOOL_SOCKET="$XDG_RUNTIME_DIR/.ydotool_socket"
+```
+
+If the daemon is not reachable, input fails with an error that names
+`ydotoold`. On KDE and GNOME, ImageMagick is needed only to capture one
+monitor of several or a region. Known limit: KDE's edge barrier can stop the
+pointer at monitor borders, so absolute positioning is reliable on the display
+at the desktop origin.
+
 ## Try the export walkthrough
 
 Open [the local site](site/dist/index.html) in a browser. The desktop cycles
@@ -103,6 +146,19 @@ python3 tools/build_site.py --check
 After changing the source or guides, run both generators without `--check`,
 wiki first. The [wiki index](llm-wiki/index.md) links to the generated CLI,
 configuration, error, event, schema and test references.
+
+### Releasing
+
+1. Set the same version in `pyproject.toml` and `scubadive/__init__.py`, and
+   add a `## VERSION` section to [CHANGELOG.md](CHANGELOG.md).
+2. Push a tag: `git tag vVERSION && git push origin vVERSION`.
+
+The Release workflow builds the wheel, source archive and `.pyz` once, tests
+those exact files on macOS, Windows and Linux with Python 3.11 to 3.13, then
+creates the GitHub Release with `SHA256SUMS` and build provenance. Verify a
+download with `gh attestation verify FILE --repo scubamount/scubadive`. PyPI
+publishing runs only when the repository variable `PUBLISH_PYPI` is `true` and
+PyPI trusted publishing is configured for the `pypi` environment.
 
 ## Origins and scope
 

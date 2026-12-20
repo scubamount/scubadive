@@ -57,7 +57,9 @@
 <p>Generated from <code>scubadive.cli.build_parser()</code>.</p>
 <p><code>scubadive</code>: Rehearse desktop commands and review model actions</p>
 <h2 id="global-options">Global options</h2>
-<ul><li><code>-h</code>, <code>--help</code>: show this help message and exit</li><li><code>--config</code>: config file (JSON or TOML)</li></ul>
+<ul><li><code>-h</code>, <code>--help</code>: show this help message and exit</li><li><code>--config</code>: config file (JSON or TOML)</li><li><code>--version</code>: show program's version number and exit</li></ul>
+<h2 id="scubadive-doctor"><code>scubadive doctor</code></h2>
+<ul><li><code>--json</code> &lt;json&gt; (default <code>False</code>): machine-readable output</li></ul>
 <h2 id="scubadive-platforms"><code>scubadive platforms</code></h2>
 <p>(no options)</p>
 <h2 id="scubadive-models"><code>scubadive models</code></h2>
@@ -71,7 +73,7 @@
 <h2 id="scubadive-run"><code>scubadive run</code></h2>
 <ul><li>positional <code>prompt</code></li><li><code>--model</code> &lt;model&gt;</li><li><code>--platform</code> &lt;platform&gt;</li><li><code>--steps</code> &lt;steps&gt;, type <code>int</code> (default <code>1</code>)</li><li><code>--persist</code> &lt;persist&gt; (default <code>False</code>)</li><li><code>--verbose</code> &lt;verbose&gt; (default <code>False</code>)</li><li><code>--record</code> FILE: create a sanitized JSONL action record</li><li><code>--live</code> &lt;live&gt; (default <code>False</code>): review each proposed action before desktop input</li><li><code>--vision</code> &lt;vision&gt; (default <code>False</code>): send a full display image to the model before every step</li></ul>
 <h2 id="scubadive-prompt"><code>scubadive prompt</code></h2>
-<ul><li><code>--width</code> &lt;width&gt;, type <code>float</code></li><li><code>--height</code> &lt;height&gt;, type <code>float</code></li></ul>
+<ul><li><code>--width</code> &lt;width&gt;, type <code>float</code></li><li><code>--height</code> &lt;height&gt;, type <code>float</code></li><li><code>--platform</code> &lt;platform&gt;: prompt variant (default macos)</li></ul>
 <h2 id="scubadive-serve"><code>scubadive serve</code></h2>
 <ul><li><code>--host</code> &lt;host&gt;</li><li><code>--port</code> &lt;port&gt;, type <code>int</code></li><li><code>--platform</code> &lt;platform&gt;</li></ul>
   </article>

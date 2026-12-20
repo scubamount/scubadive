@@ -810,10 +810,10 @@ def _parse_ink(toks: list[str], raw: str) -> Command:
                 "Use text1 [COLOR] [SIZE] X,Y:TEXT. Only text1 accepts text."
             )
         text_tok = " ".join(rest)
-        if ":" not in text_tok:
+        coord_part, colon, label = raw.partition(":")
+        if not colon:
             raise CommandError("Start a label with X,Y:TEXT.")
-        coord_part, _, label = text_tok.partition(":")
-        ctoks = coord_part.split()
+        ctoks = _tokens(coord_part)[1:]
         if len(ctoks) == 0:
             raise CommandError("Start a label with X,Y:TEXT.")
         try:
@@ -918,10 +918,18 @@ def _parse_line(line: str) -> Command:
     stripped = line.strip()
     if not stripped:
         raise CommandError("Expected a Scubadive app command.")
+    # Free text is taken verbatim, so apostrophes and quotes never reach shlex.
+    first = stripped.split(None, 1)[0].lower()
+    if first in ("text", "type"):
+        cmd = _parse_text([first], stripped, first)
+        cmd.name = "text"
+        return cmd
     if _INK_RE.match(stripped):
-        toks = _tokens(stripped)
+        # Only the options before the label colon use shell quoting.
+        head = stripped.partition(":")[0] if first == "text1" else stripped
+        toks = _tokens(head)
         return _parse_ink(toks, stripped)
-    toks = _tokens(stripped)
+    toks = _tokens(stripped.partition(":")[0] if first == "label" else stripped)
     word = toks[0]
     low = word.lower()
     if low in ("hangup", "stop", "inspect", "canvaslist", "canvas.list", "clearannotations", "annotations.clear") and len(toks) != 1:

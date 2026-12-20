@@ -7,14 +7,14 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.cli`
 
-- L90: `Native input requires --live. Omit --platform for rehearsal.`
-- L94: `Select a native platform for --live or --vision.`
-- L119: `For literal capture commands use exec --live --vision.`
-- L163: `Configure a model or use --model echo for the offline demo.`
-- L166: `The echo ID is reserved for the offline demo.`
-- L174: `The echo demo cannot use live input or vision.`
-- L176: `Live model actions require an interactive terminal for review.`
-- L212: `A request is required.`
+- L97: `Native input requires --live. Omit --platform for rehearsal.`
+- L101: `Select a native platform for --live or --vision.`
+- L126: `For literal capture commands use exec --live --vision.`
+- L170: `Configure a model or use --model echo for the offline demo.`
+- L173: `The echo ID is reserved for the offline demo.`
+- L181: `The echo demo cannot use live input or vision.`
+- L183: `Live model actions require an interactive terminal for review.`
+- L219: `A request is required.`
 
 ## `scubadive.codec`
 
@@ -111,7 +111,7 @@ produce; tests assert many of them verbatim.
 - L790: `Unknown drawing command.`
 - L804: `Unknown ink tool.`
 - L809: `Use text1 [COLOR] [SIZE] X,Y:TEXT. Only text1 accepts text.`
-- L814: `Start a label with X,Y:TEXT.`
+- L815: `Start a label with X,Y:TEXT.`
 - L818: `Start a label with X,Y:TEXT.`
 - L822: `Start a label with X,Y:TEXT.`
 - L829: `Use @1 to @10000 on pens, bg or erase.`
@@ -128,23 +128,23 @@ produce; tests assert many of them verbatim.
 - L900: `Start with an absolute point.`
 - L914: `Invalid command argument.`
 - L920: `Expected a Scubadive app command.`
-- L928: `{low} takes no arguments.`
-- L948: `Use text TEXT.`
-- L976: `Use task activate|dismiss|finish TASK_ID.`
-- L984: `Unknown symbolic hotkey.`
-- L988: `Missing hotkey.`
-- L990: `Unexpected hotkey argument.`
-- L1000: `Expected a Scubadive app command.`
-- L1015: `Screenshot region must be inside the picture and have positive area.`
-- L1021: `Absolute mouse coordinates must be within the picture. Use + or - in move for relative offsets.`
-- L1027: `Absolute mouse coordinates must be within the picture. Use + or - in move for relative offsets.`
-- L1032: `Use confirm MILLISECONDS X,Y with absolute picture coordinates.`
-- L1038: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
-- L1044: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
-- L1050: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
-- L1055: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
-- L1061: `Coordinates and circle radius must be inside the picture.`
-- L1074: `input exceeds {max_bytes}-byte limit`
+- L936: `{low} takes no arguments.`
+- L956: `Use text TEXT.`
+- L984: `Use task activate|dismiss|finish TASK_ID.`
+- L992: `Unknown symbolic hotkey.`
+- L996: `Missing hotkey.`
+- L998: `Unexpected hotkey argument.`
+- L1008: `Expected a Scubadive app command.`
+- L1023: `Screenshot region must be inside the picture and have positive area.`
+- L1029: `Absolute mouse coordinates must be within the picture. Use + or - in move for relative offsets.`
+- L1035: `Absolute mouse coordinates must be within the picture. Use + or - in move for relative offsets.`
+- L1040: `Use confirm MILLISECONDS X,Y with absolute picture coordinates.`
+- L1046: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
+- L1052: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
+- L1058: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
+- L1063: `Coordinates and circle radius must be inside the picture. Width and size must be positive finite numbers. COLOR is a color name, #RRGGBB, or #RRGGBBAA.`
+- L1069: `Coordinates and circle radius must be inside the picture.`
+- L1082: `input exceeds {max_bytes}-byte limit`
 
 ## `scubadive.config`
 
@@ -209,16 +209,16 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.models`
 
-- L158: `model HTTP {exc.code}`
-- L160: `model connection failed`
-- L164: `unexpected model response`
-- L178: `command model has no command`
-- L201: `command model timed out`
-- L203: `could not start command model`
-- L205: `command model exited {proc.returncode}`
-- L218: `script model has no callable`
-- L241: `unknown model {model_id!r}`
-- L255: `unknown model provider {spec.provider!r}`
+- L165: `model HTTP {exc.code}`
+- L167: `model connection failed`
+- L171: `unexpected model response`
+- L185: `command model has no command`
+- L220: `command model timed out`
+- L222: `could not start command model`
+- L224: `command model exited {proc.returncode}`
+- L237: `script model has no callable`
+- L260: `unknown model {model_id!r}`
+- L274: `unknown model provider {spec.provider!r}`
 
 ## `scubadive.platforms.__init__`
 
@@ -247,22 +247,26 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.platforms.linux`
 
-- L128: `{args[0]} is not installed`
-- L133: `{args[0]} failed or timed out`
-- L135: `{args[0]} exited with status {result.returncode}`
-- L167: `No active Wayland or X11 display`
-- L180: `Invalid monitor geometry`
-- L186: `Invalid Hyprland monitor data`
-- L188: `No active Hyprland monitors`
-- L203: `xrandr returned no active display`
-- L213: `Unknown display`
-- L227: `No screenshot available in dry run`
-- L257: `Hyprland returned no pointer location`
-- L262: `xdotool returned no pointer location`
-- L270: `Hyprland rejected the pointer move`
-- L299: `Wayland wheel scrolling is unsupported`
-- L311: `Unsupported key {key!r}. Use text for literal text.`
-- L336: `Symbolic hotkeys are unsupported on Linux`
+- L129: `{args[0]} is not installed`
+- L134: `{args[0]} failed or timed out`
+- L138: `ydotool could not reach ydotoold. Start ydotoold and set YDOTOOL_SOCKET; see the README's Linux setup.`
+- L141: `{args[0]} exited with status {result.returncode}`
+- L149: `Install ImageMagick to capture one monitor or a region on KDE or GNOME`
+- L201: `No active Wayland or X11 display`
+- L214: `Invalid monitor geometry`
+- L220: `Invalid Hyprland monitor data`
+- L222: `No active Hyprland monitors`
+- L237: `xrandr returned no active display`
+- L247: `Unknown display`
+- L261: `No screenshot available in dry run`
+- L293: `{tool} wrote no screenshot`
+- L296: `{tool} wrote an empty screenshot`
+- L321: `Hyprland returned no pointer location`
+- L326: `xdotool returned no pointer location`
+- L337: `Hyprland rejected the pointer move`
+- L384: `Wayland wheel scrolling is unsupported`
+- L396: `Unsupported key {key!r}. Use text for literal text.`
+- L423: `Symbolic hotkeys are unsupported on Linux`
 
 ## `scubadive.platforms.macos`
 
@@ -285,14 +289,18 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.platforms.wsl`
 
-- L149: `Windows PowerShell is unavailable`
-- L159: `PowerShell failed or timed out`
-- L161: `PowerShell exited with status {proc.returncode}`
-- L170: `Invalid Windows virtual screen geometry`
-- L175: `Only the Windows virtual screen is available`
-- L190: `No screenshot available in dry run`
-- L266: `Unsupported key {key!r}. Use text for literal text.`
-- L286: `Symbolic hotkeys are unsupported on Windows`
+- L167: `Windows PowerShell is unavailable`
+- L177: `PowerShell failed or timed out`
+- L179: `PowerShell exited with status {proc.returncode}`
+- L188: `Invalid Windows virtual screen geometry`
+- L193: `Only the Windows virtual screen is available`
+- L208: `No screenshot available in dry run`
+- L284: `Unsupported key {key!r}. Use text for literal text.`
+- L304: `Symbolic hotkeys are unsupported on Windows`
+
+## `scubadive.prompts`
+
+- L94: `Prompt text changed; update _language_for: {old[:40]!r}`
 
 ## `scubadive.protocol`
 
@@ -318,16 +326,16 @@ produce; tests assert many of them verbatim.
 
 ## `scubadive.session`
 
-- L68: `Live model actions require a review callback.`
-- L71: `Executor and session must use the same platform.`
-- L73: `A capture-enabled executor requires vision=True.`
-- L77: `Native platforms require live input or vision opt-in.`
-- L81: `Native input requires live=True.`
-- L119: `The echo demo cannot use live input or vision.`
-- L187: `Scubadive session closed.`
-- L218: `Expected a valid PNG observation.`
-- L220: `Display changed. Start a new session.`
-- L225: `max_steps must be positive.`
+- L81: `Live model actions require a review callback.`
+- L84: `Executor and session must use the same platform.`
+- L86: `A capture-enabled executor requires vision=True.`
+- L90: `Native platforms require live input or vision opt-in.`
+- L94: `Native input requires live=True.`
+- L133: `The echo demo cannot use live input or vision.`
+- L202: `Scubadive session closed.`
+- L233: `Expected a valid PNG observation.`
+- L235: `Display changed. Start a new session.`
+- L240: `max_steps must be positive.`
 
 ## `scubadive.store`
 

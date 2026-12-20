@@ -34,6 +34,19 @@ class SessionError(Exception):
     pass
 
 
+def _first_bad_line(reply: str, parsed: int) -> str:
+    """The command line parse_reply stopped at, after `parsed` good ones."""
+    seen = 0
+    for line in reply.splitlines():
+        s = line.strip()
+        if not s or s.startswith("# ") or s.startswith("```"):
+            continue
+        if seen == parsed:
+            return s
+        seen += 1
+    return ""
+
+
 class _Model(Protocol):
     def complete(self, messages: list[ChatMessage]) -> str: ...
 
@@ -89,6 +102,7 @@ class Session:
         self.drawings = self.executor.drawings
         self.last_error = ""
         self._feedback = ""
+        self._unparsed_line = ""
         self.lock = threading.RLock()
         self._closing = self.executor.cancel_requested
         self.on_event = on_event
@@ -158,6 +172,7 @@ class Session:
             picture_height=pic.height,
             extra=self.system_prompt_extra,
             notes=notes or None,
+            platform_name=getattr(self.source, "name", "macos"),
         )
 
     def _release_inputs(self) -> None:
@@ -236,6 +251,8 @@ class Session:
             request = text
             if self._feedback:
                 request = f"Previous results:\n{self._feedback}\nGoal: {text}"
+            elif step:
+                request = f"Goal: {text}"
             reply = self._ask_model(pic, request, frame)
             self._check_open()
             self.turn_index += 1
@@ -247,6 +264,7 @@ class Session:
             commands, error = parse_reply(
                 reply, pic, max_bytes=min(self.config.max_command_bytes, self.config.max_reply_bytes)
             )
+            self._unparsed_line = _first_bad_line(reply, len(commands)) if error else ""
             rejection = "invalid_reply" if error else ""
             if commands:
                 self._emit("computer.commands", commands=[c.raw for c in commands])
@@ -329,7 +347,14 @@ class Session:
         return reply
 
     def _record_feedback(self, results: list[CommandResult], rejection: str | None) -> None:
-        lines = [f"Rejected reply: {rejection}"] if rejection else []
+        lines = []
+        if rejection:
+            lines.append(f"Rejected reply: {rejection}")
+            bad = self._unparsed_line
+            if bad:
+                lines.append(f"The line that failed was: {bad[:200]}")
+                lines.append("Reply again with only the listed commands, one per line, "
+                             "without brackets, markdown or tool-call syntax.")
         for r, row in zip(results, self.record[-len(results):]):
             status = f"{row['effect']} ({row['evidence']})"
             detail = {k: v for k, v in r.detail.items() if k not in ("text", "reason")}

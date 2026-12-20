@@ -87,11 +87,29 @@ public static class DesktopInput {
             Key(0, unit, KEYEVENTF_UNICODE);
             Key(0, unit, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP);
         }
+        paced = true;
     }
+    static bool paced;
     public static void Send() {
         Input[] events = pending.ToArray();
-        if (SendInput((uint)events.Length, events, Marshal.SizeOf(typeof(Input))) != events.Length)
-            throw new InvalidOperationException("SendInput rejected one or more events");
+        int size = Marshal.SizeOf(typeof(Input));
+        if (!paced) {
+            if (SendInput((uint)events.Length, events, size) != events.Length)
+                throw new InvalidOperationException("SendInput rejected one or more events");
+            return;
+        }
+        // Windows 11 Notepad (WinUI text input) drops or repeats characters
+        // when a long unicode burst arrives at once, so send text in small
+        // chunks with a short pause. 16 characters per 4 ms keeps a 1,000
+        // character string under a quarter of a second of pauses.
+        for (int i = 0; i < events.Length; i += 32) {
+            int n = Math.Min(32, events.Length - i);
+            Input[] chunk = new Input[n];
+            Array.Copy(events, i, chunk, 0, n);
+            if (SendInput((uint)n, chunk, size) != n)
+                throw new InvalidOperationException("SendInput rejected one or more events");
+            System.Threading.Thread.Sleep(4);
+        }
     }
 }
 '@

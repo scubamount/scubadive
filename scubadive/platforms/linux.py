@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import tempfile
 import time
@@ -131,9 +132,35 @@ def _run(args: list[str], *, timeout: int = 10, **kwargs: Any) -> subprocess.Com
                                 check=False, timeout=timeout, **kwargs)
     except subprocess.SubprocessError:
         raise OSError(f"{args[0]} failed or timed out") from None
+    err = (result.stderr or b"") if isinstance(result.stderr, bytes) else b""
+    if args[0] == "ydotool" and (result.returncode or b"failed to connect socket" in err):
+        # ydotool 1.x exits 0 when its daemon is missing, so check stderr too.
+        raise OSError("ydotool could not reach ydotoold. Start ydotoold and set YDOTOOL_SOCKET; "
+                      "see the README's Linux setup.")
     if result.returncode:
         raise OSError(f"{args[0]} exited with status {result.returncode}")
     return result
+
+
+def _crop_png(png: bytes, x: int, y: int, w: int, h: int) -> bytes:
+    """Crop with ImageMagick; a single-monitor capture never needs it."""
+    tool = shutil.which("magick") or shutil.which("convert")
+    if not tool:
+        raise OSError("Install ImageMagick to capture one monitor or a region on KDE or GNOME")
+    out = _run([Path(tool).name, "png:-", "-crop", f"{w}x{h}+{x}+{y}", "+repage", "png:-"],
+               input=png, timeout=15).stdout
+    return out
+
+
+def _desktop() -> str:
+    """kde, gnome, hyprland or '' for other compositors."""
+    current = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or "hyprland" in current:
+        return "hyprland"
+    for name in ("kde", "gnome"):
+        if name in current:
+            return name
+    return ""
 
 
 class LinuxPlatform:
@@ -145,18 +172,25 @@ class LinuxPlatform:
         wayland = bool(os.environ.get("WAYLAND_DISPLAY"))
         self._wayland = session == "wayland" or (session != "x11" and wayland)
         self._connected = wayland if self._wayland else bool(os.environ.get("DISPLAY"))
+        # KDE Plasma and GNOME have no hyprctl, grim or wtype; they get geometry
+        # from XWayland's xrandr, capture from their own tool and input from ydotool.
+        desktop = _desktop() if self._wayland else ""
+        self._shell = desktop if desktop in ("kde", "gnome") else ""
         self._input = "ydotool" if self._wayland else "xdotool"
-        self._text = "wtype" if self._wayland else "xdotool"
-        self._geometry = "hyprctl" if self._wayland else "xrandr"
+        self._text = "ydotool" if self._shell else "wtype" if self._wayland else "xdotool"
+        self._geometry = "hyprctl" if self._wayland and not self._shell else "xrandr"
         if not dry_run and not self._wayland and not shutil.which("xrandr"):
             self._geometry = "xdotool"
+        capture = {"kde": "spectacle", "gnome": "gnome-screenshot"}.get(self._shell, "grim")
+        self._capture_tool = capture if self._wayland else "import"
         self._events: list[tuple] = []
         self._x = self._y = 0.0
         live = not dry_run and self._connected
         self.capabilities = PlatformCapabilities(
             name=self.name, symbolic_hotkeys=False, confirm=False, local_mac=False,
             screenshots=live and bool(shutil.which(self._geometry)) and bool(
-                shutil.which("grim") if self._wayland else shutil.which("import") or shutil.which("scrot")
+                shutil.which(self._capture_tool) if self._wayland
+                else shutil.which("import") or shutil.which("scrot")
             ),
             key_names=tuple(KEY_CODES_YDOTOOL) if dry_run or live and shutil.which(self._input) else (),
             can_key_text=dry_run or live and bool(shutil.which(self._text)),
@@ -170,7 +204,7 @@ class LinuxPlatform:
         if self.dry_run:
             return [DisplayInfo("main", 0, 0, 1920, 1080, True)]
         self._require_session()
-        if self._wayland:
+        if self._wayland and not self._shell:
             monitors = json.loads(_run(["hyprctl", "-j", "monitors"]).stdout)
             result = []
             try:
@@ -226,6 +260,8 @@ class LinuxPlatform:
         if self.dry_run:
             raise OSError("No screenshot available in dry run")
         x, y, w, h = capture_rect(display, region)
+        if self._shell:
+            return self._capture_shell(display, x, y, w, h)
         if self._wayland:
             tool = "grim"
             png = _run([tool, "-s", "1", "-g", f"{x},{y} {w}x{h}", "-"], timeout=15).stdout
@@ -241,13 +277,41 @@ class LinuxPlatform:
                 png = path.read_bytes()
         return Screenshot(Picture(w, h), checked_png(png, w, h), display.id, tool)
 
+    def _capture_shell(self, display: DisplayInfo, x: int, y: int, w: int, h: int) -> Screenshot:
+        """Capture the whole desktop with spectacle or gnome-screenshot, then crop."""
+        tool = self._capture_tool
+        with tempfile.TemporaryDirectory(prefix="scubadive-") as tmp:
+            path = Path(tmp) / "capture.png"
+            args = ([tool, "-b", "-n", "-f", "-o", str(path)] if tool == "spectacle"
+                    else [tool, "-f", str(path)])
+            _run(args, timeout=20)
+            # spectacle can return before the file is flushed.
+            deadline = time.monotonic() + 2
+            while not (path.exists() and path.stat().st_size) and time.monotonic() < deadline:
+                time.sleep(0.05)
+            if not path.exists():
+                raise OSError(f"{tool} wrote no screenshot")
+            png = path.read_bytes()
+        if len(png) < 24:
+            raise OSError(f"{tool} wrote an empty screenshot")
+        width, height = struct.unpack_from(">II", png, 16)
+        whole = self.displays()[0]
+        # HiDPI captures are in device pixels; scale the point rectangle to match.
+        scale = width / whole.width if whole.width else 1.0
+        if (x, y, w, h) != (0, 0, int(whole.width), int(whole.height)):
+            crop = (round(x * scale), round(y * scale), round(w * scale), round(h * scale))
+            png = _crop_png(png, *crop)
+            width, height = crop[2], crop[3]
+        return Screenshot(Picture(w, h), checked_png(png, width, height), display.id, tool)
+
     def _send(self, *args: str) -> None:
         if not self.dry_run:
             self._require_session()
             _run([self._input, *args])
 
     def pointer(self) -> PointerState:
-        if self.dry_run:
+        if self.dry_run or self._shell:
+            # ydotool cannot read the pointer; KDE and GNOME expose no portable query.
             return PointerState(self._x, self._y, "main")
         self._require_session()
         if self._wayland:
@@ -263,7 +327,10 @@ class LinuxPlatform:
         return PointerState(float(coords["X"]), float(coords["Y"]), "main")
 
     def move_to(self, x: float, y: float, duration_ms: float = 0.0) -> None:
-        if self._wayland and not self.dry_run:
+        if self._shell:
+            # ydotool 1.x: absolute moves need --absolute, and coordinates are desktop points.
+            self._send("mousemove", "--absolute", "-x", str(int(x)), "-y", str(int(y)))
+        elif self._wayland and not self.dry_run:
             d = self._display()
             result = _run(["hyprctl", "dispatch", "movecursor", str(int(x + d.x)), str(int(y + d.y))])
             if result.stdout.strip() != b"ok":
@@ -282,8 +349,19 @@ class LinuxPlatform:
             self._send(action, {"left": "1", "right": "3", "middle": "2"}[button])
 
     def click(self, button: str = "left", count: int = 1) -> None:
-        for _ in range(count):
-            self._button("click", button)
+        # One call per click run, so a double-click reaches the app as one gesture.
+        count = max(1, int(count))
+        if self._wayland:
+            code = {"left": 0, "right": 1, "middle": 2}[button]
+            args = ["click"]
+            if count > 1:
+                args += ["--repeat", str(count), "--next-delay", "60"]
+            self._send(*args, f"0x{0xC0 | code:02X}")
+        else:
+            args = ["click"]
+            if count > 1:
+                args += ["--repeat", str(count), "--delay", "60"]
+            self._send(*args, {"left": "1", "right": "3", "middle": "2"}[button])
         self._events.append(("click", button, count))
 
     def mouse_down(self, button: str = "left") -> None:
@@ -295,6 +373,13 @@ class LinuxPlatform:
         self._events.append(("mouse_up", button))
 
     def scroll(self, dy: int, dx: int = 0) -> None:
+        if self._shell:
+            # ydotool wheel steps; one step is about 60 pixels, like X11.
+            steps = [(abs(d) + 59) // 60 * (1 if d > 0 else -1) if d else 0 for d in (dx, dy)]
+            if any(steps):
+                self._send("mousemove", "--wheel", "-x", str(steps[0]), "-y", str(steps[1]))
+            self._events.append(("scroll", dy, dx))
+            return
         if self._wayland and not self.dry_run:
             raise OSError("Wayland wheel scrolling is unsupported")
         # X11 has discrete wheel buttons, not pixel deltas.
@@ -325,7 +410,9 @@ class LinuxPlatform:
     def type_text(self, text: str) -> None:
         if not self.dry_run:
             self._require_session()
-            if self._wayland:
+            if self._shell:
+                _run(["ydotool", "type", "--", text], timeout=max(10, len(text) // 20))
+            elif self._wayland:
                 _run(["wtype", "-"], input=text.encode())
             else:
                 self._send("type", "--delay", "5", "--", text)
