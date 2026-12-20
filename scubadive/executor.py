@@ -245,8 +245,8 @@ class DesktopExecutor:
     def _target_for_move(
         self, cmd: Command, picture: Optional[Picture]
     ) -> tuple[float, float]:
-        ptr = self.platform.pointer()
         if cmd.relative:
+            ptr = self.platform.pointer()
             nx, ny = ptr.x + (cmd.x or 0.0), ptr.y + (cmd.y or 0.0)
         else:
             nx, ny = cmd.x or 0.0, cmd.y or 0.0
@@ -262,6 +262,13 @@ class DesktopExecutor:
 
     def _exec_move(self, cmd: Command, picture: Optional[Picture]) -> dict:
         pic = picture or self._picture()
+        if not cmd.relative and getattr(self.platform, "pointer_unknown", False):
+            # Absolute moves need no starting point; time them as a fresh move.
+            nx, ny = self._target_for_move(cmd, pic)
+            duration = self._move_duration_ms(0.0, cmd.speed)
+            self._check_cancelled()
+            self.platform.move_to(nx, ny, duration)
+            return {"x": nx, "y": ny, "duration_ms": duration, "relative": False}
         ptr = self.platform.pointer()
         nx, ny = self._target_for_move(cmd, pic)
         distance = math.hypot(nx - ptr.x, ny - ptr.y)

@@ -47,7 +47,9 @@ export YDOTOOL_SOCKET="$XDG_RUNTIME_DIR/.ydotool_socket"
 
 If the daemon is not reachable, input fails with an error that names
 `ydotoold`. On KDE and GNOME, ImageMagick is needed only to capture one
-monitor of several or a region. Known limit: KDE's edge barrier can stop the
+monitor of several or a region. ydotool cannot read the pointer position, so
+start with an absolute `move X,Y` or `click X,Y` before relative moves or
+plain clicks. Known limit: KDE's edge barrier can stop the
 pointer at monitor borders, so absolute positioning is reliable on the display
 at the desktop origin.
 

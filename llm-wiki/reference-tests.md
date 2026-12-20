@@ -2,7 +2,7 @@
 
 Generated inventory of test modules and test functions under
 `scubadive/tests/`. Run them with `python3 -m pytest scubadive/tests -q`.
-Test functions: **223**. Parameterized cases and skips depend on the run.
+Test functions: **227**. Parameterized cases and skips depend on the run.
 
 
 ## `scubadive/tests/test_cli_server.py` (9 functions)
@@ -185,7 +185,7 @@ Test functions: **223**. Parameterized cases and skips depend on the run.
 - `test_literal_dry_run_keeps_adapter_name_without_claiming_input`
 - `test_native_dry_run_cannot_claim_observed_input`
 
-## `scubadive/tests/test_regressions.py` (24 functions)
+## `scubadive/tests/test_regressions.py` (28 functions)
 
 - `test_text_with_apostrophe_is_typed`
 - `test_apostrophes_and_quotes_in_free_text`
@@ -204,6 +204,10 @@ Test functions: **223**. Parameterized cases and skips depend on the run.
 - `test_kde_wayland_input_uses_ydotool_not_hyprctl`
 - `test_hyprland_keeps_hyprctl`
 - `test_kde_region_capture_crops_in_device_pixels`
+- `test_kde_pointer_is_unknown_until_placed`
+- `test_live_review_on_kde_requires_explicit_coordinates`
+- `test_ydotool_type_reads_stdin_without_escapes`
+- `test_quoted_text1_still_parses_as_before`
 - `test_missing_ydotoold_names_the_daemon`
 - `test_x11_double_click_is_one_call`
 - `test_version_flag_matches_package`

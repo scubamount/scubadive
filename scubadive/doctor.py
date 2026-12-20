@@ -23,6 +23,7 @@ class Check:
     ok: bool
     detail: str
     fix: str = ""
+    required: bool = True  # optional helpers do not affect readiness
 
 
 def _tool(name: str) -> bool:
@@ -38,27 +39,41 @@ def _linux_checks() -> list[Check]:
                     "Run from a graphical session (WAYLAND_DISPLAY or DISPLAY must be set).")]
     low = desktop.lower()
     hypr = bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")) or "hyprland" in low
+    shell = "kde" in low or "gnome" in low
     if session == "wayland":
-        socket = os.environ.get("YDOTOOL_SOCKET") or "/tmp/.ydotool_socket"
+        runtime = os.environ.get("XDG_RUNTIME_DIR", "")
+        socket = os.environ.get("YDOTOOL_SOCKET") or (
+            os.path.join(runtime, ".ydotool_socket") if runtime else "/tmp/.ydotool_socket")
+        try:
+            import stat
+
+            live = stat.S_ISSOCK(os.stat(socket).st_mode)
+        except OSError:
+            live = False
         checks.append(Check("input (ydotool)", _tool("ydotool"), "pointer and keys",
                             "Install ydotool 1.x (apt/dnf/pacman install ydotool)."))
-        checks.append(Check("ydotoold socket", os.path.exists(socket), socket,
-                            "Start the daemon: see README, Linux setup."))
-        if hypr:
-            checks += [
-                Check("geometry (hyprctl)", _tool("hyprctl"), "monitors and pointer", "Comes with Hyprland."),
-                Check("capture (grim)", _tool("grim"), "screenshots", "Install grim."),
-                Check("text (wtype)", _tool("wtype"), "typing", "Install wtype."),
-            ]
-        else:
-            capture = "spectacle" if "kde" in low else "gnome-screenshot" if "gnome" in low else "grim"
+        checks.append(Check("ydotoold socket", live, socket,
+                            "Start ydotoold and export YDOTOOL_SOCKET; see README, Linux setup."))
+        if shell:
+            capture = "spectacle" if "kde" in low else "gnome-screenshot"
             checks += [
                 Check("geometry (xrandr)", _tool("xrandr"), "monitor size via XWayland",
                       "Install x11-xserver-utils (xrandr)."),
                 Check(f"capture ({capture})", _tool(capture), "screenshots", f"Install {capture}."),
                 Check("crop (ImageMagick)", _tool("magick") or _tool("convert"),
-                      "only for one monitor of several, or a region", "Install imagemagick."),
+                      "only for one monitor of several, or a region", "Install imagemagick.",
+                      required=False),
             ]
+        else:
+            # Hyprland and any other wlroots compositor use the Hyprland path.
+            checks += [
+                Check("geometry (hyprctl)", _tool("hyprctl"), "monitors and pointer",
+                      "Comes with Hyprland; other wlroots compositors are not supported yet."),
+                Check("capture (grim)", _tool("grim"), "screenshots", "Install grim."),
+                Check("text (wtype)", _tool("wtype"), "typing", "Install wtype."),
+            ]
+        checks.append(Check("clipboard (wl-copy)", _tool("wl-copy"), "screenshotToClipboard",
+                            "Install wl-clipboard.", required=False))
     elif session == "x11":
         checks += [
             Check("input (xdotool)", _tool("xdotool"), "pointer, keys and text", "Install xdotool."),
@@ -66,9 +81,9 @@ def _linux_checks() -> list[Check]:
                   "Install x11-xserver-utils."),
             Check("capture (import or scrot)", _tool("import") or _tool("scrot"), "screenshots",
                   "Install imagemagick or scrot."),
+            Check("clipboard (xclip)", _tool("xclip"), "screenshotToClipboard",
+                  "Install xclip.", required=False),
         ]
-    checks.append(Check("clipboard", _tool("wl-copy") or _tool("xclip") or _tool("xsel"),
-                        "screenshotToClipboard", "Install wl-clipboard (Wayland) or xclip (X11)."))
     return checks
 
 
@@ -94,7 +109,7 @@ def run(as_json: bool = False) -> int:
     py_ok = sys.version_info >= (3, 11)
     head = [Check("python", py_ok, _platform.python_version(), "Use Python 3.11 or newer.")]
     rows = head + checks
-    ready = all(c.ok for c in rows)
+    ready = all(c.ok for c in rows if c.required)
     if as_json:
         import json
 
@@ -103,7 +118,7 @@ def run(as_json: bool = False) -> int:
         return 0 if ready else 1
     print(f"scubadive {__version__} on {name} ({_platform.platform(terse=True)})")
     for c in rows:
-        mark = "ok " if c.ok else "-- "
+        mark = "ok " if c.ok else "-- " if c.required else "?  "
         line = f"  {mark}{c.name:28} {c.detail}"
         print(line if c.ok or not c.fix else f"{line}\n       fix: {c.fix}")
     print("  memory rehearsal works everywhere: scubadive exec --platform memory 'click 10,10'")

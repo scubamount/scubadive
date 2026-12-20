@@ -20,6 +20,8 @@ import json
 import os
 import subprocess
 import tempfile
+import urllib.error
+import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional, Protocol
 
@@ -148,12 +150,6 @@ class OpenAICompatibleModel(ChatModel):
         key = self.spec.resolved_api_key()
         if key:
             headers["Authorization"] = f"Bearer {key}"
-        # Imported on first request: urllib.request pulls in http.client and
-        # email, which is about half of the CLI's import time.
-        global urllib
-        import urllib.error
-        import urllib.request
-
         req = urllib.request.Request(
             self._endpoint(), data=data, headers=headers, method="POST"
         )

@@ -185,6 +185,7 @@ class LinuxPlatform:
         self._capture_tool = capture if self._wayland else "import"
         self._events: list[tuple] = []
         self._x = self._y = 0.0
+        self._pointer_known = False
         live = not dry_run and self._connected
         self.capabilities = PlatformCapabilities(
             name=self.name, symbolic_hotkeys=False, confirm=False, local_mac=False,
@@ -309,9 +310,21 @@ class LinuxPlatform:
             self._require_session()
             _run([self._input, *args])
 
+    @property
+    def pointer_unknown(self) -> bool:
+        """True on KDE or GNOME Wayland until this adapter has placed the pointer."""
+        return bool(self._shell) and not self.dry_run and not self._pointer_known
+
     def pointer(self) -> PointerState:
-        if self.dry_run or self._shell:
-            # ydotool cannot read the pointer; KDE and GNOME expose no portable query.
+        if self._shell and not self.dry_run:
+            # ydotool cannot read the pointer and KDE and GNOME expose no portable
+            # query, so only a position this adapter set itself is known. Refuse
+            # to guess: relative moves and clicks without X,Y need a prior move.
+            if not self._pointer_known:
+                raise OSError("The pointer position is unknown on KDE or GNOME Wayland. "
+                              "Use an absolute move or click X,Y first.")
+            return PointerState(self._x, self._y, "main")
+        if self.dry_run:
             return PointerState(self._x, self._y, "main")
         self._require_session()
         if self._wayland:
@@ -338,6 +351,7 @@ class LinuxPlatform:
         else:
             self._send("mousemove", str(int(x)), str(int(y)))
         self._x, self._y = x, y
+        self._pointer_known = True
         self._events.append(("move", x, y, duration_ms))
 
     def _button(self, action: str, button: str) -> None:
@@ -411,7 +425,10 @@ class LinuxPlatform:
         if not self.dry_run:
             self._require_session()
             if self._shell:
-                _run(["ydotool", "type", "--", text], timeout=max(10, len(text) // 20))
+                # From stdin ydotool types literally (no \n or \t escapes) and the
+                # text stays out of the process list.
+                _run(["ydotool", "type", "--file", "-"], input=text.encode(),
+                     timeout=max(10, len(text) // 20))
             elif self._wayland:
                 _run(["wtype", "-"], input=text.encode())
             else:

@@ -265,7 +265,8 @@ def test_kde_wayland_input_uses_ydotool_not_hyprctl(monkeypatch):
     assert ["mousemove", "--absolute", "-x", "100", "-y", "200"] in sent
     assert ["click", "--repeat", "2", "--next-delay", "60", "0xC0"] in sent
     assert ["mousemove", "--wheel", "-x", "0", "-y", "2"] in sent
-    assert ["type", "--", "Hello, it's me"] in sent
+    # Literal text from stdin: no backslash escapes, nothing typed in argv.
+    assert ["type", "--file", "-"] in sent and not any("Hello" in a for c in sent for a in c)
     assert platform.pointer().x == 100
 
 
@@ -300,6 +301,46 @@ def test_kde_region_capture_crops_in_device_pixels(monkeypatch):
     assert ["magick", "png:-", "-crop", "200x100+20+40", "+repage", "png:-"] in fake.calls
 
 
+def test_kde_pointer_is_unknown_until_placed(monkeypatch):
+    # ydotool cannot read the pointer; a guessed (0,0) would misplace relative
+    # moves and plain clicks, so they are refused until an absolute move.
+    FakeTools(monkeypatch, {"ydotool", "xrandr"}, KDE, {"xrandr": XRANDR})
+    platform = linux_mod.LinuxPlatform()
+    executor = DesktopExecutor(platform)
+    pic = platform.picture()
+    first = executor.execute_reply([parse_command("move +10,+10")], pic)[0]
+    assert not first.ok and "unknown" in first.error
+    placed = executor.execute_reply([parse_command("move 50,60"), parse_command("move +10,+10")], pic)
+    assert [r.ok for r in placed] == [True, True] and platform.pointer().x == 60
+
+
+def test_live_review_on_kde_requires_explicit_coordinates(monkeypatch):
+    FakeTools(monkeypatch, {"ydotool", "xrandr"}, KDE, {"xrandr": XRANDR})
+    model = RecordingModel(["click", "click 10,10"])
+    session = Session(model, platform=linux_mod.LinuxPlatform(), live=True, review=lambda raw: True)
+    first = session.send("go")
+    assert not first[0].ok and "self-contained" in first[0].error
+    assert session.send("go")[0].ok
+
+
+def test_ydotool_type_reads_stdin_without_escapes(monkeypatch):
+    sent = {}
+
+    def capture(args, kwargs):
+        sent["args"], sent["input"] = list(args), kwargs.get("input")
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    FakeTools(monkeypatch, {"ydotool", "xrandr"}, KDE, {"xrandr": XRANDR, "ydotool": capture})
+    linux_mod.LinuxPlatform().type_text(r"rm -rf x\n")
+    assert sent["args"] == ["ydotool", "type", "--file", "-"]
+    assert sent["input"] == rb"rm -rf x\n"
+
+
+def test_quoted_text1_still_parses_as_before():
+    assert parse_command('text1 "10,10:two words"').ink_text == "two words"
+    assert parse_command('text1 10,10:"two words"').ink_text == "two words"
+
+
 def test_missing_ydotoold_names_the_daemon(monkeypatch):
     # ydotool installed, daemon not running: clicks did nothing yet reported ok.
     FakeTools(monkeypatch, {"ydotool", "xrandr"}, KDE, {
@@ -307,7 +348,7 @@ def test_missing_ydotoold_names_the_daemon(monkeypatch):
         "ydotool": (0, b"", b"failed to connect socket `/tmp/.ydotool_socket': No such file"),
     })
     platform = linux_mod.LinuxPlatform()
-    result = DesktopExecutor(platform).execute_reply([parse_command("click")], platform.picture())[0]
+    result = DesktopExecutor(platform).execute_reply([parse_command("click 10,10")], platform.picture())[0]
     assert not result.ok and "ydotoold" in result.error
 
 

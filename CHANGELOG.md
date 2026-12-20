@@ -9,7 +9,11 @@ X11, ported onto the current engine, plus a first packaged release.
 
 - KDE Plasma and GNOME on Wayland now work: screenshots use `spectacle` or
   `gnome-screenshot` (grim is wlroots-only), geometry comes from XWayland's
-  `xrandr`, and input and text go through `ydotool`. Hyprland is unchanged.
+  `xrandr`, and input and text go through `ydotool`. Text is sent on stdin, so
+  it is typed literally and stays out of the process list. ydotool cannot read
+  the pointer back, so relative moves, plain clicks and scrolls need an
+  absolute `move` or `click X,Y` first, and live review requires explicit
+  coordinates there. Hyprland is unchanged.
 - A missing `ydotoold` is now an error that names the daemon. ydotool 1.x
   exits 0 in that case, so before this every click failed silently.
 - Double- and triple-clicks are one helper call with a 60 ms gap, on Wayland
@@ -44,8 +48,6 @@ X11, ported onto the current engine, plus a first packaged release.
 - Releases ship a wheel, a source archive and `scubadive-VERSION.pyz`, one
   file that runs with any Python 3.11 or newer and needs no install.
 - Install the optional macOS input dependency with `scubadive[macos]`.
-- The CLI starts about 25% faster: the HTTP client loads on the first model
-  request instead of at import.
 
 Thanks to KeyArgo for the reports, the six pull requests and the replayed
 regressions these fixes are based on.

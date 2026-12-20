@@ -166,6 +166,24 @@ def _tokens(line: str) -> list[str]:
         raise CommandError(f"Invalid quoting: {exc}") from exc
 
 
+def _text1_tokens(line: str) -> list[str]:
+    """Tokens for text1 that keep the old quoting and also allow apostrophes.
+
+    Quoted forms (`text1 "10,10:two words"`, `text1 10,10:"two words"`) parse as
+    before. When shell quoting fails only because of an apostrophe in the label
+    text, the label is taken verbatim after the first colon.
+    """
+    try:
+        return shlex.split(line)
+    except ValueError:
+        head, colon, label = line.partition(":")
+        if not colon:
+            raise CommandError("Start a label with X,Y:TEXT.") from None
+        toks = _tokens(head)
+        toks[-1] = f"{toks[-1]}:{label}"
+        return toks
+
+
 def _parse_size_pair(text: str, what: str = "coordinates") -> tuple[float, float]:
     """Parse `A,B` with finite numbers."""
     parts = text.split(",")
@@ -810,10 +828,10 @@ def _parse_ink(toks: list[str], raw: str) -> Command:
                 "Use text1 [COLOR] [SIZE] X,Y:TEXT. Only text1 accepts text."
             )
         text_tok = " ".join(rest)
-        coord_part, colon, label = raw.partition(":")
-        if not colon:
+        if ":" not in text_tok:
             raise CommandError("Start a label with X,Y:TEXT.")
-        ctoks = _tokens(coord_part)[1:]
+        coord_part, _, label = text_tok.partition(":")
+        ctoks = coord_part.split()
         if len(ctoks) == 0:
             raise CommandError("Start a label with X,Y:TEXT.")
         try:
@@ -925,9 +943,7 @@ def _parse_line(line: str) -> Command:
         cmd.name = "text"
         return cmd
     if _INK_RE.match(stripped):
-        # Only the options before the label colon use shell quoting.
-        head = stripped.partition(":")[0] if first == "text1" else stripped
-        toks = _tokens(head)
+        toks = _tokens(stripped) if first != "text1" else _text1_tokens(stripped)
         return _parse_ink(toks, stripped)
     toks = _tokens(stripped.partition(":")[0] if first == "label" else stripped)
     word = toks[0]

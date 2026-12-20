@@ -44,11 +44,11 @@
       "sha256": "ce96f31c225ff00b551640aa192901c9da92d1100bbdfb31b8bb33a00dd457b8"
     },
     {
-      "bytes": 4548,
+      "bytes": 4597,
       "curated": true,
       "description": "Platform backends, capabilities, and platform dependencies.",
       "path": "platforms.md",
-      "sha256": "c94c0cdf2af1077afe8fa041fa8b2ae68a00b62eac3cce03c2318008cee6dbad"
+      "sha256": "5db8eb2bf064575885dec0a5c9eb74fb585843617e8749d1073ae4d3384ac664"
     },
     {
       "bytes": 7686,
@@ -86,18 +86,18 @@
       "sha256": "9c99c559d85c5372a510f23eaa983ced4489cc5af64c700d551030bfd4657818"
     },
     {
-      "bytes": 16535,
+      "bytes": 16687,
       "curated": false,
       "description": "Auto-generated user-facing error strings with source locations.",
       "path": "reference-errors.md",
-      "sha256": "8e055ff6d49847c04e17588d05b205829cc0e682c8582a4fddf8ea64c7d19fcf"
+      "sha256": "4f3b83e7a46b9c4036b2b50f189ef97e73c8c7d0e66473d5ecafe5ac34640d1f"
     },
     {
-      "bytes": 24603,
+      "bytes": 24724,
       "curated": false,
       "description": "Auto-generated module, class, and function index with docstrings.",
       "path": "reference-symbols.md",
-      "sha256": "024e38e22292b3de78e8e5bb08af49e106a868cda3e7b35b0f04ecf61515fedb"
+      "sha256": "70054f4dae1789f46ed11856b3a4fd5f0d68b42a4be6022fd8c6f249b42cdcc1"
     },
     {
       "bytes": 3535,
@@ -107,11 +107,11 @@
       "sha256": "40927391cbfeceed1d20f8ab4ef2497e30e4ab25aea8122913afe191a9dbed34"
     },
     {
-      "bytes": 11191,
+      "bytes": 11389,
       "curated": false,
       "description": "Auto-generated test inventory grouped by test module.",
       "path": "reference-tests.md",
-      "sha256": "c31473e50b26f626a6369951f9e2267382ee4f4fee337222bdf00206847fb78e"
+      "sha256": "bc1da376dac379356a56e6be0740ce5ddfd1393dbb13279fe77b5e9ecca229cc"
     }
   ],
   "wiki": "scubadive LLM wiki"

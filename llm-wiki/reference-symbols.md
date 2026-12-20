@@ -68,11 +68,11 @@ Source: `scubadive/commands.py` (module docstring: The Scubadive desktop command
 
 - Line 110.
 
-- `parse_command(line: str) -> Command` (line 907): Parse one command line (without validation against a picture).
-- `validate_command(cmd: Command, picture: Optional[Picture]) -> None` (line 1011): Validate coordinate ranges and per-command constraints against a picture.
-- `parse_commands(text: str, picture: Optional[Picture]=None, max_bytes: Optional[int]=None, stop_on_error: bool=False) -> list[Command]` (line 1074): Parse strictly. Use parse_reply for a diagnostic prefix and first error.
-- `parse_reply(text: str, picture: Optional[Picture]=None, max_bytes: int=8192) -> tuple[list[Command], Optional[str]]` (line 1096): Resilient reply parser.
-- `format_command(cmd: Command) -> str` (line 1123): Render a command back to its canonical line form.
+- `parse_command(line: str) -> Command` (line 925): Parse one command line (without validation against a picture).
+- `validate_command(cmd: Command, picture: Optional[Picture]) -> None` (line 1027): Validate coordinate ranges and per-command constraints against a picture.
+- `parse_commands(text: str, picture: Optional[Picture]=None, max_bytes: Optional[int]=None, stop_on_error: bool=False) -> list[Command]` (line 1090): Parse strictly. Use parse_reply for a diagnostic prefix and first error.
+- `parse_reply(text: str, picture: Optional[Picture]=None, max_bytes: int=8192) -> tuple[list[Command], Optional[str]]` (line 1112): Resilient reply parser.
+- `format_command(cmd: Command) -> str` (line 1139): Render a command back to its canonical line form.
 
 ## `scubadive.config`
 
@@ -104,7 +104,7 @@ Source: `scubadive/doctor.py` (module docstring: `scubadive doctor`: say what th
 
 - Line 21.
 
-- `run(as_json: bool=False) -> int` (line 90)
+- `run(as_json: bool=False) -> int` (line 105)
 
 ## `scubadive.drawings`
 
@@ -180,7 +180,7 @@ Source: `scubadive/executor.py` (module docstring: Desktop-control executor.)
   - `execute(self, cmd: Command, picture: Optional[Picture]=None) -> CommandResult` (line 154): Execute one command. Raises ExecutorError on failure.
   - `execute_reply(self, commands: list[Command], picture: Optional[Picture]=None, *, on_result: Callable[[CommandResult], None] | None=None) -> list[CommandResult]` (line 187): Report each attempt before starting the next, including skips and interrupts.
 
-- `platform_picture(platform: Platform) -> Picture` (line 638)
+- `platform_picture(platform: Platform) -> Picture` (line 645)
 
 ## `scubadive.geometry`
 
@@ -205,59 +205,59 @@ Source: `scubadive/models.py` (module docstring: Chat model providers with plugg
 
 ### `class ModelError`(Exception)
 
-- Line 29. Raised when a model provider fails to produce a reply.
+- Line 31. Raised when a model provider fails to produce a reply.
 
 ### `class ChatMessage`
 
-- Line 34.
-  - `to_dict(self) -> dict[str, Any]` (line 40)
+- Line 36.
+  - `to_dict(self) -> dict[str, Any]` (line 42)
 
 ### `class ChatModel`
 
-- Line 50. Base chat model interface.
-  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 55)
-  - `__call__(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 58)
+- Line 52. Base chat model interface.
+  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 57)
+  - `__call__(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 60)
 
 ### `class ModelResponse`
 
-- Line 63.
+- Line 65.
 
 ### `class _Provider`(Protocol)
 
-- Line 70.
-  - `__call__(self, spec: ModelSpec, messages: list[ChatMessage], **kwargs: Any) -> ModelResponse` (line 71)
+- Line 72.
+  - `__call__(self, spec: ModelSpec, messages: list[ChatMessage], **kwargs: Any) -> ModelResponse` (line 73)
 
 ### `class EchoModel`(ChatModel)
 
-- Line 76. Deterministic offline model.
-  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 82)
+- Line 78. Deterministic offline model.
+  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 84)
 
 ### `class OpenAICompatibleModel`(ChatModel)
 
-- Line 115. POST /v1/chat/completions to any OpenAI-compatible server.
-  - `__init__(self, spec: ModelSpec)` (line 118)
-  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 131)
+- Line 117. POST /v1/chat/completions to any OpenAI-compatible server.
+  - `__init__(self, spec: ModelSpec)` (line 120)
+  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 133)
 
 ### `class CommandModel`(ChatModel)
 
-- Line 179. Run a local command. Prompt is passed as JSON on stdin, reply on stdout.
-  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 182)
+- Line 175. Run a local command. Prompt is passed as JSON on stdin, reply on stdout.
+  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 178)
 
 ### `class ScriptModel`(ChatModel)
 
-- Line 228. In-process Python callable: fn(messages, **kwargs) -> str.
-  - `__init__(self, spec: ModelSpec, fn: Callable[..., str] | None=None)` (line 231)
-  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 235)
+- Line 224. In-process Python callable: fn(messages, **kwargs) -> str.
+  - `__init__(self, spec: ModelSpec, fn: Callable[..., str] | None=None)` (line 227)
+  - `complete(self, messages: list[ChatMessage], **kwargs: Any) -> str` (line 231)
 
 ### `class ModelRegistry`
 
-- Line 244. Resolves ModelSpec ids to ChatModel instances.
-  - `__init__(self, specs: Optional[Iterable[ModelSpec]]=None)` (line 247)
-  - `register(self, spec: ModelSpec) -> None` (line 252)
-  - `specs(self) -> list[ModelSpec]` (line 255)
-  - `spec(self, model_id: str) -> ModelSpec` (line 258)
-  - `get(self, model_id: str) -> ChatModel` (line 263)
-  - `complete(self, model_id: str, messages: list[ChatMessage], **kwargs: Any) -> str` (line 276)
+- Line 240. Resolves ModelSpec ids to ChatModel instances.
+  - `__init__(self, specs: Optional[Iterable[ModelSpec]]=None)` (line 243)
+  - `register(self, spec: ModelSpec) -> None` (line 248)
+  - `specs(self) -> list[ModelSpec]` (line 251)
+  - `spec(self, model_id: str) -> ModelSpec` (line 254)
+  - `get(self, model_id: str) -> ChatModel` (line 259)
+  - `complete(self, model_id: str, messages: list[ChatMessage], **kwargs: Any) -> str` (line 272)
 
 
 ## `scubadive.platforms.__init__`
@@ -340,23 +340,24 @@ Source: `scubadive/platforms/linux.py` (module docstring: Linux input and captur
 
 - Line 166.
   - `__init__(self, *, dry_run: bool=False, **_: Any)` (line 169)
-  - `displays(self) -> list[DisplayInfo]` (line 203)
-  - `picture(self, display_id: str='') -> Picture` (line 249)
-  - `screenshot(self, display_id: str='') -> Screenshot` (line 252)
-  - `screenshot_region(self, region) -> Screenshot` (line 256)
-  - `pointer(self) -> PointerState` (line 312)
-  - `move_to(self, x: float, y: float, duration_ms: float=0.0) -> None` (line 329)
-  - `click(self, button: str='left', count: int=1) -> None` (line 351)
-  - `mouse_down(self, button: str='left') -> None` (line 367)
-  - `mouse_up(self, button: str='left') -> None` (line 371)
-  - `scroll(self, dy: int, dx: int=0) -> None` (line 375)
-  - `key_down(self, key: str, modifiers: list[str] | None=None) -> None` (line 402)
-  - `key_up(self, key: str, modifiers: list[str] | None=None) -> None` (line 406)
-  - `type_text(self, text: str) -> None` (line 410)
-  - `symbolic_hotkey(self, name: str) -> None` (line 421)
-  - `set_clipboard(self, text: str) -> None` (line 441)
-  - `set_clipboard_image(self, shot: Screenshot) -> None` (line 445)
-  - `sleep_ms(self, ms: float) -> None` (line 449)
+  - `displays(self) -> list[DisplayInfo]` (line 204)
+  - `picture(self, display_id: str='') -> Picture` (line 250)
+  - `screenshot(self, display_id: str='') -> Screenshot` (line 253)
+  - `screenshot_region(self, region) -> Screenshot` (line 257)
+  - `pointer_unknown(self) -> bool` (line 314): True on KDE or GNOME Wayland until this adapter has placed the pointer.
+  - `pointer(self) -> PointerState` (line 318)
+  - `move_to(self, x: float, y: float, duration_ms: float=0.0) -> None` (line 342)
+  - `click(self, button: str='left', count: int=1) -> None` (line 365)
+  - `mouse_down(self, button: str='left') -> None` (line 381)
+  - `mouse_up(self, button: str='left') -> None` (line 385)
+  - `scroll(self, dy: int, dx: int=0) -> None` (line 389)
+  - `key_down(self, key: str, modifiers: list[str] | None=None) -> None` (line 416)
+  - `key_up(self, key: str, modifiers: list[str] | None=None) -> None` (line 420)
+  - `type_text(self, text: str) -> None` (line 424)
+  - `symbolic_hotkey(self, name: str) -> None` (line 438)
+  - `set_clipboard(self, text: str) -> None` (line 458)
+  - `set_clipboard_image(self, shot: Screenshot) -> None` (line 462)
+  - `sleep_ms(self, ms: float) -> None` (line 466)
 
 
 ## `scubadive.platforms.macos`
@@ -501,18 +502,18 @@ Source: `scubadive/session.py` (module docstring: Review model commands, report 
 
 ### `class _Model`(Protocol)
 
-- Line 50.
-  - `complete(self, messages: list[ChatMessage]) -> str` (line 51)
+- Line 59.
+  - `complete(self, messages: list[ChatMessage]) -> str` (line 60)
 
 ### `class Session`
 
-- Line 54. One desktop-control conversation.
-  - `__init__(self, model: _Model | ModelSpec | str | None=None, *, config: Optional[Config]=None, platform: Any=None, executor: Optional[DesktopExecutor]=None, store: Optional[TaskStore]=None, registry: Optional[ModelRegistry]=None, on_event: Optional[Callable[[SessionEvent], None]]=None, platform_name: Optional[str]=None, system_prompt_extra: str='', live: bool=False, vision: bool=False, review: Callable[[str], bool] | None=None, observe: Callable[[CommandResult], bool | None] | None=None)` (line 57)
-  - `picture(self) -> Picture` (line 155)
-  - `system_prompt(self) -> str` (line 161)
-  - `close(self) -> None` (line 188)
-  - `send(self, text: str, image: Optional[str]=None, *, max_steps: int=1) -> list[CommandResult]` (line 204)
-  - `list_canvases(self) -> list[dict[str, Any]]` (line 378)
+- Line 63. One desktop-control conversation.
+  - `__init__(self, model: _Model | ModelSpec | str | None=None, *, config: Optional[Config]=None, platform: Any=None, executor: Optional[DesktopExecutor]=None, store: Optional[TaskStore]=None, registry: Optional[ModelRegistry]=None, on_event: Optional[Callable[[SessionEvent], None]]=None, platform_name: Optional[str]=None, system_prompt_extra: str='', live: bool=False, vision: bool=False, review: Callable[[str], bool] | None=None, observe: Callable[[CommandResult], bool | None] | None=None)` (line 66)
+  - `picture(self) -> Picture` (line 164)
+  - `system_prompt(self) -> str` (line 170)
+  - `close(self) -> None` (line 197)
+  - `send(self, text: str, image: Optional[str]=None, *, max_steps: int=1) -> list[CommandResult]` (line 213)
+  - `list_canvases(self) -> list[dict[str, Any]]` (line 400)
 
 
 ## `scubadive.store`
