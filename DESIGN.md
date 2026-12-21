@@ -49,9 +49,11 @@ sea floor, dial ENERGY 4 / RHYTHM 3 / MOTION 3.
 ## Typography
 
 - **Instrument Sans (display, body and UI):** one variable family. Titles at
-  700 with tight tracking carry the voice; body at 400 to 600.
+  700 with tight tracking carry the voice; body at 400 to 600. Tracking stops
+  at -0.04em, with a little word spacing added back, so words never run
+  together at display size.
 - **IBM Plex Mono (commands and readouts):** commands, depth tags, gauge
-  values and table headers. Never used for headings.
+  values and table headers. Never used for headings or for sentences.
 
 ## Composition and motif
 
@@ -79,7 +81,8 @@ sea floor, dial ENERGY 4 / RHYTHM 3 / MOTION 3.
 - **Evidence (32 m):** identity ledger on the left, measured figures as
   readout cards on the right. Denser marine snow.
 - **Logbook (40 m):** the wiki index grouped by guides, topics and references,
-  with a faint bioluminescent glow.
+  with a faint bioluminescent glow. Pages go by their own headings, not their
+  file names.
 - **Footer (sea floor):** a ridge of sand and rock rises into the logbook.
   “Ascend to the surface” returns to the top, which sets off the gauge's
   ascent warning.

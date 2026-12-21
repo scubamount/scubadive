@@ -402,11 +402,12 @@ code {
 .primary-nav {
   display: flex;
   align-items: center;
-  gap: clamp(12px, 2vw, 26px);
+  gap: clamp(0px, 0.6vw, 8px);
   flex-wrap: wrap;
 }
 
 .primary-nav a {
+  padding-inline: 10px;
   text-decoration: none;
   font-size: 0.94rem;
   font-weight: 550;
@@ -575,7 +576,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   }
 
   .depth-gauge .marker {
-    inset: auto 6px auto 6px;
+    inset: auto 6px auto 24px;
     top: calc(40px + var(--dive, 0) * (100% - 80px));
     height: 2px;
     background: #ff6a2b;
@@ -598,8 +599,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
     position: absolute;
     inset: auto 0 10px;
     text-align: center;
-    font: 500 0.6rem/1.2 var(--font-mono);
-    letter-spacing: 0.02em;
+    font: 500 0.68rem/1.2 var(--font-mono);
+    letter-spacing: 0;
     color: #a6bdc2;
   }
 
@@ -673,7 +674,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   font-weight: 700;
   font-size: clamp(3.4rem, 7.1vw, 6.2rem);
   line-height: 0.92;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.04em;
+  word-spacing: 0.05em;
   margin: 0 0 var(--space-5);
   overflow-wrap: break-word;
   min-width: 0;
@@ -695,9 +697,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   flex-wrap: wrap;
   gap: 6px 18px;
   margin-top: -12px;
-  font: 500 0.82rem/1.4 var(--font-mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--signal);
 }
 
@@ -1063,7 +1065,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 .story-beat h3 {
   margin: 14px 0 18px;
   font: 700 clamp(2.4rem, 4.5vw, 4.4rem)/0.98 var(--font-display);
-  letter-spacing: -0.05em;
+  letter-spacing: -0.035em;
+  word-spacing: 0.04em;
   text-wrap: balance;
 }
 
@@ -1170,7 +1173,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   font-weight: 700;
   font-size: clamp(2.3rem, 4.8vw, 4.3rem);
   line-height: 0.95;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.035em;
+  word-spacing: 0.04em;
+  text-wrap: balance;
   margin: 0;
   overflow-wrap: break-word;
   min-width: 0;
@@ -1222,6 +1227,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 .limits dd {
   margin: 0;
   font: 700 1rem/1.25 var(--font-display);
+  word-spacing: 0.12em;
   letter-spacing: -0.02em;
 }
 
@@ -1503,7 +1509,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   font-weight: 700;
   font-size: clamp(2.4rem, 4.2vw, 3.6rem);
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.035em;
+  word-spacing: 0.04em;
   color: var(--signal);
   display: block;
   margin-bottom: 10px;
@@ -2550,12 +2557,18 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
   .primary-nav {
     order: 3;
-    width: 100%;
+    width: calc(100% + 18px);
+    margin-inline: -9px;
+    flex-wrap: nowrap;
     justify-content: space-between;
     gap: 0;
   }
 
-  .primary-nav a { font-size: 0.875rem; }
+  .primary-nav a {
+    justify-content: center;
+    padding-inline: 9px;
+    font-size: 0.875rem;
+  }
 }
 
 @media (max-width: 640px) {
@@ -2567,7 +2580,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
     margin-bottom: 18px;
   }
   .hero-copy p { font-size: 1.05rem; margin-bottom: 18px; }
-  .hero-copy .tagline { margin-top: 0; }
+  .hero-copy .tagline { margin-top: 0; gap: 2px 9px; font-size: 0.94rem; }
   .hero-actions { gap: 12px; }
   .hero-actions .btn { padding: 0 14px; }
   .bench { padding: 8px 10px 10px; border-radius: 14px; }
@@ -2579,7 +2592,21 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   #request { margin: 12px 0; }
   .outcomes li { flex-direction: column; }
   .grammar-tabs { flex-wrap: wrap; }
-  .code-slab pre { padding: 62px 16px 16px; }
+  .depth-tag, .hero-copy .depth-tag, .story-beat .depth-tag {
+    font-size: 0.75rem;
+    letter-spacing: 0.03em;
+  }
+  .hero-copy .depth-tag::after, .story-beat .depth-tag::after { display: none; }
+
+  /* The copy button is a full-width foot, so the command starts at the top. */
+  .code-slab { display: flex; flex-direction: column; }
+  .code-slab pre { padding: 16px; }
+  .copy-btn {
+    position: static;
+    border: 0;
+    border-top: 1px solid var(--bezel-line);
+    border-radius: 0 0 calc(var(--radius-ui) - 1px) calc(var(--radius-ui) - 1px);
+  }
 
   .grammar-list li {
     grid-template-columns: minmax(0, 1fr);
@@ -2612,7 +2639,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 @media (max-width: 370px) {
   .container { width: calc(100% - 24px); }
-  .primary-nav a { font-size: 0.8rem; }
+  .primary-nav a { padding-inline: 0; font-size: 0.8rem; }
   .hero-actions { font-size: 0.9rem; }
   .hero-actions .btn { font-size: 0.88rem; }
   .btn--small { font-size: 0.84rem; }
@@ -2719,7 +2746,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   font-weight: 700;
   font-size: clamp(2.3rem, 4.4vw, 3.4rem);
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.035em;
+  word-spacing: 0.04em;
   margin: 0 0 var(--space-5);
   overflow-wrap: break-word;
 }

@@ -694,6 +694,20 @@ WIKI_GROUPS = [
     ),
 ]
 
+
+def page_label(page: str) -> str:
+    """Name a wiki page by its own heading. The group already says "Reference"."""
+    heading = (WIKI / page).read_text(encoding="utf-8").splitlines()[0].removeprefix("# ")
+    name = re.sub(r"\s*\(.*\)$", "", heading.removeprefix("Reference: "))
+    return name[:1].upper() + name[1:]
+
+
+def page_summary(description: str) -> str:
+    """The section intro says reference pages are generated; each row needn't."""
+    text = description.removeprefix("Auto-generated ")
+    return text[:1].upper() + text[1:]
+
+
 DOC_PAGES = [
     ("docs/protocol.html", "docs/PROTOCOL.md", "Protocol contract"),
     ("docs/architecture.html", "docs/ARCHITECTURE.md", "Architecture"),
@@ -804,7 +818,7 @@ def sidebar_html(out_rel: str, descriptions: dict[str, str]) -> str:
         parts.append(f"<h2>{html.escape(heading)}</h2><ul>")
         for page in pages:
             target = f"wiki/{page[:-3]}.html"
-            parts.append(link(target, page[:-3], descriptions.get(page, "")))
+            parts.append(link(target, page_label(page), page_summary(descriptions.get(page, ""))))
         parts.append("</ul>")
     parts.append("<h2>Documents</h2><ul>")
     for target, src, label in DOC_PAGES:
@@ -1100,7 +1114,7 @@ def build_index(
       <div class="run-steps">
         <div class="run-step" id="checkout">
           <h3>Get the source</h3>
-          <div class="code-slab"><pre id="cmd-clone"><code>{html.escape(clone_cmd)}</code></pre><button class="copy-btn" type="button" data-copy="cmd-clone">Copy</button></div>
+          <div class="code-slab"><pre id="cmd-clone"><code>{html.escape(clone_cmd).replace("scubamount/", "scubamount/<wbr>")}</code></pre><button class="copy-btn" type="button" data-copy="cmd-clone">Copy</button></div>
         </div>
         <div class="run-step" id="execute">
           <h3>Run in memory</h3>
@@ -1124,9 +1138,9 @@ def build_index(
     def wiki_group(title: str, pages: list[str]) -> str:
         items = []
         for page in pages:
-            desc = descriptions.get(page, "")
+            desc = page_summary(descriptions.get(page, ""))
             items.append(
-                f'<li><a href="wiki/{page[:-3]}.html">{html.escape(page[:-3])}<span class="page-desc">{html.escape(desc)}</span></a></li>'
+                f'<li><a href="wiki/{page[:-3]}.html">{html.escape(page_label(page))}<span class="page-desc">{html.escape(desc)}</span></a></li>'
             )
         return f'<div class="wiki-group"><h3>{html.escape(title)}</h3><ul>{"".join(items)}</ul></div>'
 
