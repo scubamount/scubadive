@@ -757,7 +757,13 @@
         const fan = innerWidth < 700 ? [...shafts, ...steep] : shafts;
         return [set, fan.filter(shaft => shaft !== guide).flatMap(([angle, half], i) => breakShaft(s * 20 + i, angle, half, sun, edges, cline))];
       });
-      const flame = breakShaft(99, guide[0], 0.001, sun, edges, cline);
+      /* The command list lies on one sheet of canvas. A Flame piece ends above
+         it or starts below it, so that its edge cuts none of them. */
+      const list = $("#language > .container");
+      const sheet = list ? [pageTop(list) - 40, pageTop(list) + list.offsetHeight + 40] : [Infinity, Infinity];
+      const flame = breakShaft(99, guide[0], 0.001, sun, edges, cline)
+        .flatMap(q => [{ ...q, bottom: Math.min(q.bottom, sheet[0]) }, { ...q, top: Math.max(q.top, sheet[1]) }])
+        .filter(q => q.bottom - q.top > 40);
       /* The Flame shaft keeps a width in pixels and only doubles on its way
          down: 3 to 6 on a wide screen, 2 to 4 on a phone. */
       const thin = y => Math.min(1.5, 0.85 + innerWidth / 2000) * (1 + y / edges.at(-1));
@@ -771,7 +777,7 @@
         });
         /* Each set sits in a box that is 240 px wider and 120 px higher. */
         const point = (x, y) => `${(x + 240).toFixed(1)} ${(y - top + 120).toFixed(1)}`;
-        const seen = list => list.filter(q => q.bottom > top - 120 && q.top < bottom + 120 && across(sun, q.to, q.bottom) > -240 && across(sun, q.to, q.top) < innerWidth + 240);
+        const seen = pieces => pieces.filter(q => q.bottom > top - 120 && q.top < bottom + 120 && across(sun, q.to, q.bottom) > -240 && across(sun, q.to, q.top) < innerWidth + 240);
         /* The outline of a piece. A whole shaft has square ends. A blade that
            joins it runs out in a point over half of its length, and a loose
            piece is a kite, widest at a third of the way down. */
@@ -782,9 +788,9 @@
             : [[middle, 0], [right, 0.34], [middle, 1], [left, 0.34]];
           return `M${ends.map(([x, share]) => point(x(at(share)), at(share))).join("L")}Z`;
         };
-        pieces.forEach(([set, list]) => {
+        pieces.forEach(([set, parts]) => {
           const steps = new Map();
-          seen(list).forEach(q => steps.set(q.dim, (steps.get(q.dim) || "") + outline(q, ...[q.from, q.to, q.tip].map(angle => y => across(sun, angle, y)))));
+          seen(parts).forEach(q => steps.set(q.dim, (steps.get(q.dim) || "") + outline(q, ...[q.from, q.to, q.tip].map(angle => y => across(sun, angle, y)))));
           paint($(`.${set}`, rays[n]), [...steps].map(([dim, d]) => `<path fill="${white}" fill-opacity="${(FAN[set].tone * dim).toFixed(4)}" d="${d}"/>`).join(""));
         });
         const d = seen(flame).map(q => outline(q, ...[-1, 1, 0].map(side => y => across(sun, guide[0], y) + side * Math.min(thin(y), (q.bottom - q.top) / 30)))).join("");
