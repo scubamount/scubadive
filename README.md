@@ -176,4 +176,6 @@ microphone, WebRTC session, sign-in or remote pairing.
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE).
+MIT, see [`LICENSE`](LICENSE). The files listed in [`flame-carbon.json`](flame-carbon.json)
+come from Scuba Labs under Apache-2.0, and the fonts of the site are under the OFL.
+See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

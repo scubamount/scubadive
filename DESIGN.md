@@ -30,6 +30,7 @@ with their licenses, the marks, the README header, the signal flags, and the sha
 parts `drip.js` (lines that run), `diver.js` and `crew.js` with `crew.css` (the last
 screen). Those copies are not edited here. `site/assets/tokens.css` holds the
 values, and `site/assets/site.css` uses them by name.
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) has the licenses.
 
 ## Colour
 

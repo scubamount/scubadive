@@ -1,3 +1,4 @@
+import hashlib
 import html
 import json
 import os
@@ -78,6 +79,18 @@ def test_share_card_uses_the_desktop_illustration():
     assert "One lands" not in page
     png = (build_site.ASSETS / "og-card.png").read_bytes()
     assert struct.unpack(">II", png[16:24]) == (1200, 630)
+
+
+def test_design_files_are_unchanged_and_carry_their_licenses():
+    record = json.loads((build_site.ROOT / "flame-carbon.json").read_text(encoding="utf-8"))
+    assert record["sha256"].keys() == record["files"].keys()
+    for name, checksum in record["sha256"].items():
+        assert hashlib.sha256((build_site.ROOT / name).read_bytes()).hexdigest() == checksum, name
+    notices = (build_site.ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    links = re.findall(r"\]\(([^):]+)\)", notices)
+    assert {"flame-carbon.json", "LICENSES/Apache-2.0.txt"} < set(links)
+    assert all((build_site.ROOT / link).is_file() for link in links)
+    assert "Version 2.0, January 2004" in (build_site.ROOT / "LICENSES" / "Apache-2.0.txt").read_text(encoding="utf-8")
 
 
 def test_prints_fit_the_style_sheet():
