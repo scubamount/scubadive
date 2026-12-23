@@ -11,6 +11,19 @@
     return Array.from((scope || document).querySelectorAll(selector));
   }
 
+  /* A cell of a print is a whole number of dots of the screen, or some columns come
+     out thicker at 125% and 150%. The style sheet gets the two sizes too. */
+  const cellOf = size => {
+    const dpr = devicePixelRatio || 1;
+    return Math.max(1, Math.round(size * dpr)) / dpr;
+  };
+
+  function initCells() {
+    const set = () => [2, 3].forEach(size => root.style.setProperty(`--cell-${size}`, `${cellOf(size)}px`));
+    set();
+    window.addEventListener("resize", set);
+  }
+
   /* Everything that loops can be stopped: surf, light, bubbles, animals,
      snow, thermocline and the bench. The choice is kept for the next visit, and
      a short script in the page head applies it before the first paint. What
@@ -474,103 +487,58 @@
     });
   }
 
-  /* Sea life changes with depth: a school of small fish at the surface,
-     reef fish in the shallows, a turtle and a mid-water school further down,
-     then jellyfish, lanternfish and an anglerfish in the dark. Every sprite
-     is drawn here as flat plates: a fill, an edge, a few inner lines and
-     hatching on the shaded side. The style sheet gives them their colours.
-     They face right. Each one keeps to open water, where no words run, so it is
-     always whole, or behind a part that you can see. Skipped when reduced motion
-     is requested; layers pause while out of view. */
+  /* Sea life changes with depth: a school of small fish at the surface, reef fish
+     in the shallows, a turtle and a mid-water school further down, a manta, then
+     jellyfish, lanternfish and an anglerfish in the dark. Each one is a print, a
+     strip of pictures that shows one beat of its tail, its wings or its bell
+     (tools/prints.js). It moves by whole cells, so its dots stay on the grid. Each
+     one keeps to open water, where no words run, so it is always whole, or behind
+     a part that you can see. Skipped when reduced motion is requested; layers
+     pause while out of view. */
 
-  const SPRITES = {
-    minnow: {
-      box: "0 0 40 17",
-      body: '<path class="plate tail" d="M10.5 8.5 1.5 2.2 4.4 8.5 1.5 14.8Z"/><path class="plate" d="M18 3.6 23 .8 27.5 3.2Z"/><path class="plate" d="M38.5 8.5C33 3 20 1.6 9.5 8.5 20 15.4 33 14 38.5 8.5Z"/><path class="edge" d="M13.5 8.2H29"/><circle class="white" cx="33" cy="7.4" r="1.2"/>',
-    },
-    reef: {
-      box: "0 0 84 58",
-      body: '<path class="fold tail" d="M17 29 2 13C5.5 23 5.5 35 2 45Z"/><path class="fold" d="M28 11C32 3 40 1 48 3L46 7.5 56 5 55 9 62 9.5 58 14Z"/><path class="fold" d="M34 48C38 55 45 57 52 54L50 46Z"/><path class="skin" d="M80 30C75 14 57 6 41 8 26 10 16 19 14 29 16 40 26 49 41 51 57 53 75 45 80 30Z"/><path class="band" d="M53 7.9C48 15 46.5 23 48 30.5 49 38 48 45 45.5 51.4L55.5 51C58.5 44 59.5 37 58 30.5 56.5 23 57.5 15.5 62 9.7Z"/><path class="band" d="M23 13.6C20 18 19 23.5 19.3 29 19.6 35 21 40 23.5 44.6L27.3 47C25 41 24 35 24 29 24 22.5 25 16.5 27.5 11.6Z"/><path class="fold" d="M42 31C36 33 31 38 30 44 36 43 42 40 45 35Z"/><path class="ink" d="M41 34 34 40.5M43.5 36 38 40.5"/><path class="ink" d="M79 33.5 71 34.5"/><circle class="hollow" cx="69" cy="24" r="4"/><circle class="white" cx="70" cy="23" r="1.4"/>',
-    },
-    tang: {
-      box: "0 0 74 50",
-      body: '<path class="white tail" d="M14 25 2 10 6.5 25 2 40Z"/><path class="shade" d="M19 14C27 3 48 1 62 13L58 17H20Z"/><path class="line" d="M27 13 25 8M34 11.5 32.5 5.5M41 11 40.5 4.5M48 11.5 49 5.5M54.5 13 57 9"/><path class="shade" d="M19 36C27 47 48 49 62 37L58 33H20Z"/><path class="line" d="M27 37 25 42M34 38.5 32.5 44.5M41 39 40.5 45.5M48 38.5 49 44.5M54.5 37 57 41"/><path class="plate" d="M71 26C65 11 41 6 23 15.5 16 19 12.5 22 12.5 25 12.5 28 16 31 23 34.5 41 44 65 40 71 26Z"/><path class="hollow" d="M61 17C50 10.5 32 11.5 19 22.5L30 24C38 17.5 48 17.5 55 21.5 50 22 44 24 41 28 49 27.5 57 25 61 17Z"/><path class="edge" d="M56 27C54.5 31 54.5 34 56 37.5"/><circle class="white" cx="62.5" cy="23" r="1.8"/>',
-    },
-    turtle: {
-      box: "0 0 176 132",
-      body: '<path class="shade" d="M52 43 36 28C27 22 16 20 6 23 11 32 20 41 31 47L42 54Z"/><path class="line" d="M41 37 32 44M32 28.5 23 38M22 23.5 15 32"/><path class="shade" d="M52 89 36 104C27 110 16 112 6 109 11 100 20 91 31 85L42 78Z"/><path class="line" d="M41 95 32 88M32 103.5 23 94M22 108.5 15 100"/><path class="shade" d="M34 60 17 66 34 72Z"/><g class="flipper"><path class="plate" d="M131 48C137 38 137 27 130 18 121 8 104 1.5 84 2 93 8 100 14 104 21 107 27 108 33 107 39Z"/><path class="edge" d="M131 48C137 38 137 27 130 18 121 8 104 1.5 84 2"/><path class="line" d="M109 34 134.5 31M106 25.5 129 17M100 14.5 117 8.5M121 33 118 21M113 23 108 11.5"/></g><g class="flipper back"><path class="plate" d="M131 84C137 94 137 105 130 114 121 124 104 130.5 84 130 93 124 100 118 104 111 107 105 108 99 107 93Z"/><path class="line" d="M109 98 134.5 101M106 106.5 129 115M100 117.5 117 123.5M121 99 118 111M113 109 108 120.5"/></g><path class="shade" d="M126 54 145 57V75L126 78Z"/><path class="plate" d="M139 54C146 49 157 49 164 55L172 61.5V70.5L164 77C157 83 146 83 139 78 137 70 137 62 139 54Z"/><path class="line" d="M146 51.5 149 60 158 62V70L149 72 146 80.5M158 62 164 55M158 70 164 77M158 66H172"/><circle class="white" cx="160.5" cy="56.8" r="2"/><circle class="white" cx="160.5" cy="75.2" r="2"/><path class="plate" d="M133.6 71.9 130.2 83.2 123.7 92.8 114.4 99.8 103.1 103.8 90.5 104.7 77.5 102.7 64.9 98.4 53.4 92.5 43.3 85.5 34.9 77.9 29.7 70V62L34.9 54.1 43.3 46.5 53.4 39.5 64.9 33.6 77.5 29.3 90.5 27.3 103.1 28.2 114.4 32.2 123.7 39.2 130.2 48.8 133.6 60.1Z"/><path class="hatch" d="M115.1 77L119.1 84.6M110.3 75.3L116.8 87.4M107.6 77.4L114 89.5M104.9 79.6L111.3 91.6M102.5 82.3L108.5 93.6M104.5 93.3L105.3 94.9M99.4 79.6L102.2 84.9M93.8 76.3L104 95.5M91 78.3L100.6 96.4M88.3 80.4L97 96.8M85.5 82.5L93.3 97.1M84.8 88.3L89.6 97.4M84.1 94.3L85.6 97.1M82 79.9L83.9 83.5M76 75.9L83.3 89.5M73.1 77.6L82.7 95.6M70.2 79.3L79 96M67.6 81.8L74.4 94.5M66 86L69.7 92.9M64.6 77.7L66.1 80.5M58.7 73.8L64.5 84.8M55.4 74.9L62.9 89M52.1 75.9L58.2 87.4M49.7 78.6L52.2 83.3"/><path class="line" d="M125.6 71 122.8 80.5 117.3 88.5 109.6 94.4 100.1 97.7 89.5 98.5 78.5 96.8 67.9 93.2 58.3 88.2 49.8 82.3 42.8 76 38.4 69.3V62.7L42.8 56 49.8 49.7 58.3 43.8 67.9 38.8 78.5 35.2 89.5 33.5 100.1 34.3 109.6 37.6 117.3 43.5 122.8 51.5 125.6 61ZM133.6 71.9 125.6 71M130.2 83.2 122.8 80.5M123.7 92.8 117.3 88.5M114.4 99.8 109.6 94.4M103.1 103.8 100.1 97.7M90.5 104.7 89.5 98.5M77.5 102.7 78.5 96.8M64.9 98.4 67.9 93.2M53.4 92.5 58.3 88.2M43.3 85.5 49.8 82.3M34.9 77.9 42.8 76M29.7 70 38.4 69.3M29.7 62 38.4 62.7M34.9 54.1 42.8 56M43.3 46.5 49.8 49.7M53.4 39.5 58.3 43.8M64.9 33.6 67.9 38.8M77.5 29.3 78.5 35.2M90.5 27.3 89.5 33.5M103.1 28.2 100.1 34.3M114.4 32.2 109.6 37.6M123.7 39.2 117.3 43.5M130.2 48.8 122.8 51.5M133.6 60.1 125.6 61"/><path class="line" d="M124 60.5 117 55 110 58 101.8 51.5 93.5 57 84.8 50.5 76 57.5 67.5 52.5 59 59.5 51 57 43 62.5M124 71.5 117 77 110 74 101.8 80.5 93.5 75 84.8 81.5 76 74.5 67.5 79.5 59 72.5 51 75 43 69.5M124 60.5V71.5M110 58V74M93.5 57V75M76 57.5V74.5M59 59.5V72.5M43 62.5V69.5M117 55 120.3 47.1M117 77 120.3 84.9M101.8 51.5 104.7 35.5M101.8 80.5 104.7 96.5M84.8 50.5 83.1 34.2M84.8 81.5 83.1 97.8M67.5 52.5 63.1 41M67.5 79.5 63.1 91M51 57 47.2 51.8M51 75 47.2 80.2"/><path class="edge" d="M29.7 66V62L34.9 54.1 43.3 46.5 53.4 39.5 64.9 33.6 77.5 29.3 90.5 27.3 103.1 28.2 114.4 32.2 123.7 39.2 130.2 48.8 133.6 60.1V66"/>',
-    },
-    ray: {
-      box: "0 0 260 170",
-      body: '<path class="edge tail" d="M96 85H2"/><path class="shade" d="M112 77 90 85 112 93Z"/><path class="plate" d="M234 70C224 58 206 50 188 41 163 29 140 13 104 2 120 19 130 36 129 52 127 66 117 75 98 80V90C117 95 127 104 129 118 130 134 120 151 104 168 140 157 163 141 188 129 206 120 224 112 234 100Z"/><path class="hatch" d="M131.5 120 124 153.5M137 119 134 149.5M142.5 118 143 146M148 117 151.5 141.5M153.5 116 159.5 137M159 115 167 133M164.5 113.5 174.5 129.5M170 112 182 126"/><path class="line" d="M226 85H112M198 66C176 57 150 41 126 19M186 71C166 64 146 53 130.5 37M172 75C156 71 141 65 128.5 56M198 104C176 113 150 129 126 151M186 99C166 106 146 117 130.5 133M172 95C156 99 141 105 128.5 114"/><path class="white" d="M221 70 184 50C191 58 195 66 196 75L210 79Z"/><path class="white" d="M221 100 184 120C191 112 195 104 196 95L210 91Z"/><path class="edge" d="M234 70C224 58 206 50 188 41 163 29 140 13 104 2"/><path class="plate" d="M228 65C238 58 250 57 259 63 252 65 246 69 243 76L232 77Z"/><path class="plate" d="M228 105C238 112 250 113 259 107 252 105 246 101 243 94L232 93Z"/><path class="plate" d="M222 68 236 71 242 79V91L236 99 222 102C227 91 227 79 222 68Z"/><path class="line" d="M236 71V99"/><circle class="white" cx="229.5" cy="74.5" r="1.8"/><circle class="white" cx="229.5" cy="95.5" r="1.8"/>',
-    },
-    jelly: {
-      box: "0 0 80 132",
-      body: '<g class="tentacles"><path class="line" d="M12 44C6 62 18 78 10 98 7 107 9 114 12 120M23 46C18 66 28 82 21 108M57 46C62 66 52 82 59 108M68 44C74 62 62 78 70 98 73 107 71 114 68 120"/><path class="plate" d="M31 42C26 54 35 62 29 74 25 82 33 90 30 102 38 92 34 84 38 74 42 64 35 56 39 44Z"/><path class="plate" d="M49 42C54 54 45 62 51 74 55 82 47 90 50 102 42 92 46 84 42 74 38 64 45 56 41 44Z"/></g><g class="bell"><path class="plate" d="M4 42C2 16 20 3 40 3 60 3 78 16 76 42L69 48 61.5 42 54.5 49 47.5 42.5 40 50 32.5 42.5 25.5 49 18.5 42 11 48Z"/><path class="line" d="M40 3V42M40 3C28 10 22 24 25.5 42M40 3C52 10 58 24 54.5 42M40 3C20 7 9 22 11 42M40 3C60 7 71 22 69 42M8 30C24 37 56 37 72 30"/><path class="edge" d="M4 42C2 16 20 3 40 3 60 3 78 16 76 42"/></g>',
-    },
-    lantern: {
-      box: "0 0 48 20",
-      body: '<path class="shade tail" d="M12 10 1.5 2.5 5 10 1.5 17.5Z"/><path class="shade" d="M21 4.2 27 .8 31 3.8Z"/><path class="shade" d="M46.5 10C41 3 24 1.5 11 10 24 18.5 41 17 46.5 10Z"/><path class="line" d="M15 9.8H33"/><g class="lights"><circle cx="17.5" cy="12.7" r="1.1"/><circle cx="22.5" cy="13.9" r="1.1"/><circle cx="27.5" cy="14.3" r="1.1"/><circle cx="32.5" cy="13.9" r="1.1"/><circle cx="37" cy="12.7" r="1.1"/><circle cx="39.5" cy="8" r="1.9"/></g>',
-    },
-    angler: {
-      box: "0 0 236 172",
-      body: '<g class="tail"><path class="shade" d="M44 92 8 62 14 80 4 92 14 106 8 124Z"/><path class="line" d="M40 90 16 76M40 92H8M40 94 16 108"/></g><path class="shade" d="M74 52 82 30 90 46 101 26 108 42 120 26 124 42Z"/><path class="shade" d="M70 134 78 156 92 142 102 160 112 146Z"/><path class="plate" d="M190 80C186 58 166 42 138 38 104 34 66 48 40 84V100C62 134 98 154 136 152 164 150 188 140 206 118L200 104 150 106 138 96 150 84Z"/><path class="hollow" d="M191 80 150 84 138 96 150 107 201 104C202 95 198 86 191 80Z"/><path class="white" d="M153 83.7 156 95.5 160.5 83ZM165 82.5 168.5 97.5 173 81.7ZM177.5 81.3 180.8 95 185 80.6Z"/><path class="white" d="M158.5 106.5 162.5 93.5 166.5 106ZM171 105.7 175 90 179.5 105.3ZM183.5 105 188.5 87.5 192.5 104.7ZM194.5 104.5 197.5 93.5 200.5 104Z"/><path class="shade" d="M138 96 150 107 201 104 207 118C190 140 166 150 138 152 152 142 152 120 138 96Z"/><path class="hatch" d="M160 112 150 146M170 111.5 160 145M180 111 170 141M190 110 180 135M199 110 190 127"/><path class="line" d="M62 74C72 66 84 60 96 57M58 86C66 80 74 76 82 74M60 108C70 118 82 126 96 130M58 98C66 104 74 109 82 111"/><path class="shade" d="M104 92C94 88 82 90 74 98 82 108 94 112 106 108Z"/><path class="line" d="M101 95 82 95M102 100H78M102 105 84 104"/><path class="edge" d="M190 80C186 58 166 42 138 38 104 34 66 48 40 84"/><path class="edge" d="M150 84 191 80M150 107 201 104"/><circle class="hollow" cx="152" cy="63" r="8"/><circle class="white" cx="154" cy="62" r="3"/><path class="edge" d="M140 38C146 12 176 2 204 26"/><g class="lure"><circle class="ring" cx="207" cy="30" r="12"/><circle class="ring" cx="207" cy="30" r="19"/><circle class="ring" cx="207" cy="30" r="27"/></g><circle class="flame" cx="207" cy="30" r="6.5"/>',
-    },
-  };
-
-  /* Per zone: what lives there. school = fish swimming as one group. from =
-     where a swimmer is when its zone first comes into view, as a share of the
-     width of the window. up = how far a jellyfish has risen. The style sheet
-     gives each swimmer its lane, in this order: --lane-1, --lane-2 and so on. */
+  /* Per zone: what lives there. school = fish swimming as one group, in the sizes
+     that kind lists. from = where a swimmer is when its zone first comes into view,
+     as a share of the width of the window. up = how far a jellyfish has risen. The
+     style sheet gives each swimmer its lane, in this order: --lane-1, --lane-2 and
+     so on. */
   const SEA = {
     0: [
-      { kind: "minnow", school: 12, size: 30, from: 0.05 },
-      { kind: "minnow", school: 7, size: 25, from: 0.3, left: true },
-      { kind: "minnow", school: 5, size: 19, from: 0.7, far: true },
+      { kind: ["minnow-l", "minnow-l", "minnow-m"], school: 12, from: 0.05 },
+      { kind: ["minnow-m"], school: 7, from: 0.3, left: true },
+      { kind: ["minnow-s"], school: 5, from: 0.7, far: true },
     ],
     5: [
-      { kind: "reef", size: 102, from: 0.2, tint: "flame" },
-      { kind: "reef", size: 64, from: 0.66, left: true },
-      { kind: "tang", size: 76, from: 0.08 },
-      { kind: "tang", size: 42, from: 0.4, left: true, far: true },
-      { kind: "minnow", school: 8, size: 25, from: 0.24 },
+      { kind: ["clown"], from: 0.2 },
+      { kind: ["reef"], from: 0.66, left: true },
+      { kind: ["tang"], from: 0.08 },
+      { kind: ["tang-s"], from: 0.4, left: true, far: true },
+      { kind: ["minnow-m", "minnow-s"], school: 8, from: 0.24 },
     ],
     10: [
-      { kind: "turtle", size: 190, from: 0.16, slow: true },
-      { kind: "minnow", school: 9, size: 27, from: 0.55, left: true, tint: "deep", far: true },
+      { kind: ["turtle"], from: 0.16, slow: true },
+      { kind: ["minnow-d"], school: 9, from: 0.55, left: true, far: true },
     ],
     18: [
-      { kind: "minnow", school: 14, size: 38, from: 0.6, left: true, tint: "deep" },
-      { kind: "ray", size: 260, from: 0.3, slow: true },
+      { kind: ["minnow-l", "minnow-m"], school: 14, from: 0.6, left: true },
+      { kind: ["ray"], from: 0.3, slow: true },
     ],
     25: [
-      { kind: "jelly", size: 100, up: 0.8 },
-      { kind: "jelly", size: 70, up: 0.62 },
-      { kind: "jelly", size: 50, up: 0.42 },
-      { kind: "lantern", school: 6, size: 38, from: 0.08 },
+      { kind: ["jelly-l"], up: 0.8 },
+      { kind: ["jelly"], up: 0.62 },
+      { kind: ["jelly-s"], up: 0.42 },
+      { kind: ["lantern"], school: 6, from: 0.08 },
     ],
     32: [
-      { kind: "lantern", school: 7, size: 40, from: 0.58, left: true },
-      { kind: "lantern", school: 4, size: 28, from: 0.2, far: true },
-      { kind: "jelly", size: 84, up: 0.6 },
+      { kind: ["lantern"], school: 7, from: 0.58, left: true },
+      { kind: ["lantern"], school: 4, from: 0.2, far: true },
+      { kind: ["jelly"], up: 0.6 },
     ],
     40: [
-      { kind: "angler", size: 230, from: 0.24, slow: true },
-      { kind: "lantern", school: 5, size: 36, from: 0.62, left: true },
-      { kind: "lantern", school: 3, size: 26, from: 0.6, far: true },
+      { kind: ["angler"], from: 0.24, slow: true },
+      { kind: ["lantern"], school: 5, from: 0.62, left: true },
+      { kind: ["lantern"], school: 3, from: 0.6, far: true },
     ],
   };
-
-  /* Width and shape go into custom properties, so the style sheet can draw
-     the same animals smaller on a phone. */
-  function shape(kind, size) {
-    const [, , w, h] = SPRITES[kind].box.split(" ").map(Number);
-    return `--w:${size}px;--r:${(h / w).toFixed(3)}`;
-  }
-
-  function sprite(kind) {
-    return `<svg class="critter ${kind}" viewBox="${SPRITES[kind].box}" aria-hidden="true" focusable="false">${SPRITES[kind].body}</svg>`;
-  }
 
   /* The same numbers on every visit. */
   function dice(seed) {
@@ -599,7 +567,7 @@
   function initSeaLife() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const random = dice(41), roll = dice(1291);
-    const layers = [];
+    const layers = [], movers = [];
     $all("[data-depth]").forEach(zone => {
       const plan = SEA[zone.dataset.depth];
       if (!plan) return;
@@ -608,37 +576,63 @@
       layer.setAttribute("aria-hidden", "true");
       let lane = 0;
       plan.forEach(item => {
-        const jelly = item.kind === "jelly";
+        const jelly = item.up !== undefined;
         const pace = jelly ? 38 : (item.slow ? 70 : item.school ? 44 : 52) * (item.far ? 1.5 : 1);
         const time = pace + random() * 18;
-        /* A swimmer comes from outside the window and leaves on the other side. */
-        const off = Math.max(240, item.size + 20), way = innerWidth + off + 40;
-        const done = jelly ? item.up : (item.left ? innerWidth + 40 - item.from * innerWidth : item.from * innerWidth + off) / way;
         const animal = document.createElement("span");
+        const picture = () => `<i class="critter ${item.kind[Math.floor(random() * item.kind.length)]}" style="--start:${(-random() * 4).toFixed(2)}s"></i>`;
         animal.style.setProperty("--d", `${time.toFixed(1)}s`);
-        animal.style.setProperty("--delay", `${(-done * time).toFixed(1)}s`);
         if (jelly) {
           animal.className = "drifter";
-          animal.style.cssText += shape("jelly", item.size);
-          animal.innerHTML = sprite("jelly");
+          animal.innerHTML = picture();
         } else {
-          animal.className = `swimmer${item.left ? " to-left" : ""}${item.far ? " far" : ""}${item.tint ? ` tint-${item.tint}` : ""}`;
+          animal.className = `swimmer${item.left ? " to-left" : ""}${item.far ? " far" : ""}`;
           animal.style.setProperty("--y", `var(--lane-${lane += 1})`);
-          animal.style.setProperty("--off", `${off}px`);
           /* A school bobs as one wave from its head to its tail, so neighbours
              keep their distance. */
           const bob = (2.4 + random() * 1.8).toFixed(2), phase = random() * 3;
-          animal.innerHTML = (item.school ? stream(item.school, roll) : [[0, 0]]).map(([x, y]) => {
-            const lag = (-phase - x * 0.24).toFixed(2);
-            const size = item.school ? item.size * (0.85 + random() * 0.3) : item.size;
-            return `<span class="fish" style="--dx:${(x * item.size).toFixed(0)}px;--dy:${(y * item.size).toFixed(0)}px;--bob:${bob}s;--lag:${lag}s;${shape(item.kind, size.toFixed(0))}">${sprite(item.kind)}</span>`;
-          }).join("");
+          animal.innerHTML = (item.school ? stream(item.school, roll) : [[0, 0]])
+            .map(([x, y]) => `<span class="fish" style="--dx:${x.toFixed(2)};--dy:${y.toFixed(2)};--bob:${bob}s;--lag:${(-phase - x * 0.24).toFixed(2)}s">${picture()}</span>`).join("");
         }
         layer.append(animal);
+        movers.push({ animal, item, time, zone, jelly });
       });
-      zone.prepend(layer);
+      const print = $(":scope > .rays > canvas", zone);
+      if (print) print.parentElement.after(layer);
+      else zone.prepend(layer);
       layers.push(layer);
     });
+
+    /* Each path has a whole number of steps of one cell. A swimmer comes from
+       outside the window and leaves on the other side. */
+    function tune() {
+      /* A browser can run this before the style sheet is there. */
+      if (!movers.length || !movers[0].animal.querySelector(".critter").offsetWidth) return false;
+      movers.forEach(({ animal, item, time, zone, jelly }) => {
+        const pictures = $all(".critter", animal), cell = parseFloat(getComputedStyle(pictures[0]).getPropertyValue("--cell"));
+        let done = item.up, way;
+        if (jelly) {
+          way = parseFloat(getComputedStyle(animal, "::before").height) || 1;
+        } else {
+          const whole = length => Math.ceil(length / cell) * cell, wide = zone.clientWidth;
+          animal.style.setProperty("--fish", `${Math.max(...pictures.map(el => el.offsetWidth))}px`);
+          const long = Math.max(...pictures.map(el => el.parentElement.offsetLeft + el.offsetWidth));
+          const off = whole(Math.max(240, long + 20)), out = whole(wide + 40);
+          way = off + out;
+          animal.style.setProperty("--off", `${off}px`);
+          animal.style.setProperty("--out", `${out}px`);
+          done = (item.left ? out - item.from * wide : item.from * wide + off) / way;
+        }
+        animal.style.setProperty("--steps", Math.max(1, Math.round(way / cell)));
+        if (!animal.style.getPropertyValue("--delay")) animal.style.setProperty("--delay", `${(-done * time).toFixed(1)}s`);
+      });
+      /* They start when their way is known. */
+      layers.forEach(layer => layer.classList.add("is-ready"));
+      return true;
+    }
+    if (!tune()) window.addEventListener("load", tune);
+    let frame = 0;
+    window.addEventListener("resize", () => { frame ||= requestAnimationFrame(() => { frame = 0; tune(); }); });
     pauseOutOfView(layers);
   }
 
@@ -713,9 +707,157 @@
     return pieces;
   }
 
+  /* The light as a print: ordered dots in cells of 3 px, or 2 px on a phone, that
+     stand still while the shafts swing. First the shafts go into a picture of
+     tones with one value for each cell. Then each cell compares its tone with its
+     own threshold: white, or nothing. Behind words a dot is carbon. One hidden
+     WebGL canvas draws it for all zones. */
+
+  const SHAFTS = `#version 300 es
+in vec2 spot, kind; uniform vec2 sun, view; uniform vec3 turn, level; uniform float top, cell; out vec2 tone;
+void main(){
+  // Sets 0 to 2 are pale. 3 is the Flame line that hangs straight down and sways by whole cells.
+  int set=int(kind.y); vec2 p=spot;
+  if(set==3){ tone=vec2(0,1); p.x+=cell*floor(.5+2.4*sin(kind.x+turn.y*75.)); }
+  else { float c=cos(turn[set]), n=sin(turn[set]); p=sun+mat2(c,n,-n,c)*(spot-sun); tone=vec2(kind.x*level[set],0); }
+  vec2 v=(p-vec2(0,top*cell))/(view*cell)*2.-1.; gl_Position=vec4(v.x,-v.y,0,1);
+}`;
+  const TONE = `#version 300 es
+precision highp float; in vec2 tone; out vec4 o; void main(){ o=vec4(tone,0,0); }`;
+  const WHOLE = `#version 300 es
+void main(){ vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(v*2.-1.,0,1); }`;
+  const DOTS = `#version 300 es
+precision highp float;
+uniform sampler2D tones, words; uniform vec2 view, page; uniform float top, cell, water, time; out vec4 o;
+float bayer(ivec2 p){ ivec2 q=p&7; int x=q.x^q.y, y=q.y, v=((x&1)<<5)|((y&1)<<4)|(((x>>1)&1)<<3)|(((y>>1)&1)<<2)|(((x>>2)&1)<<1)|((y>>2)&1); return (float(v)+.5)/64.; }
+void main(){
+  ivec2 c=ivec2(gl_FragCoord.xy), g=ivec2(c.x,int(top)+int(view.y)-1-c.y); vec2 p=(vec2(g)+.5)*cell, t=texelFetch(tones,c,0).rg; vec3 w=texture(words,p/page).rgb;
+  if(t.g>.5&&w.b<.5){ o=vec4(1.,.4706,.2235,1.); return; }
+  // The underside of the surface: lenses of light on a plane that recedes to the horizon.
+  float d=p.y-water, k=1./(.5+d/110.), u=(p.x-page.x*.5)/150.*k, v=7.*k;
+  float lens=sin(u*1.1+1.6*sin(v*.9+time*.5)+time*.3)*sin(v*1.7-time*.8+1.2*sin(u*.5));
+  float l=t.r+.08*(1.-smoothstep(0.,420.,d))+.45*smoothstep(.4,.95,lens)*(1.-smoothstep(60.,170.,d));
+  o=l*(1.-w.r)<=bayer(g)?vec4(0):vec4(w.g>.4?vec3(.2275,.2549,.2784):vec3(1),1);
+}`;
+
+  /* Returns null where WebGL 2 is missing or a shader does not compile. */
+  function lightPrinter(again) {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
+    if (!gl) return null;
+    const shader = (type, source) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, source);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const program = (vertex, fragment, names) => {
+      const p = gl.createProgram();
+      gl.attachShader(p, shader(gl.VERTEX_SHADER, vertex));
+      gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment));
+      gl.bindAttribLocation(p, 0, "spot");
+      gl.bindAttribLocation(p, 1, "kind");
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      return { p, u: Object.fromEntries(names.map(n => [n, gl.getUniformLocation(p, n)])) };
+    };
+    const texture = filter => {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
+        .forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+      return t;
+    };
+    let shafts, dots, tones, words, side, corners, count;
+    function make() {
+      shafts = program(SHAFTS, TONE, ["sun", "view", "turn", "level", "top", "cell"]);
+      dots = program(WHOLE, DOTS, ["tones", "words", "view", "page", "top", "cell", "water", "time"]);
+      tones = texture(gl.NEAREST);
+      words = texture(gl.LINEAR);
+      side = gl.createFramebuffer();
+      corners = gl.createBuffer();
+      gl.bindVertexArray(gl.createVertexArray());
+      gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+      [0, 1].forEach(i => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 2, gl.FLOAT, false, 16, i * 8); });
+      gl.blendFunc(gl.ONE, gl.ONE);
+      count = 0;
+      canvas.width = canvas.height = 0;
+    }
+    const numbers = ({ u }, all) => Object.entries(all).forEach(([k, v]) => (Array.isArray(v) ? gl[`uniform${v.length}f`](u[k], ...v) : gl.uniform1f(u[k], v)));
+    try {
+      make();
+    } catch {
+      return null;
+    }
+    canvas.addEventListener("webglcontextlost", event => event.preventDefault());
+    canvas.addEventListener("webglcontextrestored", () => { make(); again(); });
+    return {
+      /* triangles: for each corner its place on the page, its tone and its set. quiet: a small picture of the page that says where the words are. */
+      load(triangles, quiet) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(triangles), gl.STATIC_DRAW);
+        count = triangles.length / 4;
+        gl.bindTexture(gl.TEXTURE_2D, words);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, quiet);
+      },
+      /* One slice of the page: width and height in cells, from the row top. */
+      draw(to, { width, height, top, cell, sun, turn, level, page, water, time }) {
+        /* The last print stays while the context is lost. */
+        if (gl.isContextLost()) return;
+        gl.bindTexture(gl.TEXTURE_2D, tones);
+        if (canvas.width < width || canvas.height < height) {
+          canvas.width = Math.max(canvas.width, width);
+          canvas.height = Math.max(canvas.height, height);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        }
+        if (to.width !== width || to.height !== height) { to.width = width; to.height = height; }
+        const view = [width, height];
+        gl.viewport(0, 0, width, height);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, side);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tones, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.enable(gl.BLEND);
+        gl.useProgram(shafts.p);
+        numbers(shafts, { sun, view, turn, level, top, cell });
+        gl.drawArrays(gl.TRIANGLES, 0, count);
+        gl.disable(gl.BLEND);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.useProgram(dots.p);
+        numbers(dots, { view, page, top, cell, water, time });
+        gl.uniform1i(dots.u.words, 1);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, words);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        const x = to.getContext("2d");
+        x.clearRect(0, 0, width, height);
+        x.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
+      },
+    };
+  }
+
+  /* The words of the zones where light falls. */
+  const WORDS = ".depth-tag, h1, h2, h3, p, .folio, .run-steps a, .outcomes li, .btn";
+  const words = zone => $all(WORDS, zone).filter(el => el.offsetParent && !el.closest(".bench, .story-stage, .visually-hidden"));
+
+  /* The lines that the words of an element cover, inside its zone. A reveal moves
+     the element, so its place comes from the layout. */
+  function lines(el, zone) {
+    let x = 0, y = 0;
+    for (let node = el; node && node !== zone; node = node.offsetParent) { x += node.offsetLeft; y += node.offsetTop; }
+    const range = document.createRange(), own = el.getBoundingClientRect();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()].filter(r => r.width > 2).map(r => ({
+      left: x + r.left - own.left, right: x + r.right - own.left, top: y + r.top - own.top, bottom: y + r.bottom - own.top,
+    }));
+  }
+
   function initRays() {
     const zones = $all("[data-depth]").filter(zone => Number(zone.dataset.depth) < 25);
     if (!zones.length) return;
+    const print = lightPrinter(() => { drawn = ""; place(); });
+    root.classList.toggle("has-print", Boolean(print));
     const layer = (name, parts) => zones.map(zone => {
       const el = document.createElement("div");
       el.className = name;
@@ -724,39 +866,163 @@
       zone.prepend(el);
       return el;
     });
-    const rays = layer("rays", Object.keys(FAN).map(set => `<i class="${set}"></i>`).join(""));
-    const surface = document.createElement("div");
-    surface.className = "undersurface";
-    surface.setAttribute("aria-hidden", "true");
-    surface.innerHTML = '<div class="plane"><i></i><i></i></div>';
-    zones[0].prepend(surface);
-    const guides = layer("guide-light", "<i></i>");
-    const floor = $("#inside") || zones.at(-1).nextElementSibling;
+    const rays = layer("rays", print ? "<canvas></canvas>" : Object.keys(FAN).map(set => `<i class="${set}"></i>`).join(""));
+    /* The drawn light has these two as layers of their own. In the print they are dots like the rest. */
+    let guides = [];
+    if (!print) {
+      const surface = document.createElement("div");
+      surface.className = "undersurface";
+      surface.setAttribute("aria-hidden", "true");
+      surface.innerHTML = '<div class="plane"><i></i><i></i></div>';
+      zones[0].prepend(surface);
+      guides = layer("guide-light", "<i></i>");
+    }
+    const floor = $("#inside");
     const token = name => getComputedStyle(root).getPropertyValue(name).trim();
-    let drawn = "";
+    const pageTop = el => el.getBoundingClientRect().top + scrollY;
+    let drawn = "", plate = null;
 
-    /* A set is one picture that the browser only has to turn. */
+    /* The corners of a piece: its side (0 left, 1 right, 2 the middle of its point)
+       and a share of its length. A whole shaft has square ends. A blade that joins
+       it runs out in a point over half of its length, and a loose piece is a kite,
+       widest at a third of the way down. */
+    const corners = q => (q.whole ? [[0, 0], [1, 0], [1, 1], [0, 1]]
+      : q.joined ? [[0, 0], [1, 0], [1, 0.5], [2, 1], [0, 0.5]]
+      : [[2, 0], [1, 0.34], [2, 1], [0, 0.34]]).map(([side, share]) => [side, q.top + (q.bottom - q.top) * share]);
+
+    /* The line that you follow down. It hangs from the edge of the sun, on a wide
+       screen between the headline and the bench. Like the light it breaks up on its
+       way: whole, then dashes, then needles, then the last points. */
+    function descent(edges) {
+      const sun = $(".sun")?.getBoundingClientRect();
+      if (!sun) return [];
+      const text = Math.max(...lines($("h1", zones[0]), zones[0]).map(r => r.right));
+      const x = Math.round(innerWidth > 980 ? (text + $("#bench").getBoundingClientRect().left) / 2 : sun.right - 4);
+      const line = [{ x, top: pageTop(zones[0]), bottom: edges[0] }];
+      [[[380, 190], [50, 110]], [[150, 60], [70, 150]], [[48, 12], [90, 260]]].forEach(([long, gap], n) => {
+        const top = edges[n], bottom = edges[n + 1];
+        for (let y = top + 40, i = 0; y < bottom; i += 1) {
+          const t = (y - top) / (bottom - top), at = ([a, b]) => a + (b - a) * t;
+          const end = Math.min(bottom, y + at(long) * (0.6 + noise(99, n, i) * 0.8));
+          line.push({ x, top: y, bottom: end });
+          y = end + at(gap) * (0.6 + noise(98, n, i) * 0.8);
+        }
+      });
+      return line;
+    }
+
+    /* A small picture of the page. Red takes dots away, green makes them carbon, and
+       where it is blue no Flame line runs. The change is soft, so the dots thin out
+       towards the words. */
+    function quiet([width, height], texel) {
+      const map = document.createElement("canvas"), x = map.getContext("2d");
+      map.width = Math.ceil(width / texel);
+      map.height = Math.ceil(height / texel);
+      x.scale(map.width / width, map.height / height);
+      x.globalCompositeOperation = "lighter";
+      const mark = (r, color, from, to = from, steps = 1) => {
+        x.fillStyle = color;
+        for (let i = 0; i < steps; i += 1) {
+          const e = from + (to - from) * i / steps;
+          x.fillRect(r.left - e, r.top - e, r.right - r.left + 2 * e, r.bottom - r.top + 2 * e);
+        }
+      };
+      zones.forEach(zone => {
+        const top = pageTop(zone);
+        words(zone).forEach(el => lines(el, zone).forEach(r => {
+          /* The heading of a section drifts (see initScrub). */
+          const drift = el.closest(".section-head") ? innerHeight * 0.036 : 0;
+          const q = { ...r, top: r.top + top - drift, bottom: r.bottom + top + drift };
+          mark(q, el.matches("h1, h2, h3") ? "rgb(0 60 0)" : "rgb(44 60 0)", 6, 40, 6);
+          mark(q, "rgb(0 0 255)", 9);
+        }));
+      });
+      /* The table of results is read across, so nothing falls through it. */
+      $all(".outcomes").forEach(el => { const r = el.getBoundingClientRect(); mark({ left: r.left, right: r.right, top: r.top + scrollY, bottom: r.bottom + scrollY }, "rgb(44 60 60)", 4, 20, 6); });
+      /* The list of steps moves along its column, on a sheet of its own. */
+      const list = $(".run-index"), grid = list?.parentElement.getBoundingClientRect();
+      if (list?.offsetParent) mark({ left: list.offsetLeft + grid.left - list.parentElement.offsetLeft, right: list.getBoundingClientRect().right, top: grid.top + scrollY, bottom: grid.bottom + scrollY }, "rgb(44 60 60)", 10, 34, 6);
+      return map;
+    }
+
+    /* How much of a cell each set prints. Two sets that cross add up. */
+    const INK = [0.12, 0.25, 0.36];
+
+    function engrave({ pieces, sun, edges }) {
+      const triangles = [];
+      const add = (list, set) => {
+        for (let i = 1; i + 1 < list.length; i += 1) [list[0], list[i], list[i + 1]].forEach(([x, y, tone]) => triangles.push(x, y, tone, set));
+      };
+      const cell = cellOf(innerWidth < 700 ? 2 : 3);
+      pieces.forEach(([, parts], set) => parts.forEach(q => add(corners(q).map(([side, y]) => [across(sun, [q.from, q.to, q.tip][side], y), y, INK[set] * q.dim]), set)));
+      descent(edges).forEach(({ x, top, bottom }) => add([[x - cell, top], [x + cell, top], [x + cell, bottom], [x - cell, bottom]].map(([a, y]) => [a, y, top / 900]), 3));
+      const page = [root.clientWidth, edges.at(-1)];
+      print.load(triangles, quiet(page, cell * 4));
+      plate = { cell, page, sun: [sun.x, sun.y], water: pageTop(zones[0]), tops: zones.map(pageTop), edges };
+      rays.forEach(el => { delete el.firstChild.dataset.top; });
+      show();
+    }
+
+    /* Everything swings with the swell: the clock is the one of the surf, so Pause motion stops it too. */
+    const swell = $(".surf .back")?.getAnimations?.()[0];
+    const wave = u => 0.5 - 0.5 * Math.cos(Math.PI * u), swing = (t, at) => (t < at ? wave(t / at) : 1 - wave((t - at) / (1 - at)));
+
+    /* Each zone on the screen shows its slice of the light. The slice reaches
+       further than the window, and moves on when the scroll comes near its end. */
+    function show(force = true) {
+      if (!plate) return;
+      const { cell, page, tops, edges } = plate, view = Math.ceil(innerHeight / cell), more = Math.round(view * 0.4);
+      const time = (swell?.currentTime ?? 0) / 1000, part = (length, at = 0.5) => swing((time % length) / length, at), degree = Math.PI / 180;
+      const light = {
+        ...plate, time,
+        turn: [(2.8 * part(34) - 1.4) * degree, (1.2 - 2.4 * part(22)) * degree, (0.8 * part(7, 0.55) - 0.4) * degree],
+        level: [1, 0.85 + 0.15 * part(22), 0.25 + 0.65 * part(7, 0.45)],
+      };
+      const from = Math.round(scrollY / cell), to = from + view, width = Math.ceil(page[0] / cell);
+      rays.forEach(({ firstChild: el }, n) => {
+        const first = Math.floor(tops[n] / cell), last = Math.ceil(edges[n] / cell);
+        if (from > last || to < first) return;
+        const height = Math.min(last - first, view + 2 * more), near = more / 3;
+        let top = Number(el.dataset.top ?? NaN);
+        const fits = top <= Math.max(first, from - near) && top + height >= Math.min(last, to + near);
+        if (fits && !force) return;
+        if (!fits) {
+          top = Math.max(first, Math.min(last - height, from - more));
+          el.dataset.top = top;
+          Object.assign(el.style, { top: `${top * cell - tops[n]}px`, width: `${width * cell}px`, height: `${height * cell}px` });
+        }
+        print.draw(el, { ...light, width, height, top });
+      });
+    }
+
+    if (print) {
+      /* The light moves slowly, so twelve prints a second are enough. */
+      const seen = new Set(), still = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let timer = 0, frame = 0;
+      const run = () => {
+        clearTimeout(timer);
+        if (resting() || still.matches || document.hidden || !seen.size || !rays[0].offsetParent) return;
+        timer = setTimeout(() => requestAnimationFrame(() => { show(); run(); }), 83);
+      };
+      const watcher = new IntersectionObserver(entries => {
+        entries.forEach(({ target, isIntersecting }) => { seen[isIntersecting ? "add" : "delete"](target); });
+        run();
+      });
+      zones.forEach(zone => watcher.observe(zone));
+      window.addEventListener("scroll", () => { frame ||= requestAnimationFrame(() => { frame = 0; show(false); }); }, { passive: true });
+      document.addEventListener("visibilitychange", run);
+      window.addEventListener("scubadive:motion", run);
+      still.addEventListener("change", run);
+    }
+
+    /* The drawn light. A set is one picture that the browser only has to turn. */
     function paint(el, paths) {
       const w = el.offsetWidth, h = el.offsetHeight;
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${paths}</svg>`;
       el.style.backgroundImage = paths ? `url("data:image/svg+xml,${encodeURIComponent(svg)}")` : "none";
     }
 
-    function place() {
-      const pageTop = zone => Math.round(zone.getBoundingClientRect().top + scrollY);
-      const tops = zones.map(pageTop);
-      const edges = [...tops.slice(1), floor ? pageTop(floor) : document.body.scrollHeight];
-      const key = [innerWidth, innerHeight, ...tops, ...edges].join();
-      if (key === drawn) return;
-      drawn = key;
-      const cline = ($(".thermocline")?.offsetHeight || 0) * 0.74;
-      const sun = { x: Math.round(-innerWidth * 0.12), y: Math.round(-innerHeight * 0.5) };
-      /* The Flame shaft is the main one that stays on the screen longest. */
-      const guide = FAN.main.shafts.find(([angle]) => across(sun, angle, edges.at(-1)) < innerWidth * 0.96) || FAN.main.shafts.at(-1);
-      const pieces = Object.entries(FAN).map(([set, { shafts, steep }], s) => {
-        const fan = innerWidth < 700 ? [...shafts, ...steep] : shafts;
-        return [set, fan.filter(shaft => shaft !== guide).flatMap(([angle, half], i) => breakShaft(s * 20 + i, angle, half, sun, edges, cline))];
-      });
+    function draw({ pieces, guide, sun, tops, edges, cline }) {
       /* The command list lies on one sheet of canvas. A Flame piece ends above
          it or starts below it, so that its edge cuts none of them. */
       const list = $("#language > .container");
@@ -776,68 +1042,64 @@
           el.style.setProperty("--sun-y", `${sun.y - top}px`);
         });
         /* Each set sits in a box that is 240 px wider and 120 px higher. */
-        const point = (x, y) => `${(x + 240).toFixed(1)} ${(y - top + 120).toFixed(1)}`;
         const seen = pieces => pieces.filter(q => q.bottom > top - 120 && q.top < bottom + 120 && across(sun, q.to, q.bottom) > -240 && across(sun, q.to, q.top) < innerWidth + 240);
-        /* The outline of a piece. A whole shaft has square ends. A blade that
-           joins it runs out in a point over half of its length, and a loose
-           piece is a kite, widest at a third of the way down. */
-        const outline = (q, left, right, middle) => {
-          const at = share => q.top + (q.bottom - q.top) * share;
-          const ends = q.whole ? [[left, 0], [right, 0], [right, 1], [left, 1]]
-            : q.joined ? [[left, 0], [right, 0], [right, 0.5], [middle, 1], [left, 0.5]]
-            : [[middle, 0], [right, 0.34], [middle, 1], [left, 0.34]];
-          return `M${ends.map(([x, share]) => point(x(at(share)), at(share))).join("L")}Z`;
-        };
+        const outline = (q, sides) => `M${corners(q).map(([side, y]) => `${(sides[side](y) + 240).toFixed(1)} ${(y - top + 120).toFixed(1)}`).join("L")}Z`;
         pieces.forEach(([set, parts]) => {
           const steps = new Map();
-          seen(parts).forEach(q => steps.set(q.dim, (steps.get(q.dim) || "") + outline(q, ...[q.from, q.to, q.tip].map(angle => y => across(sun, angle, y)))));
+          seen(parts).forEach(q => steps.set(q.dim, (steps.get(q.dim) || "") + outline(q, [q.from, q.to, q.tip].map(angle => y => across(sun, angle, y)))));
           paint($(`.${set}`, rays[n]), [...steps].map(([dim, d]) => `<path fill="${white}" fill-opacity="${(FAN[set].tone * dim).toFixed(4)}" d="${d}"/>`).join(""));
         });
-        const d = seen(flame).map(q => outline(q, ...[-1, 1, 0].map(side => y => across(sun, guide[0], y) + side * Math.min(thin(y), (q.bottom - q.top) / 30)))).join("");
+        const d = seen(flame).map(q => outline(q, [-1, 1, 0].map(side => y => across(sun, guide[0], y) + side * Math.min(thin(y), (q.bottom - q.top) / 30)))).join("");
         paint($("i", guides[n]), d && `<path fill="${accent}" d="${d}"/>`);
       });
     }
+
+    function place(event) {
+      const tops = zones.map(zone => Math.round(pageTop(zone)));
+      const edges = [...tops.slice(1), Math.round(floor ? pageTop(floor) : root.scrollHeight)];
+      const key = [innerWidth, innerHeight, devicePixelRatio, ...tops, ...edges, print ? words(zones[0]).map(el => el.offsetHeight) : ""].join();
+      if (key === drawn && event !== "fonts") return;
+      drawn = key;
+      const cline = ($(".thermocline")?.offsetHeight || 0) * 0.74;
+      const sun = { x: Math.round(-innerWidth * 0.12), y: Math.round(-innerHeight * 0.5) };
+      /* The Flame shaft is the main one that stays on the screen longest. In the
+         print it hangs from the sun instead, so this one stays pale. */
+      const guide = !print && (FAN.main.shafts.find(([angle]) => across(sun, angle, edges.at(-1)) < innerWidth * 0.96) || FAN.main.shafts.at(-1));
+      const pieces = Object.entries(FAN).map(([set, { shafts, steep }], s) => {
+        const fan = innerWidth < 700 ? [...shafts, ...steep] : shafts;
+        return [set, fan.filter(shaft => shaft !== guide).flatMap(([angle, half], i) => breakShaft(s * 20 + i, angle, half, sun, edges, cline))];
+      });
+      (print ? engrave : draw)({ pieces, guide, sun, tops, edges, cline });
+    }
     let frame;
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(() => { frame = null; place(); });
+    const schedule = event => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = null; place(event); });
     };
     place();
     window.addEventListener("resize", schedule);
+    window.addEventListener("load", schedule);
     window.addEventListener("scubadive:layout", schedule);
-    document.fonts?.ready.then(schedule);
+    document.fonts?.ready.then(() => schedule("fonts"));
     if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(document.body);
-    /* Not paused out of view: every slice must keep the same swing phase or
-       the rays would break at section edges. Transforms are cheap. */
+    /* The drawn light is not paused out of view: every slice must keep the same
+       swing phase or the rays would break at section edges. Transforms are cheap. */
     requestAnimationFrame(lockToSwell);
   }
 
-  /* Words keep a ground of canvas, so no bubble and no Flame crosses them while
-     they are read. In the deep zones the style sheet sets it. Here one plate
-     lies behind each block of words: above the bubbles and the Flame shaft, and
-     below the pale shafts, which cross it as a thin film. */
-
-  const WORDS = ".depth-tag, h1, h2, h3, p, .folio, .run-steps a, .outcomes li, .btn";
+  /* Words keep a ground of canvas, so no bubble crosses them while they are read. In
+     the deep zones the style sheet sets it. Here one plate lies behind each block
+     of words: above the bubbles, and below the light, which crosses it in carbon. */
 
   function initGrounds() {
     const grounds = $all("[data-depth]").filter(zone => Number(zone.dataset.depth) < 18).map(zone => {
       const layer = document.createElement("div");
       layer.className = "grounds";
       layer.setAttribute("aria-hidden", "true");
-      $(":scope > .guide-light", zone).after(layer);
+      const guide = $(":scope > .guide-light", zone);
+      if (guide) guide.after(layer);
+      else $(":scope > .rays", zone).before(layer);
       return { zone, layer };
     });
-
-    /* The lines that the words of an element cover, inside the zone. A reveal
-       moves the element, so its place comes from the layout. */
-    function lines(el, zone) {
-      let x = 0, y = 0;
-      for (let node = el; node && node !== zone; node = node.offsetParent) { x += node.offsetLeft; y += node.offsetTop; }
-      const range = document.createRange(), own = el.getBoundingClientRect();
-      range.selectNodeContents(el);
-      return [...range.getClientRects()].filter(r => r.width > 2).map(r => ({
-        left: x + r.left - own.left, right: x + r.right - own.left, top: y + r.top - own.top, bottom: y + r.bottom - own.top,
-      }));
-    }
 
     /* Lines that stand close together make one plate, two columns do not. */
     function blocks(list) {
@@ -858,11 +1120,10 @@
 
     function lay() {
       grounds.forEach(({ zone, layer }) => {
-        const words = $all(WORDS, zone).filter(el => el.offsetParent && !el.closest(".bench, .story-stage, .visually-hidden"));
         /* The heading of a section drifts, and its plates go with it. A plate
            reaches down to a slab that follows, so no scrap of light is left
            between them. */
-        layer.innerHTML = [["drifts", true], ["", false]].map(([name, drifts]) => blocks(words
+        layer.innerHTML = [["drifts", true], ["", false]].map(([name, drifts]) => blocks(words(zone)
           .filter(el => Boolean(el.closest(".section-head")) === drifts)
           .flatMap(el => lines(el, zone)))
           .map(q => `<b${name && ` class="${name}"`} style="left:${(q.left - 10).toFixed(0)}px;top:${(q.top - 12).toFixed(0)}px;width:${(q.right - q.left + 20).toFixed(0)}px;height:${(q.bottom - q.top + 32).toFixed(0)}px"></b>`).join("")).join("");
@@ -1235,6 +1496,7 @@
   }
 
   function init() {
+    initCells();
     initMotion();
     initDepthGauge();
     initSonar();

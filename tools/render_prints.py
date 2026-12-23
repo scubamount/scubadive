@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Print the pictures of the site into site/assets/prints.
+
+tools/prints.js draws them: the dive boat, the sun at rest, the rocks (from
+tools/rocks) and every animal, as strips of pictures that the style sheet runs
+through. The light of the film goes into tools/film-light.png. Each file has one
+pixel for each cell and four colours at most.
+
+Requires Playwright with Chromium installed; the generated PNG files are committed
+so normal site builds and CI stay stdlib-only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import struct
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "tools"
+OUTPUT = ROOT / "site" / "assets" / "prints"
+
+# Nothing, ink, white and Flame: the values of the tokens.
+PALETTE = bytes.fromhex("080B0D" "080B0D" "FFFFFF" "FF7839")
+
+
+def png(width: int, height: int, cells: bytes) -> bytes:
+    """A palette PNG with two bits for each cell."""
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    rows = bytearray()
+    for y in range(height):
+        row = cells[y * width:(y + 1) * width] + bytes(-width % 4)
+        rows.append(0)
+        rows += bytes(row[x] << 6 | row[x + 1] << 4 | row[x + 2] << 2 | row[x + 3] for x in range(0, len(row), 4))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 2, 3, 0, 0, 0))
+        + chunk(b"PLTE", PALETTE)
+        + chunk(b"tRNS", b"\x00\xff\xff\xff")
+        + chunk(b"IDAT", zlib.compress(bytes(rows), 9))
+        + chunk(b"IEND", b"")
+    )
+
+
+def main() -> int:
+    from playwright.sync_api import sync_playwright
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--browser", help="Path to an installed Chromium or Chrome executable")
+    args = parser.parse_args()
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=args.browser, headless=True)
+        page = browser.new_page()
+        page.add_script_tag(content=(TOOLS / "prints.js").read_text(encoding="utf-8"))
+
+        def save(name: str, call: str, *given: str, folder: Path = OUTPUT) -> None:
+            picture = page.evaluate(
+                f"async given => {{ const {{ w, h, cells }} = await {call}; return [w, h, Array.from(cells)]; }}", list(given)
+            )
+            width, height, cells = picture
+            data = png(width, height, bytes(cells))
+            (folder / f"{name}.png").write_bytes(data)
+            print(f"{name}: {width} x {height} cells, {len(data):,} bytes")
+
+        save("boat", "prints.boat()")
+        save("sun", "prints.sun()")
+        save("film-light", "prints.light()", folder=TOOLS)  # only the film uses it
+        for source in sorted((TOOLS / "rocks").glob("*.svg")):
+            save(source.stem, "prints.rocks(...given)", source.stem, source.read_text(encoding="utf-8"))
+        for name in page.evaluate("prints.names"):
+            save(name, "prints.strip(...given)", name)
+        browser.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
