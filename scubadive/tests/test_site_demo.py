@@ -287,14 +287,38 @@ def test_sun_and_light_in_browser(width, height):
         assert not errors
         page.context.close()
 
-        # Less motion: a still print, and the scroll leaves it alone.
+        # Less motion: a still print, and the scroll leaves it alone. So is the last screen.
         page, errors = visit(reduced_motion="reduce")
         page.wait_for_selector(".has-print.has-sun .sun-fall")
         page.wait_for_timeout(500)
         before = page.evaluate(rows)
         page.evaluate("window.scrollTo(0, innerHeight * .3)")
         page.wait_for_timeout(400)
-        assert page.evaluate(rows) == before and not errors
+        assert page.evaluate(rows) == before
+        poured = []
+        for share in (0.6, 0.3, 0):
+            page.evaluate("share => window.scrollTo(0, document.documentElement.scrollHeight - innerHeight * (1 + share))", share)
+            page.wait_for_timeout(400)
+            poured.append(page.evaluate("""() => {
+                const el = document.querySelector('.sc-pour'), cells = el.getContext('2d').getImageData(0, 0, el.width, el.height).data;
+                return cells.filter((v, i) => i % 4 === 3 && v).length;
+            }"""))
+        assert poured[0] > 1000 and len(set(poured)) == 1
+        assert not errors
+        page.context.close()
+
+        # The setting can change while the page is open: nothing loops then, and the light moves again after it.
+        page, errors = visit()
+        page.wait_for_selector(".has-print.has-sun .sun-fall")
+        page.wait_for_timeout(300)
+        page.emulate_media(reduced_motion="reduce")
+        page.wait_for_function("""() => document.getAnimations().every(a =>
+            a.playState !== 'running' || a.effect.getTiming().iterations !== Infinity)""", timeout=2000)
+        page.emulate_media(reduced_motion="no-preference")
+        page.wait_for_timeout(300)
+        before = page.evaluate(light)
+        page.wait_for_function("before => document.querySelector('.hero .rays canvas').toDataURL() !== before", arg=before, timeout=4000)
+        assert not errors
         page.context.close()
 
         # Without WebGL the light is drawn, and the sun and the crew are still prints.

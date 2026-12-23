@@ -1004,8 +1004,11 @@ void main(){
       show();
     }
 
-    /* Everything swings with the swell: the clock is the one of the surf, so Pause motion stops it too. */
-    const swell = $(".surf .back")?.getAnimations?.()[0];
+    /* Everything swings with the swell: the clock is the one of the surf, so Pause motion
+       stops it too. The surf gets a new one when less motion is switched on and off, and
+       the old one has no time any more. */
+    let clock;
+    const swell = () => clock?.currentTime ?? (clock = $(".surf .back")?.getAnimations?.()[0])?.currentTime ?? 0;
     const wave = u => 0.5 - 0.5 * Math.cos(Math.PI * u), swing = (t, at) => (t < at ? wave(t / at) : 1 - wave((t - at) / (1 - at)));
 
     /* Each zone on the screen shows its slice of the light. The slice reaches
@@ -1013,11 +1016,14 @@ void main(){
     function show(force = true) {
       if (!plate) return;
       const { cell, page, tops, edges } = plate, view = Math.ceil(innerHeight / cell), more = Math.round(view * 0.4);
-      const time = (swell?.currentTime ?? 0) / 1000, part = (length, at = 0.5) => swing((time % length) / length, at), degree = Math.PI / 180;
-      const light = {
-        ...plate, time,
-        turn: [(2.8 * part(34) - 1.4) * degree, (1.2 - 2.4 * part(22)) * degree, (0.8 * part(7, 0.55) - 0.4) * degree],
-        level: [1, 0.85 + 0.15 * part(22), 0.25 + 0.65 * part(7, 0.45)],
+      let now;
+      const tide = () => {
+        const time = swell() / 1000, part = (length, at = 0.5) => swing((time % length) / length, at), degree = Math.PI / 180;
+        return {
+          ...plate, time,
+          turn: [(2.8 * part(34) - 1.4) * degree, (1.2 - 2.4 * part(22)) * degree, (0.8 * part(7, 0.55) - 0.4) * degree],
+          level: [1, 0.85 + 0.15 * part(22), 0.25 + 0.65 * part(7, 0.45)],
+        };
       };
       const from = Math.round(scrollY / cell), to = from + view, width = Math.ceil(page[0] / cell);
       rays.forEach(({ firstChild: el }, n) => {
@@ -1032,12 +1038,12 @@ void main(){
           el.dataset.top = top;
           Object.assign(el.style, { top: `${top * cell - tops[n]}px`, width: `${width * cell}px`, height: `${height * cell}px` });
         }
-        print.draw(el, { ...light, width, height, top });
+        print.draw(el, { ...(now ||= tide()), width, height, top });
       });
     }
 
     if (print) {
-      /* The light moves slowly, so twelve prints a second are enough. */
+      /* The light moves slowly, so ten prints a second are enough. */
       const seen = new Set(), still = window.matchMedia("(prefers-reduced-motion: reduce)");
       let timer = 0, frame = 0;
       const run = () => {
@@ -1362,6 +1368,24 @@ void main(){
     window.addEventListener("scubadive:light", () => setTimeout(wake, 250));
     still.addEventListener("change", settle);
     document.fonts?.ready.then(settle);
+  }
+
+  /* The last screen belongs to crew.js, which runs after this file. Two things are
+     settled for it here. Without a graphics card its first print of the divers would
+     hold the page for two seconds, so they stay a still print: a canvas that has a 2D
+     context gets no other one. With less motion the lines under the name have their
+     full length from the start, so crew.js always finds the last screen at its end. */
+
+  function initCrew() {
+    const canvas = $(".sc-crew canvas"), end = $(".sc-end");
+    if (!canvas) return;
+    if (light?.soft) canvas.getContext("2d");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    end.getBoundingClientRect = () => {
+      const r = Element.prototype.getBoundingClientRect.call(end);
+      return still.matches ? new DOMRect(r.left, innerHeight - Math.min(r.height, innerHeight), r.width, r.height) : r;
+    };
+    still.addEventListener("change", () => window.dispatchEvent(new Event("scroll")));
   }
 
   /* Words keep a ground of canvas, so no bubble crosses them while they are read. In
@@ -1780,6 +1804,7 @@ void main(){
     initSonar();
     initRays();
     initSun();
+    initCrew();
     initGrounds();
     initSeaLife();
     initBubbles();

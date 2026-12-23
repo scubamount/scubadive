@@ -2512,9 +2512,11 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   #inside .drifter:nth-child(2) { --x: calc(100% - var(--margin) * 0.5 - 40px); }
 }
 
-/* Nothing swims without motion or script, so the sections close up. */
+/* Nothing swims without motion or script, so the sections close up. The setting can
+   also change while the page is open. */
 @media (prefers-reduced-motion: reduce) {
   :is(#run, #language, #inside, #evidence) { --foot: var(--section); }
+  .sealife, .bubbles { display: none; }
 }
 
 @media (scripting: none) {
