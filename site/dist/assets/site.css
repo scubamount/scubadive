@@ -1914,7 +1914,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   /* The names under the divers, the height of the divers, and the room between
      their heads and the letters. */
   --names: 58px;
-  --crew: clamp(200px, 25.4vw, 540px);
+  --crew: clamp(166px, 25.4vw - 8px, 540px);
   --letters: calc(17.2vw * 0.82);
   --between: clamp(70px, 100svh - 112px - var(--names) - var(--crew) - var(--letters), 14vw);
   --scene: calc(var(--names) + var(--crew));
@@ -1941,7 +1941,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 @media (max-width: 699px) {
   #wiki {
     --names: 42px;
-    --row: 47vw;
+    --row: calc(47vw - 5px);
     --crew: calc(2 * var(--row) + var(--names));
     --between: clamp(84px, 24vw, 130px);
   }
@@ -1949,10 +1949,34 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   .sc-end .sc-crew a { height: calc(var(--row) + var(--names)); }
 }
 
+/* The depth bar at the right edge is Flame here, like the masks. They stay apart. */
+.sc-end .sc-crew { margin-right: 16px; }
+
+@media (max-width: 699px) {
+  .sc-end .sc-crew { --row: calc(47vw - 5px); margin-right: 10px; }
+  /* The lines end behind the first row. */
+  .sc-end .sc-pour { clip-path: inset(0 0 calc(var(--row) + var(--names) + 4px)); }
+}
+
 /* The instrument at the right edge keeps its own water. */
 @media (min-width: 1380px) {
   #wiki { --crew: clamp(200px, 25.4vw - 27px, 540px); }
   .sc-end .sc-crew { margin-right: 106px; }
+}
+
+/* Rocks and divers are printed on one grid: the height of the divers is a whole
+   number of cells. */
+@supports (height: round(1px, 1px)) {
+  #wiki { --crew: round(clamp(166px, 25.4vw - 8px, 540px), var(--cell-3)); }
+
+  @media (min-width: 1380px) {
+    #wiki { --crew: round(clamp(200px, 25.4vw - 27px, 540px), var(--cell-3)); }
+  }
+
+  @media (max-width: 699px) {
+    #wiki { --crew: calc(2 * var(--row) + var(--names)); }
+    #wiki, .sc-end .sc-crew { --row: round(47vw - 5px, var(--cell-2)); }
+  }
 }
 
 /* Footer: the sea floor. Three layers of rock rise into the logbook and stand
@@ -1981,6 +2005,21 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   inset: auto 0 var(--names);
 }
 
+/* Beside the crew the rocks have the cells of the divers, and in a narrower window
+   they stand lower, so that they cover the bodies and not the faces. */
+.sc-end .sea-floor i {
+  --c: var(--cell-3);
+  --at: 0.5;
+  bottom: calc(-1 * max(0px, 108px - 0.32 * var(--crew)));
+  bottom: calc(-1 * round(max(0px, 108px - 0.32 * var(--crew)), var(--c)));
+  background-position: calc(var(--at) * (100vw - 640 * var(--c))) 100%;
+  background-position: round(var(--at) * (100vw - 640 * var(--c)), var(--c)) 100%;
+}
+
+@media (max-width: 699px) {
+  .sc-end .sea-floor i { --c: var(--cell-2); bottom: 0; }
+}
+
 .sea-floor.back { z-index: -1; }
 .sea-floor.front { z-index: 3; }
 
@@ -1998,15 +2037,16 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   .sea-floor i { --c: var(--cell-2); }
 }
 
-/* On a phone the first row of divers stands on a ledge of its own. */
+/* On a phone the first row of divers stands on a ledge of its own. Its low rocks lie
+   in front of the diver in the middle. */
 .sea-floor .ledge { display: none; }
 
 @media (max-width: 699px) {
-  .sea-floor .ledge {
+  .sc-end .sea-floor .ledge {
+    --at: 0.57;
     display: block;
     bottom: calc(var(--row) + var(--names));
     background-image: url("prints/floor-near.png");
-    background-position: 20% 100%;
   }
 }
 
@@ -2702,8 +2742,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 .has-scrub .section .section-head { transform: translateY(var(--drift-y, 0px)); }
 
 /* The far rocks lie lower until the floor is in view. */
-.has-scrub .sea-floor .far { transform: translateY(round(calc(var(--below) * 130px), 1px)); }
-.has-scrub .sea-floor .mid { transform: translateY(round(calc(var(--below) * 60px), 1px)); }
+.has-scrub .sea-floor .far { transform: translateY(round(calc(var(--below) * 130px), var(--c))); }
+.has-scrub .sea-floor .mid { transform: translateY(round(calc(var(--below) * 60px), var(--c))); }
 
 /* Holds (see initHolds in site.js): a deep section pins mid-screen while
    the reader keeps scrolling, and the scroll position plays its content.
