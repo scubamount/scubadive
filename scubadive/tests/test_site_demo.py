@@ -192,7 +192,13 @@ def test_sun_and_light_in_browser(width, height):
             page.goto(base + "index.html")
             return page, errors
 
-        page, errors = visit()
+        # Every WebGL context of the page, so that a test can lose them.
+        contexts = """window.contexts = []; HTMLCanvasElement.prototype.getContext = (get => function (kind, ...rest) {
+            const context = get.call(this, kind, ...rest);
+            if (kind === 'webgl2' && context && !contexts.includes(context)) contexts.push(context);
+            return context;
+        })(HTMLCanvasElement.prototype.getContext);"""
+        page, errors = visit(contexts)
         page.wait_for_selector(".has-print.has-sun .sun-fall")
         page.wait_for_timeout(500)
         # The rows of the page that the lines of the sun cover, and the small text and controls below them.
@@ -228,6 +234,18 @@ def test_sun_and_light_in_browser(width, height):
             const [boat, rig] = ['.boat', '.rig'].map(name => document.querySelector(name).getBoundingClientRect());
             return Math.abs((rig.left - boat.left) / boat.width - 5.5 / 135) < .01 && Math.abs(rig.width / boat.width - 126 / 135) < .01;
         }""")
+        # On a wide screen one Flame line of the light goes down between the words and the bench. On a phone the depth bar is that line.
+        line = page.evaluate("""() => {
+            const el = document.querySelector('.hero .rays canvas'), cells = el.getContext('2d').getImageData(0, 0, el.width, el.height).data, on = new Set();
+            for (let i = 0; i < cells.length; i += 4) if (cells[i + 3] && cells[i] > 200 && cells[i + 2] < 100) on.add((i / 4) % el.width);
+            const box = el.getBoundingClientRect();
+            return [...on].sort((a, b) => a - b).map(x => box.left + x * box.width / el.width);
+        }""")
+        if width < 700:
+            assert line == []
+        else:
+            words = page.locator(".hero h1").evaluate("el => { const r = document.createRange(); r.selectNodeContents(el); return Math.max(...[...r.getClientRects()].map(q => q.right)); }")
+            assert len(line) == 2 and words + 12 < line[0] and line[1] + 12 < page.locator("#bench").evaluate("el => el.getBoundingClientRect().left")
         # The light moves, and Pause motion stops it.
         light = "() => document.querySelector('.hero .rays canvas').toDataURL()"
         before = page.evaluate(light)
@@ -240,11 +258,32 @@ def test_sun_and_light_in_browser(width, height):
         # The scroll pulls the lines over the text, also while the water rests. Then the words are clean.
         page.evaluate("window.scrollTo({top: innerHeight * .24, behavior: 'instant'})")
         page.wait_for_timeout(1200)
+        pulled = page.evaluate(rows)
+        assert pulled[1] > text
+        # A lost graphics context leaves the last print, also when the page moves.
+        page.evaluate("window.lost = contexts.map(c => c.getExtension('WEBGL_lose_context')); lost.forEach(c => c.loseContext())")
+        page.evaluate("window.scrollBy({top: 3, behavior: 'instant'})")
+        page.wait_for_timeout(400)
+        assert page.evaluate(rows)[1] > text
+        page.evaluate("lost.forEach(c => c.restoreContext())")
+        page.wait_for_timeout(900)
         assert page.evaluate(rows)[1] > text
         page.evaluate("window.scrollTo({top: innerHeight * 1.05, behavior: 'instant'})")
         page.wait_for_timeout(1500)
         assert page.evaluate(rows) is None
         assert not page.locator("#inside .rays, #evidence .rays, #wiki .rays").count()
+        # Past the first screen the sun draws nothing, and a new size of the window waits.
+        page.evaluate("""() => {
+            const c = document.querySelector('.sun-fall').getContext('2d'), draw = c.drawImage;
+            window.draws = 0;
+            c.drawImage = (...given) => { window.draws += 1; draw.apply(c, given); };
+        }""")
+        for y in (4000, 4200, 4400):
+            page.evaluate("y => window.scrollTo({top: y, behavior: 'instant'})", y)
+            page.wait_for_timeout(120)
+        page.evaluate("window.dispatchEvent(new Event('resize'))")
+        page.wait_for_timeout(400)
+        assert page.evaluate("draws") == 0
         assert not errors
         page.context.close()
 
