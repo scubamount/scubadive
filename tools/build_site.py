@@ -39,6 +39,7 @@ WIKI = ROOT / "llm-wiki"
 REPO_URL = "https://github.com/scubamount/scubadive"
 BLOB_URL = REPO_URL + "/blob/main/"
 SITE_URL = "https://scubamount.github.io/scubadive/"
+LABS_URL = "https://scubalabs.pages.dev/"
 OG_IMAGE_URL = SITE_URL + "assets/og-card.png"
 OG_IMAGE_ALT = "Give your AI a desktop. Scubadive highlights Export in an illustrated report editor."
 
@@ -354,6 +355,8 @@ def _rounded(value: Any) -> Any:
 
 # Markdown renderer for the wiki and repo docs
 
+ARROW_SVG = '<svg class="arrow" viewBox="0 0 20 12" role="img" aria-label="to"><path d="M1 6h16M12 1l5 5-5 5"/></svg>'
+
 
 def slugify(text: str) -> str:
     text = re.sub(r"`([^`]*)`", r"\1", text)
@@ -475,9 +478,18 @@ def make_inline(
                 )
             return value
 
-        return restore(escaped)
+        # Neither typeface has this arrow.
+        return restore(escaped).replace("→", ARROW_SVG)
 
     return inline
+
+
+def open_pairs(text: str) -> str:
+    """Display type is set tight and in capitals. These pairs would touch, so
+    the first letter of each gets a little more room."""
+    parts = re.split(r"(<code>.*?</code>|<[^>]+>|&[^;]+;)", text)
+    parts[::2] = [re.sub(r"(?i)k(?=t)|l(?=a)|[er](?=a)|e(?=x)", r'<span class="sc-open">\g<0></span>', p) for p in parts[::2]]
+    return "".join(parts)
 
 
 def render_markdown(
@@ -519,9 +531,11 @@ def render_markdown(
             if i < len(lines):
                 i += 1
             cls = f' class="language-{html.escape(lang)}"' if lang else ""
-            out.append(
-                f"<pre><code{cls}>{html.escape(chr(10).join(code_lines))}</code></pre>"
-            )
+            code = html.escape("\n".join(code_lines))
+            # The site's own mono has no box-drawing characters, so a text
+            # diagram keeps the reader's system mono.
+            diagram = ' class="diagram"' if re.search(r"[\u2500-\u25ff]", code) else ""
+            out.append(f"<pre{diagram}><code{cls}>{code}</code></pre>")
             continue
 
         if not stripped:
@@ -533,7 +547,8 @@ def render_markdown(
             level = len(m.group(1))
             title = m.group(2).strip()
             slug = unique_slug(title)
-            out.append(f'<h{level} id="{slug}">{inline(title)}</h{level}>')
+            shown = open_pairs(inline(title)) if level == 1 else inline(title)
+            out.append(f'<h{level} id="{slug}">{shown}</h{level}>')
             if level in (2, 3):
                 toc.append((level, slug, title))
             i += 1
@@ -672,7 +687,12 @@ def render_list(block: list[str], list_re: re.Pattern[str], inline) -> str:
 # Page shells
 
 
-FAVICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M4 10V4h6M22 4h6v6M28 22v6h-6M10 28H4v-6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8v16M8 16h16" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="12.5" y="12.5" width="7" height="7" fill="#FF6B45"/></svg>'
+def badge_svg() -> str:
+    """The project's badge, cropped to the mask. The name beside it is text."""
+    source = (ROOT / "docs" / "brand" / "badge-dark.svg").read_text(encoding="utf-8")
+    drawing = source.partition("</desc>")[2].partition("</svg>")[0]
+    return f'<svg viewBox="3 15 58 35" width="46" height="28" aria-hidden="true">{drawing}</svg>'
+
 
 WIKI_GROUPS = [
     (
@@ -735,7 +755,7 @@ def page_shell(
     nav = f"""
 <header class="site-header" id="top">
   <div class="container">
-    <a class="wordmark" href="{root}index.html" aria-label="Scubadive home">{FAVICON_SVG}<span>Scubadive</span></a>
+    <a class="wordmark" href="{root}index.html" aria-label="Scubadive home">{badge_svg()}<span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
       <a href="{root}index.html#run">Run</a>
       <a href="{root}index.html#language">Language</a>
@@ -744,10 +764,11 @@ def page_shell(
       <a href="{root}index.html#wiki">Wiki</a>
       <a href="{REPO_URL}" target="_blank" rel="noopener">GitHub</a>
     </nav>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
+    <button class="motion-toggle" id="motion-toggle" type="button"><span class="to-pause">Pause motion</span><span class="to-play">Play motion</span></button>
   </div>{surf}
 </header>"""
     footer = f"""
+<div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>
 <footer class="site-footer">
   <div class="container">
     <p>Scubadive is a clean-room Python desktop agent. MIT licensed.</p>
@@ -756,6 +777,7 @@ def page_shell(
       <a href="{root}docs/protocol.html">Protocol</a>
       <a href="{root}findings.html">Findings</a>
       <a href="{root}index.html#wiki">Wiki</a>
+      <a href="{LABS_URL}" target="_blank" rel="noopener">Part of Scuba Labs</a>
       <a class="ascend" href="#top">Ascend to the surface ↑</a>
     </nav>
   </div>
@@ -782,15 +804,19 @@ def page_shell(
   <meta name="twitter:description" content="{html.escape(description, quote=True)}">
   <meta name="twitter:image" content="{OG_IMAGE_URL}">
   <meta name="twitter:image:alt" content="{html.escape(OG_IMAGE_ALT, quote=True)}">
+  <meta name="theme-color" content="#080B0D">
+  <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/svg+xml" href="{root}assets/favicon.svg">
-  <link rel="preload" href="{root}assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/png" sizes="32x32" href="{root}assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="{root}assets/touch-icon.png">
+  <link rel="preload" href="{root}assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     try {{
-      const pref = localStorage.getItem("scubadive-theme");
-      if (pref === "night" || (!pref && matchMedia("(prefers-color-scheme: dark)").matches))
-        document.documentElement.dataset.theme = "night";
-    }} catch {{ /* The theme switch also works without storage. */ }}
+      if (localStorage.getItem("scubadive-motion") === "paused")
+        document.documentElement.dataset.motion = "paused";
+    }} catch {{ /* The motion button also works without storage. */ }}
   </script>
+  <link rel="stylesheet" href="{root}assets/tokens.css">
   <link rel="stylesheet" href="{root}assets/site.css">
 </head>
 <body class="{body_class}">
@@ -838,6 +864,11 @@ def depth_tag(depth: int, label: str) -> str:
     return f'<p class="depth-tag"><span class="depth-value">{depth:02d} m</span><span>{html.escape(label)}</span></p>'
 
 
+def two_lines(title: str) -> str:
+    """A display heading. The bar marks where its second line starts."""
+    return " <br>".join(open_pairs(html.escape(part)) for part in title.split("|"))
+
+
 def figure(value: str, label: str) -> str:
     return f'<div class="figure"><span class="value">{html.escape(value)}</span><span class="label">{html.escape(label)}</span></div>'
 
@@ -851,10 +882,10 @@ def desktop_svg(prefix: str = "") -> str:
 
 
 WALKTHROUGH = [
-    ("export", "Find Export.", "You want a PDF, but the editor has no API. The model finds the File menu on screen and opens it."),
-    ("pdf", "Choose PDF.", "The model picks PDF from the export options. The dialog shows where the file will go: Documents."),
-    ("name", "Name the report.", "Scubadive types “Reef survey”. The editor adds .pdf. In a live run, you review the Save click before it happens."),
-    ("documents", "Check the folder.", "A click doesn’t prove a save. Open the simulated Documents folder and look for Reef survey.pdf."),
+    ("export", "Find|Export.", "You want a PDF, but the editor has no API. The model finds the File menu on screen and opens it."),
+    ("pdf", "Choose|PDF.", "The model picks PDF from the export options. The dialog shows where the file will go: Documents."),
+    ("name", "Name the|report.", "Scubadive types “Reef survey”. The editor adds .pdf. In a live run, you review the Save click before it happens."),
+    ("documents", "Check|the folder.", "A click doesn’t prove a save. Open the simulated Documents folder and look for Reef survey.pdf."),
 ]
 
 
@@ -863,10 +894,10 @@ def build_walkthrough(trace: dict[str, Any]) -> str:
     beats = []
     for i, (view, title, text) in enumerate(WALKTHROUGH, 1):
         x, y = steps[view]["pointer"]
-        beats.append(f"""<article class="story-beat" data-view="{view}" data-x="{x}" data-y="{y}">
+        beats.append(f"""<article class="story-beat" data-view="{view}" data-x="{x}" data-y="{y}"{" data-active" if i == 1 else ""}>
           <div>{depth_tag(5, "Safety stop / Watch one export") if i == 1 else ""}
             <span class="folio">PDF export &nbsp; / &nbsp; {i:02d} of {len(WALKTHROUGH):02d}</span>
-            <h3>{html.escape(title)}</h3>
+            <h3>{two_lines(title)}</h3>
             <p>{html.escape(text)}</p>{'<span class="scroll-hint">↓ &nbsp; Scroll to follow the export</span>' if i == 1 else ""}
           </div>
         </article>""")
@@ -878,7 +909,7 @@ def build_walkthrough(trace: dict[str, Any]) -> str:
       <div class="stage-art">
         <div class="viewport" data-view="export">{desktop_svg("story-")}</div>
       </div>
-      <figcaption><span>Simulated desktop</span><a href="#run">Skip to setup ↓</a></figcaption>
+      <figcaption><span>Simulated desktop</span><a href="#run"><span>Skip to setup ↓</span></a></figcaption>
     </figure>
     <div class="story-copy">{''.join(beats)}</div>
   </div>
@@ -909,18 +940,25 @@ def build_index(
         f'tabindex="{0 if i == 0 else -1}">{html.escape(s["title"])}</button>'
         for i, s in enumerate(bench["scenarios"])
     )
+    # The gauge reads 0 to 40 m: a tick for every 2 m, a long one for every 10.
+    ticks = "".join(f"M7 {depth}h9" for depth in range(2, 40, 2) if depth % 10)
+    scale = (
+        '<svg viewBox="0 0 16 40" preserveAspectRatio="none">'
+        f'<path d="{ticks}"/><path class="long" d="M0 0h16M0 10h16M0 20h16M0 30h16M0 40h16"/></svg>'
+        + "".join(f'<b style="top:{depth * 5 / 2:.0f}%">{depth}</b>' for depth in range(0, 41, 10))
+    )
     hero = f"""
 <main id="main">
-<div class="depth-gauge" aria-hidden="true"><output>00 m</output><div class="scale"></div><div class="marker"></div><span class="gauge-ata">1.0 ata</span><span class="gauge-alert">Ascend slowly</span></div>
+<div class="depth-gauge" aria-hidden="true"><output>00 m</output><div class="scale">{scale}</div><div class="marker"></div><span class="gauge-ata">1.0 ata</span><span class="gauge-alert">Ascend slowly</span></div>
 <section class="hero" data-depth="0">
   <div class="container hero-grid">
     <div class="hero-copy">
       {depth_tag(0, "Surface / open-source computer use")}
-      <h1>Give your AI <br>a desktop<span class="mark">.</span></h1>
+      <h1>{open_pairs("Give your AI")} <br><span class="mark">{open_pairs("a desktop.")}</span></h1>
       <p>Scubadive lets your own AI model see your screen, operate applications and perform tasks using your mouse and keyboard.</p>
       <p class="tagline"><span>Run locally.</span><span>Choose your model.</span><span>Stay in control.</span></p>
       <div class="hero-actions">
-        <a class="btn" href="#walkthrough"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 0 13 7 1 14Z" fill="currentColor"/></svg>Watch it work</a>
+        <a class="btn btn--accent" href="#walkthrough"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 0 13 7 1 14Z" fill="currentColor"/></svg>Watch it work</a>
         <a class="btn btn--quiet" href="#run">Get started</a>
       </div>
     </div>
@@ -937,7 +975,7 @@ def build_index(
           <span id="bench-result">{html.escape(first["result"])}</span>
         </div>
         <div class="bench-controls">
-          <button class="btn btn--accent btn--small" type="button" id="bench-play">Play</button>
+          <button class="btn btn--small" type="button" id="bench-play">Play</button>
           <button class="btn btn--quiet btn--small" type="button" id="bench-step">Next step</button>
           <button class="btn btn--quiet btn--small" type="button" id="bench-reset">Reset</button>
           <ol class="tape" id="bench-tape" aria-label="Jump to a step"></ol>
@@ -990,7 +1028,7 @@ def build_index(
 <section class="section" id="language" data-depth="18" aria-labelledby="language-title">
   <div class="container">
     <div class="section-head">
-      <div>{depth_tag(18, "Command language")}<h2 id="language-title">One command per line.</h2></div>
+      <div>{depth_tag(18, "Command language")}<h2 id="language-title">{two_lines("One command|per line.")}</h2></div>
       <p>The parser ignores blank lines, <code># </code> comments and code fences. If a line is invalid, <code>exec</code> rejects the batch before it runs.</p>
     </div>
     <div class="lang-grid">
@@ -1010,15 +1048,16 @@ def build_index(
     # Inside section
     longest = max((m["lines"] for m in modules), default=1) or 1
     module_rows = "".join(
-        f"<tr><td>{html.escape(m['path'])}</td><td>{html.escape(m['role'])}</td>"
+        f"<tr><td><span>{html.escape(m['path'])}</span></td><td><span>{html.escape(m['role'])}</span></td>"
         f'<td><span class="lines"><i style="--w:{round(100 * m["lines"] / longest)}%"></i><b>{m["lines"]}</b></span></td></tr>'
         for m in modules
     )
     inside = f"""
 <section class="section" id="inside" data-depth="25" aria-labelledby="inside-title">
+  <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div>{depth_tag(25, "Inside the loop")}<h2 id="inside-title">From a request to a result.</h2></div>
+      <div>{depth_tag(25, "Inside the loop")}<h2 id="inside-title">{two_lines("From a request|to a result.")}</h2></div>
       <p>Use a vision model to work with apps that have no automation API. Scubadive translates its instructions into mouse and keyboard actions.</p>
     </div>
     <figure class="loop-figure">
@@ -1033,7 +1072,7 @@ def build_index(
     </figure>
     <div class="table-scroll">
       <table class="module-table">
-        <thead><tr><th scope="col">Module</th><th scope="col">Role</th><th scope="col">Lines</th></tr></thead>
+        <thead><tr><th scope="col"><span>Module</span></th><th scope="col"><span>Role</span></th><th scope="col"><span>Lines</span></th></tr></thead>
         <tbody>{module_rows}</tbody>
       </table>
     </div>
@@ -1070,9 +1109,10 @@ def build_index(
     )
     evidence = f"""
 <section class="section" id="evidence" data-depth="32" aria-labelledby="evidence-title">
+  <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div>{depth_tag(32, "Evidence")}<h2 id="evidence-title">What the rebuild is based on.</h2></div>
+      <div>{depth_tag(32, "Evidence")}<h2 id="evidence-title">{two_lines("What the rebuild|is based on.")}</h2></div>
       <p>The ledger identifies the original Mac app. The counts describe Scubadive’s Python source, not platform test results.</p>
     </div>
     <div class="evidence-grid">
@@ -1100,16 +1140,17 @@ def build_index(
     )
     run = f"""
 <section class="section" id="run" data-depth="10" aria-labelledby="run-title">
+  <div class="thermocline" aria-hidden="true">{"<i></i>" * 7}</div>
   <div class="container">
     <div class="section-head">
-      <div>{depth_tag(10, "First dive")}<h2 id="run-title">Get started.</h2></div>
+      <div>{depth_tag(10, "First dive")}<h2 id="run-title">{two_lines("Get|started.")}</h2></div>
       <p>Try the export commands with Python {html.escape(python_req)} or newer. This first run needs no model or desktop permissions. It simulates input only. It won’t create a PDF.</p>
     </div>
     <div class="run-grid">
       <ol class="run-index">
-        <li><span class="step-num">01</span><a class="step-text" href="#checkout">Get the source</a></li>
-        <li><span class="step-num">02</span><a class="step-text" href="#execute">Run in memory</a></li>
-        <li><span class="step-num">03</span><a class="step-text" href="#compare">Check the result</a></li>
+        <li><span class="step-num">01</span><a class="step-text" href="#checkout"><span>Get the source</span></a></li>
+        <li><span class="step-num">02</span><a class="step-text" href="#execute"><span>Run in memory</span></a></li>
+        <li><span class="step-num">03</span><a class="step-text" href="#compare"><span>Check the result</span></a></li>
       </ol>
       <div class="run-steps">
         <div class="run-step" id="checkout">
@@ -1140,15 +1181,16 @@ def build_index(
         for page in pages:
             desc = page_summary(descriptions.get(page, ""))
             items.append(
-                f'<li><a href="wiki/{page[:-3]}.html">{html.escape(page_label(page))}<span class="page-desc">{html.escape(desc)}</span></a></li>'
+                f'<li><a href="wiki/{page[:-3]}.html"><span class="page-name">{html.escape(page_label(page))}</span><span class="page-desc">{html.escape(desc)}</span></a></li>'
             )
-        return f'<div class="wiki-group"><h3>{html.escape(title)}</h3><ul>{"".join(items)}</ul></div>'
+        return f'<div class="wiki-group"><h3><span>{html.escape(title)}</span></h3><ul>{"".join(items)}</ul></div>'
 
     wiki = f"""
 <section class="section" id="wiki" data-depth="40" aria-labelledby="wiki-title">
+  <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div>{depth_tag(40, "Logbook")}<h2 id="wiki-title">Guides and references.</h2></div>
+      <div>{depth_tag(40, "Logbook")}<h2 id="wiki-title">{two_lines("Guides and|references.")}</h2></div>
       <p>Curated guides explain the contract; generated reference pages are rebuilt from source and checked in CI. The manifest records the byte size and SHA-256 of every page.</p>
     </div>
     <div class="wiki-grid">

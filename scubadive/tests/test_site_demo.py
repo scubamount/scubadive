@@ -161,9 +161,9 @@ def test_replay_in_browser(width, height):
         play.click()
         page.clock.run_for(13000)
         assert play.inner_text() == "Pause" and page.locator("#bench .file-row").is_visible()
+        page.locator("#motion-toggle").click()
+        assert page.locator("#motion-toggle").inner_text() == "Play motion" and play.inner_text() == "Pause"
         page.emulate_media(reduced_motion="reduce")
-        page.locator("#theme-toggle").click()
-        assert page.locator("html").get_attribute("data-theme") == "night"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert page.locator("button:visible, a:visible").evaluate_all(
             "els => els.every(el => el.offsetHeight >= 44 && el.offsetWidth >= 44)"
@@ -174,6 +174,7 @@ def test_replay_in_browser(width, height):
             first, second = rows[0].bounding_box(), rows[1].bounding_box()
             assert first and second and second["y"] > first["y"]
         page.locator('a[href="wiki/overview.html"]').first.click()
+        assert page.locator("html").get_attribute("data-motion") == "paused"
         page.locator('.primary-nav a[href="../index.html#run"]').click()
         assert page.url == base + "index.html#run"
         page.goto(base + "findings.html")
@@ -213,11 +214,10 @@ def test_autoplay_cycles_all_scenarios_without_stealing_focus(scheme):
         page.goto((build_site.DIST / "index.html").as_uri())
         play = page.locator("#bench-play")
         assert play.inner_text() == "Pause"
-        if scheme == "dark":
-            assert page.locator("html").get_attribute("data-theme") == "night"
-            assert page.locator("#bench .editor > rect").first.evaluate(
-                "el => getComputedStyle(el).fill !== 'rgb(216, 205, 187)'"
-            )
+        assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(8, 11, 13)"
+        page.locator("#motion-toggle").click()
+        assert page.evaluate("""document.getAnimations().every(a => a.playState !== 'running' ||
+            a.effect.getTiming().iterations !== Infinity)""")
         assert page.locator(".step-info").get_attribute("aria-live") == "off"
         page.locator(".hero-actions a").first.focus()
         selected = page.locator('.scenario-tabs [aria-selected="true"]')

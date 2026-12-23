@@ -11,43 +11,25 @@
     return Array.from((scope || document).querySelectorAll(selector));
   }
 
-  function initTheme() {
-    const toggle = $("#theme-toggle");
-    const stored = (() => {
+  /* Everything that loops can be stopped: surf, light, bubbles, animals,
+     snow and the thermocline. The choice is kept for the next visit, and a
+     short script in the page head applies it before the first paint. What
+     follows the scroll goes on, and the bench has its own Pause. */
+
+  function initMotion() {
+    const toggle = $("#motion-toggle");
+    if (!toggle) return;
+    toggle.addEventListener("click", () => {
+      const paused = root.dataset.motion !== "paused";
+      if (paused) root.dataset.motion = "paused";
+      else delete root.dataset.motion;
       try {
-        return localStorage.getItem("scubadive-theme");
+        if (paused) localStorage.setItem("scubadive-motion", "paused");
+        else localStorage.removeItem("scubadive-motion");
       } catch {
-        return null;
+        /* Storage can be unavailable on file:// or private mode. */
       }
-    })();
-    const prefersNight =
-      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    let theme = stored === "night" || stored === "light" ? stored : prefersNight ? "night" : "light";
-
-    function apply(next, persist) {
-      theme = next;
-      if (theme === "night") {
-        root.setAttribute("data-theme", "night");
-      } else {
-        root.removeAttribute("data-theme");
-      }
-      if (persist) {
-        try {
-          localStorage.setItem("scubadive-theme", theme);
-        } catch {
-          /* Storage can be unavailable on file:// or private mode. */
-        }
-      }
-      if (toggle) {
-        toggle.setAttribute("aria-pressed", theme === "night" ? "true" : "false");
-        toggle.textContent = theme === "night" ? "Light mode" : "Dark mode";
-      }
-    }
-
-    apply(theme, false);
-    if (toggle) {
-      toggle.addEventListener("click", () => apply(theme === "night" ? "light" : "night", true));
-    }
+    });
   }
 
   /* Tabs */
@@ -256,7 +238,9 @@
     const viewport = $(".viewport", story);
     const cursor = $(".demo-cursor", viewport);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame, current;
+    /* The first beat is active in the markup. It must not slide in while the
+       gauge measures where its depth tag stands. */
+    let frame, current = beats[0];
 
     function draw() {
       frame = null;
@@ -469,86 +453,93 @@
   /* Sea life changes with depth: a school of small fish at the surface,
      reef fish in the shallows, a turtle and a mid-water school further down,
      then jellyfish, lanternfish and an anglerfish in the dark. Every sprite
-     is drawn here, faces right and swims behind the content. Skipped when
-     reduced motion is requested; layers pause while out of view. */
+     is drawn here as flat plates: a fill, an edge, a few inner lines and
+     hatching on the shaded side. The style sheet gives them their colours.
+     They face right and swim behind the content. Skipped when reduced motion
+     is requested; layers pause while out of view. */
 
   const SPRITES = {
     minnow: {
-      box: "0 0 40 16",
-      body: '<path class="fin tail" d="M11 8 1.5 2.5 3.5 8 1.5 13.5Z"/><path d="M38 8C32 2.5 19 1.5 10 8 19 14.5 32 13.5 38 8Z"/><path class="belly" d="M36 9C30 12.5 20 13 12 9 20 11 30 11 36 9Z"/><path class="stripe" d="M14 7.6C20 6.4 28 6.4 35 7.6"/><circle class="eye" cx="32.5" cy="7" r="1.1"/>',
+      box: "0 0 40 17",
+      body: '<path class="plate tail" d="M10.5 8.5 1.5 2.2 4.4 8.5 1.5 14.8Z"/><path class="plate" d="M18 3.6 23 .8 27.5 3.2Z"/><path class="plate" d="M38.5 8.5C33 3 20 1.6 9.5 8.5 20 15.4 33 14 38.5 8.5Z"/><path class="edge" d="M13.5 8.2H29"/><circle class="white" cx="33" cy="7.4" r="1.2"/>',
     },
     reef: {
-      box: "0 0 50 34",
-      body: '<path class="fin tail" d="M12 17 1 6.5Q4.5 17 1 27.5Z"/><path class="fin" d="M20 8C23 1.5 33 1 37 6.5Z"/><path d="M46 17C42 5.5 28 2.5 17 8.5 12.5 11 11 14 11 17 11 20 12.5 23 17 25.5 28 31.5 42 28.5 46 17Z"/><path class="band" d="M24 6.5C21 13 21 21 24 28.5L29 29.5C26 21 26 13 29 4.5Z"/><path class="belly" d="M44 19C40 26 28 29 17 24 27 26 38 25 44 19Z"/><path class="fin" d="M28 24 24 31 33 27Z"/><circle class="eye" cx="38.5" cy="14" r="1.6"/>',
+      box: "0 0 84 58",
+      body: '<path class="fold tail" d="M17 29 2 13C5.5 23 5.5 35 2 45Z"/><path class="fold" d="M28 11C32 3 40 1 48 3L46 7.5 56 5 55 9 62 9.5 58 14Z"/><path class="fold" d="M34 48C38 55 45 57 52 54L50 46Z"/><path class="skin" d="M80 30C75 14 57 6 41 8 26 10 16 19 14 29 16 40 26 49 41 51 57 53 75 45 80 30Z"/><path class="band" d="M53 7.9C48 15 46.5 23 48 30.5 49 38 48 45 45.5 51.4L55.5 51C58.5 44 59.5 37 58 30.5 56.5 23 57.5 15.5 62 9.7Z"/><path class="band" d="M23 13.6C20 18 19 23.5 19.3 29 19.6 35 21 40 23.5 44.6L27.3 47C25 41 24 35 24 29 24 22.5 25 16.5 27.5 11.6Z"/><path class="fold" d="M42 31C36 33 31 38 30 44 36 43 42 40 45 35Z"/><path class="ink" d="M41 34 34 40.5M43.5 36 38 40.5"/><path class="ink" d="M79 33.5 71 34.5"/><circle class="hollow" cx="69" cy="24" r="4"/><circle class="white" cx="70" cy="23" r="1.4"/>',
     },
     tang: {
-      box: "0 0 46 30",
-      body: '<path class="fin tail" d="M11 15 2 6 5 15 2 24Z"/><path class="fin" d="M16 6Q28 -1 38 6Z M16 24Q28 31 38 24Z"/><path d="M44 15C40 5 24 3 14 9 11 11 10 13 10 15 10 17 11 19 14 21 24 27 40 25 44 15Z"/><path class="belly" d="M42 17C38 22 26 24 15 20 25 22 36 21 42 17Z"/><circle class="eye" cx="37" cy="12.5" r="1.4"/>',
-    },
-    ray: {
-      box: "0 0 120 60",
-      body: '<path class="fin tail" d="M24 30 0 29 0 31Z"/><path d="M104 30C98 22 88 18 78 16 64 4 46 2 34 4 52 12 58 20 60 26L44 30 60 34C58 40 52 48 34 56 46 58 64 56 78 44 88 42 98 38 104 30Z"/><path class="belly" d="M98 32C90 38 80 40 70 39 80 37 90 35 98 32Z"/><path class="fin" d="M104 30 112 25 109 30 112 35Z"/>',
+      box: "0 0 74 50",
+      body: '<path class="white tail" d="M14 25 2 10 6.5 25 2 40Z"/><path class="shade" d="M19 14C27 3 48 1 62 13L58 17H20Z"/><path class="line" d="M27 13 25 8M34 11.5 32.5 5.5M41 11 40.5 4.5M48 11.5 49 5.5M54.5 13 57 9"/><path class="shade" d="M19 36C27 47 48 49 62 37L58 33H20Z"/><path class="line" d="M27 37 25 42M34 38.5 32.5 44.5M41 39 40.5 45.5M48 38.5 49 44.5M54.5 37 57 41"/><path class="plate" d="M71 26C65 11 41 6 23 15.5 16 19 12.5 22 12.5 25 12.5 28 16 31 23 34.5 41 44 65 40 71 26Z"/><path class="hollow" d="M61 17C50 10.5 32 11.5 19 22.5L30 24C38 17.5 48 17.5 55 21.5 50 22 44 24 41 28 49 27.5 57 25 61 17Z"/><path class="edge" d="M56 27C54.5 31 54.5 34 56 37.5"/><circle class="white" cx="62.5" cy="23" r="1.8"/>',
     },
     turtle: {
-      box: "0 0 84 52",
-      body: '<path class="fin flipper" d="M48 16Q60 -1 74 5 62 12 54 21Z"/><path class="fin flipper back" d="M48 36Q60 52 72 47 61 40 54 31Z"/><path class="fin" d="M22 17Q12 8 7 12 13 17 22 21Z M22 35Q12 44 7 40 13 35 22 31Z"/><ellipse cx="70" cy="25" rx="9" ry="6.5"/><ellipse cx="40" cy="26" rx="24" ry="15.5"/><path class="shell" d="M34 20H46L51 26 46 32H34L29 26ZM34 20 30 13M46 20 50 13M34 32 30 39M46 32 50 39M29 26H18M51 26H62"/><circle class="eye" cx="74" cy="23" r="1.3"/>',
+      box: "0 0 176 132",
+      body: '<path class="shade" d="M52 43 36 28C27 22 16 20 6 23 11 32 20 41 31 47L42 54Z"/><path class="line" d="M41 37 32 44M32 28.5 23 38M22 23.5 15 32"/><path class="shade" d="M52 89 36 104C27 110 16 112 6 109 11 100 20 91 31 85L42 78Z"/><path class="line" d="M41 95 32 88M32 103.5 23 94M22 108.5 15 100"/><path class="shade" d="M34 60 17 66 34 72Z"/><g class="flipper"><path class="plate" d="M131 48C137 38 137 27 130 18 121 8 104 1.5 84 2 93 8 100 14 104 21 107 27 108 33 107 39Z"/><path class="edge" d="M131 48C137 38 137 27 130 18 121 8 104 1.5 84 2"/><path class="line" d="M109 34 134.5 31M106 25.5 129 17M100 14.5 117 8.5M121 33 118 21M113 23 108 11.5"/></g><g class="flipper back"><path class="plate" d="M131 84C137 94 137 105 130 114 121 124 104 130.5 84 130 93 124 100 118 104 111 107 105 108 99 107 93Z"/><path class="line" d="M109 98 134.5 101M106 106.5 129 115M100 117.5 117 123.5M121 99 118 111M113 109 108 120.5"/></g><path class="shade" d="M126 54 145 57V75L126 78Z"/><path class="plate" d="M139 54C146 49 157 49 164 55L172 61.5V70.5L164 77C157 83 146 83 139 78 137 70 137 62 139 54Z"/><path class="line" d="M146 51.5 149 60 158 62V70L149 72 146 80.5M158 62 164 55M158 70 164 77M158 66H172"/><circle class="white" cx="160.5" cy="56.8" r="2"/><circle class="white" cx="160.5" cy="75.2" r="2"/><path class="plate" d="M133.6 71.9 130.2 83.2 123.7 92.8 114.4 99.8 103.1 103.8 90.5 104.7 77.5 102.7 64.9 98.4 53.4 92.5 43.3 85.5 34.9 77.9 29.7 70V62L34.9 54.1 43.3 46.5 53.4 39.5 64.9 33.6 77.5 29.3 90.5 27.3 103.1 28.2 114.4 32.2 123.7 39.2 130.2 48.8 133.6 60.1Z"/><path class="hatch" d="M115.1 77L119.1 84.6M110.3 75.3L116.8 87.4M107.6 77.4L114 89.5M104.9 79.6L111.3 91.6M102.5 82.3L108.5 93.6M104.5 93.3L105.3 94.9M99.4 79.6L102.2 84.9M93.8 76.3L104 95.5M91 78.3L100.6 96.4M88.3 80.4L97 96.8M85.5 82.5L93.3 97.1M84.8 88.3L89.6 97.4M84.1 94.3L85.6 97.1M82 79.9L83.9 83.5M76 75.9L83.3 89.5M73.1 77.6L82.7 95.6M70.2 79.3L79 96M67.6 81.8L74.4 94.5M66 86L69.7 92.9M64.6 77.7L66.1 80.5M58.7 73.8L64.5 84.8M55.4 74.9L62.9 89M52.1 75.9L58.2 87.4M49.7 78.6L52.2 83.3"/><path class="line" d="M125.6 71 122.8 80.5 117.3 88.5 109.6 94.4 100.1 97.7 89.5 98.5 78.5 96.8 67.9 93.2 58.3 88.2 49.8 82.3 42.8 76 38.4 69.3V62.7L42.8 56 49.8 49.7 58.3 43.8 67.9 38.8 78.5 35.2 89.5 33.5 100.1 34.3 109.6 37.6 117.3 43.5 122.8 51.5 125.6 61ZM133.6 71.9 125.6 71M130.2 83.2 122.8 80.5M123.7 92.8 117.3 88.5M114.4 99.8 109.6 94.4M103.1 103.8 100.1 97.7M90.5 104.7 89.5 98.5M77.5 102.7 78.5 96.8M64.9 98.4 67.9 93.2M53.4 92.5 58.3 88.2M43.3 85.5 49.8 82.3M34.9 77.9 42.8 76M29.7 70 38.4 69.3M29.7 62 38.4 62.7M34.9 54.1 42.8 56M43.3 46.5 49.8 49.7M53.4 39.5 58.3 43.8M64.9 33.6 67.9 38.8M77.5 29.3 78.5 35.2M90.5 27.3 89.5 33.5M103.1 28.2 100.1 34.3M114.4 32.2 109.6 37.6M123.7 39.2 117.3 43.5M130.2 48.8 122.8 51.5M133.6 60.1 125.6 61"/><path class="line" d="M124 60.5 117 55 110 58 101.8 51.5 93.5 57 84.8 50.5 76 57.5 67.5 52.5 59 59.5 51 57 43 62.5M124 71.5 117 77 110 74 101.8 80.5 93.5 75 84.8 81.5 76 74.5 67.5 79.5 59 72.5 51 75 43 69.5M124 60.5V71.5M110 58V74M93.5 57V75M76 57.5V74.5M59 59.5V72.5M43 62.5V69.5M117 55 120.3 47.1M117 77 120.3 84.9M101.8 51.5 104.7 35.5M101.8 80.5 104.7 96.5M84.8 50.5 83.1 34.2M84.8 81.5 83.1 97.8M67.5 52.5 63.1 41M67.5 79.5 63.1 91M51 57 47.2 51.8M51 75 47.2 80.2"/><path class="edge" d="M29.7 66V62L34.9 54.1 43.3 46.5 53.4 39.5 64.9 33.6 77.5 29.3 90.5 27.3 103.1 28.2 114.4 32.2 123.7 39.2 130.2 48.8 133.6 60.1V66"/>',
+    },
+    ray: {
+      box: "0 0 260 170",
+      body: '<path class="edge tail" d="M96 85H2"/><path class="shade" d="M112 77 90 85 112 93Z"/><path class="plate" d="M234 70C224 58 206 50 188 41 163 29 140 13 104 2 120 19 130 36 129 52 127 66 117 75 98 80V90C117 95 127 104 129 118 130 134 120 151 104 168 140 157 163 141 188 129 206 120 224 112 234 100Z"/><path class="hatch" d="M131.5 120 124 153.5M137 119 134 149.5M142.5 118 143 146M148 117 151.5 141.5M153.5 116 159.5 137M159 115 167 133M164.5 113.5 174.5 129.5M170 112 182 126"/><path class="line" d="M226 85H112M198 66C176 57 150 41 126 19M186 71C166 64 146 53 130.5 37M172 75C156 71 141 65 128.5 56M198 104C176 113 150 129 126 151M186 99C166 106 146 117 130.5 133M172 95C156 99 141 105 128.5 114"/><path class="white" d="M221 70 184 50C191 58 195 66 196 75L210 79Z"/><path class="white" d="M221 100 184 120C191 112 195 104 196 95L210 91Z"/><path class="edge" d="M234 70C224 58 206 50 188 41 163 29 140 13 104 2"/><path class="plate" d="M228 65C238 58 250 57 259 63 252 65 246 69 243 76L232 77Z"/><path class="plate" d="M228 105C238 112 250 113 259 107 252 105 246 101 243 94L232 93Z"/><path class="plate" d="M222 68 236 71 242 79V91L236 99 222 102C227 91 227 79 222 68Z"/><path class="line" d="M236 71V99"/><circle class="white" cx="229.5" cy="74.5" r="1.8"/><circle class="white" cx="229.5" cy="95.5" r="1.8"/>',
     },
     jelly: {
-      box: "0 0 40 64",
-      body: '<g class="tentacles"><path d="M10 21C7 32 13 41 9 54M16 22C14 36 19 44 15 60M24 22C26 36 21 44 25 60M30 21C33 32 27 41 31 54"/></g><path class="bell" d="M3 21C3 5 37 5 37 21 31 18 26 23 20 20 14 23 9 18 3 21Z"/>',
+      box: "0 0 80 132",
+      body: '<g class="tentacles"><path class="line" d="M12 44C6 62 18 78 10 98 7 107 9 114 12 120M23 46C18 66 28 82 21 108M57 46C62 66 52 82 59 108M68 44C74 62 62 78 70 98 73 107 71 114 68 120"/><path class="plate" d="M31 42C26 54 35 62 29 74 25 82 33 90 30 102 38 92 34 84 38 74 42 64 35 56 39 44Z"/><path class="plate" d="M49 42C54 54 45 62 51 74 55 82 47 90 50 102 42 92 46 84 42 74 38 64 45 56 41 44Z"/></g><g class="bell"><path class="plate" d="M4 42C2 16 20 3 40 3 60 3 78 16 76 42L69 48 61.5 42 54.5 49 47.5 42.5 40 50 32.5 42.5 25.5 49 18.5 42 11 48Z"/><path class="line" d="M40 3V42M40 3C28 10 22 24 25.5 42M40 3C52 10 58 24 54.5 42M40 3C20 7 9 22 11 42M40 3C60 7 71 22 69 42M8 30C24 37 56 37 72 30"/><path class="edge" d="M4 42C2 16 20 3 40 3 60 3 78 16 76 42"/></g>',
     },
     lantern: {
-      box: "0 0 44 18",
-      body: '<path class="fin tail" d="M12 9 1.5 3 3.5 9 1.5 15Z"/><path d="M42 9C36 2.5 21 1.5 11 9 21 16.5 36 15.5 42 9Z"/><g class="lights"><circle cx="18" cy="12" r="1"/><circle cx="23" cy="12.8" r="1"/><circle cx="28" cy="12.8" r="1"/><circle cx="33" cy="12" r="1"/><circle cx="36.5" cy="6" r="1.3"/></g>',
+      box: "0 0 48 20",
+      body: '<path class="shade tail" d="M12 10 1.5 2.5 5 10 1.5 17.5Z"/><path class="shade" d="M21 4.2 27 .8 31 3.8Z"/><path class="shade" d="M46.5 10C41 3 24 1.5 11 10 24 18.5 41 17 46.5 10Z"/><path class="line" d="M15 9.8H33"/><g class="lights"><circle cx="17.5" cy="12.7" r="1.1"/><circle cx="22.5" cy="13.9" r="1.1"/><circle cx="27.5" cy="14.3" r="1.1"/><circle cx="32.5" cy="13.9" r="1.1"/><circle cx="37" cy="12.7" r="1.1"/><circle cx="39.5" cy="8" r="1.9"/></g>',
     },
     angler: {
-      box: "0 0 96 64",
-      body: '<path class="lure-line" d="M60 16Q66 0 82 5"/><path class="fin tail" d="M20 34 4 21 8 34 4 47Z"/><path class="fin" d="M34 17Q40 9 50 13Z"/><path d="M74 34C74 15 51 9 33 17 23 22 18 29 18 34 18 41 24 48 34 52 51 59 74 53 74 34Z"/><path class="jaw" d="M74 30 88 26 82 34 89 41 73 40Z"/><path class="teeth" d="M75 31 78 35 80 31 83 36M75 39 78 36 81 39"/><circle class="eye" cx="62" cy="27" r="2"/><circle class="lure" cx="82" cy="6" r="3.4"/>',
+      box: "0 0 236 172",
+      body: '<g class="tail"><path class="shade" d="M44 92 8 62 14 80 4 92 14 106 8 124Z"/><path class="line" d="M40 90 16 76M40 92H8M40 94 16 108"/></g><path class="shade" d="M74 52 82 30 90 46 101 26 108 42 120 26 124 42Z"/><path class="shade" d="M70 134 78 156 92 142 102 160 112 146Z"/><path class="plate" d="M190 80C186 58 166 42 138 38 104 34 66 48 40 84V100C62 134 98 154 136 152 164 150 188 140 206 118L200 104 150 106 138 96 150 84Z"/><path class="hollow" d="M191 80 150 84 138 96 150 107 201 104C202 95 198 86 191 80Z"/><path class="white" d="M153 83.7 156 95.5 160.5 83ZM165 82.5 168.5 97.5 173 81.7ZM177.5 81.3 180.8 95 185 80.6Z"/><path class="white" d="M158.5 106.5 162.5 93.5 166.5 106ZM171 105.7 175 90 179.5 105.3ZM183.5 105 188.5 87.5 192.5 104.7ZM194.5 104.5 197.5 93.5 200.5 104Z"/><path class="shade" d="M138 96 150 107 201 104 207 118C190 140 166 150 138 152 152 142 152 120 138 96Z"/><path class="hatch" d="M160 112 150 146M170 111.5 160 145M180 111 170 141M190 110 180 135M199 110 190 127"/><path class="line" d="M62 74C72 66 84 60 96 57M58 86C66 80 74 76 82 74M60 108C70 118 82 126 96 130M58 98C66 104 74 109 82 111"/><path class="shade" d="M104 92C94 88 82 90 74 98 82 108 94 112 106 108Z"/><path class="line" d="M101 95 82 95M102 100H78M102 105 84 104"/><path class="edge" d="M190 80C186 58 166 42 138 38 104 34 66 48 40 84"/><path class="edge" d="M150 84 191 80M150 107 201 104"/><circle class="hollow" cx="152" cy="63" r="8"/><circle class="white" cx="154" cy="62" r="3"/><path class="edge" d="M140 38C146 12 176 2 204 26"/><g class="lure"><circle class="ring" cx="207" cy="30" r="12"/><circle class="ring" cx="207" cy="30" r="19"/><circle class="ring" cx="207" cy="30" r="27"/></g><circle class="flame" cx="207" cy="30" r="6.5"/>',
     },
   };
 
   /* Per zone: what lives there. school = fish swimming as one group. */
   const SEA = {
     0: [
-      { kind: "minnow", school: 12, size: 22, y: [12, 40] },
-      { kind: "minnow", school: 7, size: 18, y: [58, 82], left: true },
-      { kind: "minnow", school: 5, size: 14, y: [44, 56], far: true },
+      { kind: "minnow", school: 12, size: 30, y: [12, 40] },
+      { kind: "minnow", school: 7, size: 25, y: [58, 82], left: true },
+      { kind: "minnow", school: 5, size: 19, y: [44, 56], far: true },
     ],
     5: [
-      { kind: "reef", size: 44, y: [18, 36], tint: "coral" },
-      { kind: "reef", size: 34, y: [62, 82], left: true, tint: "gold" },
-      { kind: "tang", size: 36, y: [40, 52], tint: "blue" },
-      { kind: "tang", size: 26, y: [70, 88], left: true, tint: "blue", far: true },
-      { kind: "minnow", school: 8, size: 18, y: [44, 58] },
+      { kind: "reef", size: 94, y: [18, 36], tint: "flame" },
+      { kind: "reef", size: 68, y: [62, 82], left: true },
+      { kind: "tang", size: 70, y: [40, 52] },
+      { kind: "tang", size: 46, y: [70, 88], left: true, far: true },
+      { kind: "minnow", school: 8, size: 25, y: [44, 58] },
     ],
     10: [
-      { kind: "turtle", size: 96, y: [30, 64], slow: true },
-      { kind: "minnow", school: 9, size: 20, y: [12, 26], left: true, tint: "deep", far: true },
+      { kind: "turtle", size: 176, y: [52, 64], slow: true },
+      { kind: "minnow", school: 9, size: 27, y: [12, 26], left: true, tint: "deep", far: true },
     ],
     18: [
-      { kind: "minnow", school: 14, size: 30, y: [20, 60], left: true, tint: "deep" },
-      { kind: "ray", size: 150, y: [66, 84], slow: true },
+      { kind: "minnow", school: 14, size: 38, y: [20, 60], left: true, tint: "deep" },
+      { kind: "ray", size: 282, y: [72, 90], slow: true },
     ],
     25: [
-      { kind: "jelly", size: 40, x: 8 }, { kind: "jelly", size: 28, x: 88 }, { kind: "jelly", size: 20, x: 64 },
-      { kind: "lantern", school: 6, size: 26, y: [60, 84] },
+      { kind: "jelly", size: 100, x: 4 }, { kind: "jelly", size: 70, x: 88 }, { kind: "jelly", size: 50, x: 64 },
+      { kind: "lantern", school: 6, size: 38, y: [60, 84] },
     ],
     32: [
-      { kind: "lantern", school: 7, size: 28, y: [14, 34], left: true },
-      { kind: "lantern", school: 4, size: 20, y: [70, 86], far: true },
-      { kind: "jelly", size: 34, x: 52 },
+      { kind: "lantern", school: 7, size: 40, y: [14, 34], left: true },
+      { kind: "lantern", school: 4, size: 28, y: [70, 86], far: true },
+      { kind: "jelly", size: 84, x: 52 },
     ],
     40: [
-      { kind: "angler", size: 104, y: [46, 72], slow: true },
-      { kind: "lantern", school: 5, size: 24, y: [12, 26], left: true },
-      { kind: "lantern", school: 3, size: 18, y: [80, 90], far: true },
+      { kind: "angler", size: 260, y: [24, 27], open: true, slow: true },
+      { kind: "lantern", school: 5, size: 36, y: [12, 26], left: true },
+      { kind: "lantern", school: 3, size: 26, y: [44, 52], far: true },
     ],
   };
 
-  function sprite(kind, size) {
-    const spec = SPRITES[kind];
-    const [, , w, h] = spec.box.split(" ").map(Number);
-    return `<svg class="critter ${kind}" viewBox="${spec.box}" width="${size}" height="${((size * h) / w).toFixed(1)}" aria-hidden="true" focusable="false">${spec.body}</svg>`;
+  /* Width and shape go into custom properties, so the style sheet can draw
+     the same animals smaller on a phone. */
+  function shape(kind, size) {
+    const [, , w, h] = SPRITES[kind].box.split(" ").map(Number);
+    return `--w:${size}px;--r:${(h / w).toFixed(3)}`;
+  }
+
+  function sprite(kind) {
+    return `<svg class="critter ${kind}" viewBox="${SPRITES[kind].box}" aria-hidden="true" focusable="false">${SPRITES[kind].body}</svg>`;
   }
 
   function initSeaLife() {
@@ -570,16 +561,21 @@
         if (item.kind === "jelly") {
           const jelly = document.createElement("span");
           jelly.className = "drifter";
+          jelly.style.cssText = shape("jelly", item.size);
           jelly.style.setProperty("--x", `${item.x}%`);
           jelly.style.setProperty("--d", `${(38 + random() * 18).toFixed(1)}s`);
           jelly.style.setProperty("--delay", `${(-random() * 40).toFixed(1)}s`);
-          jelly.innerHTML = sprite("jelly", item.size);
+          jelly.innerHTML = sprite("jelly");
           layer.append(jelly);
           return;
         }
         const swimmer = document.createElement("span");
         swimmer.className = `swimmer${item.left ? " to-left" : ""}${item.far ? " far" : ""}${item.tint ? ` tint-${item.tint}` : ""}`;
-        swimmer.style.setProperty("--y", `${between(item.y).toFixed(1)}%`);
+        /* A height is a share of the zone. The anglerfish keeps to the open
+           water below the last words, so the text never hides its light. */
+        const y = between(item.y);
+        swimmer.style.setProperty("--y", item.open ? `calc(100% - var(--open-water) * ${(1 - y / 100).toFixed(3)})` : `${y.toFixed(1)}%`);
+        swimmer.style.setProperty("--off", `${Math.max(240, Math.ceil(item.size * 1.15) + 10)}px`);
         const pace = (item.slow ? 70 : item.school ? 44 : 52) * (item.far ? 1.5 : 1);
         swimmer.style.setProperty("--d", `${(pace + random() * 18).toFixed(1)}s`);
         swimmer.style.setProperty("--delay", `${(-random() * pace).toFixed(1)}s`);
@@ -589,7 +585,8 @@
           const dx = count > 1 ? (random() * 2.6 * item.size).toFixed(0) : 0;
           const dy = count > 1 ? ((random() - 0.5) * 1.6 * item.size).toFixed(0) : 0;
           const bob = (2.4 + random() * 1.8).toFixed(2);
-          fish += `<span class="fish" style="--dx:${dx}px;--dy:${dy}px;--bob:${bob}s;--lag:${(-random() * 3).toFixed(2)}s">${sprite(item.kind, (item.size * (0.85 + random() * 0.3)).toFixed(0))}</span>`;
+          const lag = (-random() * 3).toFixed(2);
+          fish += `<span class="fish" style="--dx:${dx}px;--dy:${dy}px;--bob:${bob}s;--lag:${lag}s;${shape(item.kind, (item.size * (0.85 + random() * 0.3)).toFixed(0))}">${sprite(item.kind)}</span>`;
         }
         swimmer.innerHTML = fish;
         layer.append(swimmer);
@@ -600,10 +597,62 @@
     pauseOutOfView(layers);
   }
 
-  /* Light rays: every zone above the inside section gets a slice of one ray
-     fan. Brightness falls with page depth and reaches zero at the inside
-     section, so slices meet without a seam. The rays stay (still) when
-     reduced motion is requested. */
+  /* The light: one fan of shafts from a sun above the top-left corner, in
+     page coordinates. Every zone above the inside section draws its own slice
+     of the same fan, so the shafts line up across section edges. A shaft is a
+     flat plate with hard edges. It is whole at the surface and breaks up on
+     the way down: long pieces, then short ones, then the last flecks. One
+     narrow shaft is Flame. The rays stay (still) when reduced motion is
+     requested. */
+
+  /* Direction in degrees from straight up, and half of the width in degrees. */
+  const FAN = {
+    soft: [[112, 2.3], [127, 1.8], [141, 2.5], [156, 2], [170, 2.2]],
+    main: [[105.8, 0.8], [115, 0.5], [123, 1], [132.8, 0.4], [139.5, 0.8], [148, 0.5], [153.8, 0.85], [161.2, 0.4], [166.2, 0.65], [171.2, 0.4], [175.5, 0.5]],
+    fine: [[110, 0.22], [119.8, 0.18], [128.5, 0.3], [137.8, 0.15], [144.8, 0.26], [151.8, 0.15], [157.8, 0.26], [163.8, 0.15], [168.5, 0.22], [173.2, 0.15], [177.8, 0.15]],
+  };
+
+  /* What is left of the light between two depths: the widest sliver, then the
+     length of a piece, the gap below it and the share of pieces that remain,
+     each from the top of the zone to its bottom. */
+  const BREAKUP = [
+    { sliver: 62, piece: [430, 280], gap: [50, 140], left: [1, 0.9] },
+    { sliver: 26, piece: [180, 84], gap: [90, 190], left: [0.7, 0.44] },
+    { sliver: 11, piece: [52, 14], gap: [130, 340], left: [0.5, 0.16] },
+  ];
+
+  function noise(...keys) {
+    let h = 2166136261;
+    keys.forEach(key => { h = Math.imul(h ^ (key + 131), 16777619); h ^= h >>> 13; });
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+  }
+
+  /* One shaft as pieces: [from angle, to angle, top, bottom], in page pixels.
+     The thermocline covers the first part of its zone, so the light goes on
+     below it. */
+  function breakShaft(id, angle, half, sun, edges, cline) {
+    const spread = y => (y - sun.y) * (Math.tan(((180 - angle + half) * Math.PI) / 180) - Math.tan(((180 - angle - half) * Math.PI) / 180));
+    const pieces = [[angle - half, angle + half, sun.y + 40, edges[0]]];
+    BREAKUP.forEach((zone, band) => {
+      const top = edges[band] + (band === 1 ? cline : 0), bottom = edges[band + 1] + (band ? 0 : 40);
+      const slivers = Math.max(1, Math.min(48, Math.round(spread((top + bottom) / 2) / zone.sliver)));
+      for (let i = 0; i < slivers; i += 1) {
+        const from = angle - half + (2 * half * i) / slivers;
+        const to = from + (2 * half) / slivers;
+        /* The first pieces carry on from the shaft above, so it frays. */
+        let y = band ? top + noise(id, band, i, 0) * 260 : top;
+        for (let n = 1; y < bottom; n += 1) {
+          const t = (y - top) / (bottom - top);
+          const at = ([a, b]) => a + (b - a) * t;
+          const length = at(zone.piece) * (0.45 + noise(id, band, i, n) * 1.1);
+          if (noise(id, band, i, n, 7) < at(zone.left)) pieces.push([from, to, y, Math.min(bottom, y + length)]);
+          y += length + at(zone.gap) * (0.4 + noise(id, band, i, n, 3) * 1.2);
+        }
+      }
+    });
+    return pieces;
+  }
 
   function initRays() {
     const zones = $all("[data-depth]").filter(zone => Number(zone.dataset.depth) < 25);
@@ -612,7 +661,7 @@
       const layer = document.createElement("div");
       layer.className = "rays";
       layer.setAttribute("aria-hidden", "true");
-      layer.innerHTML = '<i class="soft"></i><i class="main"></i><i class="fine"></i>';
+      layer.innerHTML = Object.keys(FAN).map(set => `<i class="${set}"><svg focusable="false"><path/></svg></i>`).join("");
       zone.prepend(layer);
       return layer;
     });
@@ -621,21 +670,57 @@
     surface.setAttribute("aria-hidden", "true");
     surface.innerHTML = '<div class="plane"><i></i><i></i></div>';
     zones[0].prepend(surface);
+    const guides = zones.map(zone => {
+      const layer = document.createElement("div");
+      layer.className = "guide-light";
+      layer.setAttribute("aria-hidden", "true");
+      layer.innerHTML = '<i><svg focusable="false"><path/></svg></i>';
+      zone.prepend(layer);
+      return layer;
+    });
     const floor = $("#inside") || zones.at(-1).nextElementSibling;
+    let drawn = "";
     function place() {
-      const end = floor ? floor.getBoundingClientRect().top + scrollY : document.body.scrollHeight;
-      const light = y => Math.max(0, 1 - y / end) ** 1.5;
-      const sunX = -innerWidth * 0.12;
-      const sunY = -innerHeight * 0.5;
-      layers.forEach(layer => {
-        const zone = layer.parentElement;
-        const top = zone.getBoundingClientRect().top + scrollY;
-        const height = zone.offsetHeight;
-        layer.style.setProperty("--ray-a", light(top).toFixed(3));
-        layer.style.setProperty("--ray-m", light(top + height / 2).toFixed(3));
-        layer.style.setProperty("--ray-b", light(top + height).toFixed(3));
-        layer.style.setProperty("--sun-x", `${sunX.toFixed(0)}px`);
-        layer.style.setProperty("--sun-y", `${(sunY - top).toFixed(0)}px`);
+      const pageTop = zone => Math.round(zone.getBoundingClientRect().top + scrollY);
+      const tops = zones.map(pageTop);
+      const edges = [...tops.slice(1), floor ? pageTop(floor) : document.body.scrollHeight];
+      const key = [innerWidth, innerHeight, ...tops, ...edges].join();
+      if (key === drawn) return;
+      drawn = key;
+      const cline = ($(".thermocline")?.offsetHeight || 0) * 0.74;
+      const sun = { x: Math.round(-innerWidth * 0.12), y: Math.round(-innerHeight * 0.5) };
+      const across = (angle, y) => sun.x + (y - sun.y) * Math.tan(((180 - angle) * Math.PI) / 180);
+      /* The Flame shaft is the main one that stays on the screen longest. */
+      const guide = FAN.main.find(([angle]) => across(angle, edges.at(-1)) < innerWidth * 0.96) || FAN.main.at(-1);
+      const pieces = {};
+      Object.entries(FAN).forEach(([set, shafts], s) => {
+        pieces[set] = shafts.filter(shaft => shaft !== guide).flatMap(([angle, half], i) => breakShaft(s * 20 + i, angle, half, sun, edges, cline));
+      });
+      pieces.guide = breakShaft(99, guide[0], 0.001, sun, edges, cline);
+      layers.forEach((layer, n) => {
+        const top = tops[n], bottom = edges[n];
+        [layer, guides[n]].forEach(el => {
+          el.style.setProperty("--sun-x", `${sun.x}px`);
+          el.style.setProperty("--sun-y", `${sun.y - top}px`);
+        });
+        /* Each set sits in a box that is 240 px wider and 120 px higher. */
+        const point = (angle, y) => `${(across(angle, y) + 240).toFixed(1)} ${(y - top + 120).toFixed(1)}`;
+        const path = set => pieces[set]
+          .filter(([from, to, a, b]) => b > top - 120 && a < bottom + 120 && across(to, b) > -240 && across(to, a) < innerWidth + 240)
+          .map(([from, to, a, b]) => {
+            const y0 = Math.max(a, top - 120), y1 = Math.min(b, bottom + 120);
+            return `M${point(to, y0)}L${point(from, y0)} ${point(from, y1)} ${point(to, y1)}Z`;
+          }).join("");
+        Object.keys(FAN).forEach(set => $(`.${set} path`, layer).setAttribute("d", path(set)));
+        /* The Flame shaft keeps a width in pixels and only doubles on its way
+           down: 3 to 6 on a wide screen, 2 to 4 on a phone. */
+        const thin = Math.min(1.5, 0.85 + innerWidth / 2000);
+        $("path", guides[n]).setAttribute("d", pieces.guide.filter(([, , a, b]) => b > top - 120 && a < bottom + 120).map(([angle, , a, b]) => {
+          const y0 = Math.max(a, top - 120), y1 = Math.min(b, bottom + 120);
+          const at = y => [across(angle, y) + 240, thin * (1 + y / edges.at(-1)), y - top + 120];
+          const [x0, w0, v0] = at(y0), [x1, w1, v1] = at(y1);
+          return `M${(x0 - w0).toFixed(1)} ${v0.toFixed(1)}L${(x0 + w0).toFixed(1)} ${v0.toFixed(1)} ${(x1 + w1).toFixed(1)} ${v1.toFixed(1)} ${(x1 - w1).toFixed(1)} ${v1.toFixed(1)}Z`;
+        }).join(""));
       });
     }
     let frame;
@@ -644,6 +729,7 @@
     };
     place();
     window.addEventListener("resize", schedule);
+    window.addEventListener("scubadive:layout", schedule);
     document.fonts?.ready.then(schedule);
     if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(document.body);
     /* Not paused out of view: every slice must keep the same swing phase or
@@ -651,15 +737,73 @@
     requestAnimationFrame(lockToSwell);
   }
 
-  /* One clock for the water: start every surf, ray and ripple animation at
-     the same moment, so each ray set stays in step with the swell it follows
-     and the ray slices stay aligned at section edges. */
+  /* Words keep a ground of canvas, so nothing that swims or rises crosses
+     them while they are read. The deep zones set it in the style sheet. Here a
+     small plate lies behind each piece of text: above the animals and the
+     Flame shaft, and below the pale shafts, which cross it as a thin film. */
+
+  const WORDS = ".depth-tag, h1, h2, h3, p, .folio, .scroll-hint, .run-steps a, .outcomes li, .btn";
+
+  function initGrounds() {
+    const grounds = $all("[data-depth]").filter(zone => Number(zone.dataset.depth) < 18).map(zone => {
+      const layer = document.createElement("div");
+      layer.className = "grounds";
+      layer.setAttribute("aria-hidden", "true");
+      $(":scope > .guide-light", zone).after(layer);
+      return { zone, layer };
+    });
+
+    /* What the words of an element cover, measured from its own corner. A
+       reveal moves the element, so its place comes from the layout. */
+    function covered(el) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const own = el.getBoundingClientRect();
+      const found = [];
+      for (const r of range.getClientRects()) {
+        if (r.width < 2) continue;
+        /* The lines of a paragraph belong together, two columns do not. */
+        const part = found.find(q => r.top < q.bottom + 12 && r.bottom > q.top - 12 && r.left < q.right + 40 && r.right > q.left - 40);
+        if (part) {
+          part.left = Math.min(part.left, r.left);
+          part.right = Math.max(part.right, r.right);
+          part.top = Math.min(part.top, r.top);
+          part.bottom = Math.max(part.bottom, r.bottom);
+        } else found.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+      }
+      return found.map(q => [q.left - own.left, q.top - own.top, q.right - q.left, q.bottom - q.top]);
+    }
+
+    function lay() {
+      grounds.forEach(({ zone, layer }) => {
+        layer.innerHTML = $all(WORDS, zone).filter(el => el.offsetParent && !el.closest(".bench, .story-stage, .visually-hidden")).map(el => {
+          let x = 0, y = 0;
+          for (let node = el; node && node !== zone; node = node.offsetParent) { x += node.offsetLeft; y += node.offsetTop; }
+          const drifts = el.closest(".section-head") ? ' class="drifts"' : "";
+          return covered(el).map(([left, top, width, height]) => `<b${drifts} style="left:${(x + left - 10).toFixed(0)}px;top:${(y + top - 12).toFixed(0)}px;width:${(width + 20).toFixed(0)}px;height:${(height + 24).toFixed(0)}px"></b>`).join("");
+        }).join("");
+      });
+    }
+    let frame;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = null; lay(); });
+    };
+    schedule();
+    window.addEventListener("resize", schedule);
+    window.addEventListener("scubadive:layout", schedule);
+    document.fonts?.ready.then(schedule);
+  }
+
+  /* One clock for the water: start every surf, ray, ripple and thermocline
+     animation at the same moment, so each ray set stays in step with the swell
+     it follows and the ray slices stay aligned at section edges. When the page
+     opens with motion paused, they all wait at their first frame together. */
 
   function lockToSwell() {
-    if (!document.getAnimations) return;
+    if (!document.getAnimations || root.dataset.motion === "paused") return;
     document.getAnimations().forEach(animation => {
       const target = animation.effect && animation.effect.target;
-      if (target && target.closest && target.closest(".surf, .rays, .undersurface")) animation.startTime = 0;
+      if (target && target.closest && target.closest(".surf, .rays, .guide-light, .undersurface, .thermocline")) animation.startTime = 0;
     });
   }
 
@@ -710,7 +854,10 @@
   function playEvidence(stage, p) {
     const rows = $all(".identity-ledger > div", stage);
     const lit = Math.ceil(Math.min(1, p * 1.4) * rows.length);
-    rows.forEach((row, i) => row.classList.toggle("is-on", i < lit));
+    rows.forEach((row, i) => {
+      row.classList.toggle("is-on", i < lit);
+      row.classList.toggle("is-now", i === lit - 1 && p < 0.9);
+    });
     $all(".figure", stage).forEach((figure, i) => {
       const value = $(".value", figure);
       const text = value.dataset.final || value.textContent.trim();
@@ -721,13 +868,17 @@
       const n = Math.round(target * (1 - Math.pow(1 - t, 3)));
       value.textContent = t >= 1 ? text : text.includes(",") ? n.toLocaleString("en-US") : String(n);
       figure.classList.toggle("is-on", t > 0);
+      figure.classList.toggle("is-now", t > 0 && t < 1);
     });
   }
 
   function playWiki(stage, p) {
     const groups = $all(".wiki-group", stage);
     const lit = Math.ceil(Math.min(1, p * 1.25) * groups.length);
-    groups.forEach((group, i) => group.classList.toggle("is-on", i < lit));
+    groups.forEach((group, i) => {
+      group.classList.toggle("is-on", i < lit);
+      group.classList.toggle("is-now", i === lit - 1 && p < 0.9);
+    });
   }
 
   function initHolds() {
@@ -863,6 +1014,7 @@
     const target = Number(text.replace(/,/g, ""));
     if (!Number.isFinite(target) || target === 0) return;
     value.dataset.counting = "1";
+    figure.classList.add("is-now");
     const grouped = text.includes(",");
     const start = performance.now();
     const length = Math.min(1400, 500 + target / 6);
@@ -870,6 +1022,7 @@
       if (!figure.classList.contains("is-in")) {
         delete value.dataset.counting;
         value.textContent = text;
+        figure.classList.remove("is-now");
         return;
       }
       const t = Math.min(1, (now - start) / length);
@@ -879,6 +1032,7 @@
       else {
         value.textContent = text;
         delete value.dataset.counting;
+        figure.classList.remove("is-now");
       }
     }
     requestAnimationFrame(step);
@@ -929,6 +1083,8 @@
        rail as you go through the steps.
      - Each section heading drifts a little slower than the page, so the
        depth tags read as a layer above the text.
+     - The swells of the thermocline close up as they cross the screen.
+     - The far rocks of the sea floor rise behind the near ones.
      One passive scroll listener, at most one update per frame, and only
      custom properties and classes change. */
 
@@ -942,6 +1098,8 @@
     const steps = $all(".run-step");
     const runSteps = $(".run-steps");
     const heads = $all(".section .section-head");
+    const cline = $(".thermocline");
+    const rocks = $(".sea-floor");
     let frame = null;
 
     function update() {
@@ -965,14 +1123,26 @@
         index.style.setProperty("--progress", clamp(fill).toFixed(3));
       }
       heads.forEach(head => {
+        const zone = head.closest(".section");
         if (head.closest(".is-held")) {
           head.style.removeProperty("--drift-y");
+          zone.style.removeProperty("--drift-y");
           return;
         }
         const r = head.getBoundingClientRect();
         if (r.bottom < -100 || r.top > h + 100) return;
-        head.style.setProperty("--drift-y", `${((r.top + r.height / 2 - h / 2) * -0.08).toFixed(1)}px`);
+        const drift = `${((r.top + r.height / 2 - h / 2) * -0.08).toFixed(1)}px`;
+        head.style.setProperty("--drift-y", drift);
+        zone.style.setProperty("--drift-y", drift);
       });
+      if (cline) {
+        const p = clamp((h * 0.98 - cline.getBoundingClientRect().top) / (h * 0.62));
+        cline.style.setProperty("--open", ((1 - p) ** 2).toFixed(3));
+      }
+      if (rocks) {
+        const below = rocks.getBoundingClientRect().top - h;
+        if (below < h) rocks.style.setProperty("--below", clamp((below + 100) / (h * 0.5)).toFixed(3));
+      }
     }
 
     const schedule = () => {
@@ -985,12 +1155,13 @@
   }
 
   function init() {
-    initTheme();
+    initMotion();
     initDepthGauge();
     initSonar();
-    initBubbles();
     initRays();
+    initGrounds();
     initSeaLife();
+    initBubbles();
     initHolds();
     initReveal();
     initCopyButtons();
