@@ -5,6 +5,7 @@ import os
 import re
 import shlex
 import struct
+import zlib
 from pathlib import Path
 
 import pytest
@@ -93,6 +94,32 @@ def test_design_files_are_unchanged_and_carry_their_licenses():
     assert "Version 2.0, January 2004" in (build_site.ROOT / "LICENSES" / "Apache-2.0.txt").read_text(encoding="utf-8")
 
 
+def colours(png):
+    """The colours of a print, without its empty cells."""
+    width, height = struct.unpack(">II", png[16:24])
+    chunks, at = {}, 8
+    while at < len(png):
+        size, kind = struct.unpack(">I4s", png[at:at + 8])
+        chunks[kind] = png[at + 8:at + 8 + size]
+        at += size + 12
+    rows, stride = zlib.decompress(chunks[b"IDAT"]), 1 - (-width // 4)
+    used = {byte >> shift & 3 for y in range(height) for byte in rows[y * stride + 1:(y + 1) * stride] for shift in (0, 2, 4, 6)}
+    return {chunks[b"PLTE"][3 * i:3 * i + 3].hex() for i in used if i}
+
+
+def test_prints_have_the_colours_of_their_ground():
+    ink, white, flame, carbon = "080b0d", "ffffff", "ff7839", "3a4147"
+    prints = {png.stem: colours(png.read_bytes()) for png in (build_site.ASSETS / "prints").glob("*.png")}
+    # On the sun a fish prints ink, and so does the mask of the diver on the boat.
+    assert prints["minnow-l-sun"] == prints["minnow-m-sun"] == {ink, flame}
+    assert flame in prints["boat"] and flame not in prints["boat-sun"]
+    # Behind the white divers the rocks are carbon. Alone they are white.
+    assert prints["floor-far-crew"] == prints["floor-mid-crew"] == {ink, carbon}
+    assert prints["floor-far"] == prints["floor-mid"] == prints["floor-near"] == {ink, white}
+    assert carbon in prints["minnow-d"]
+    assert all(white in tones for name, tones in prints.items() if not name.endswith(("-sun", "-crew")) and name != "sun")
+
+
 def test_prints_fit_the_style_sheet():
     # The style sheet runs through each strip by whole pictures, so its numbers and the files must agree.
     folder = build_site.ASSETS / "prints"
@@ -102,7 +129,8 @@ def test_prints_fit_the_style_sheet():
     assert len(strips) == 15
     for kind, cols, rows, frames, name in strips:
         assert kind == name and size[name] == (int(cols) * int(frames), int(rows)), kind
-    assert size["boat"] == (135, 34)
+    assert size["boat"] == size["boat-sun"] == (135, 34) and size["bubble"] == (6 * 8, 8)
+    assert all(size[name] == size[name.removesuffix("-sun").removesuffix("-crew")] for name in size)
     assert {size[f"floor-{layer}"] for layer in ("far", "mid", "near")} == {(640, 100)}
     assert set(re.findall(r'url\("prints/([\w-]+)\.png"\)', css)) == set(size)
     script = (build_site.ASSETS / "site.js").read_text(encoding="utf-8")
@@ -186,6 +214,20 @@ def test_sun_and_light_in_browser(width, height):
             return document.elementFromPoint(r.left + r.width / 2, r.top + 20).closest('canvas, .boat') === null &&
                 [...document.querySelectorAll('canvas, .sun, .boat, .sealife, .sea-floor')].every(el => el.closest('[aria-hidden="true"]'));
         }""")
+        # The fish in front of the sun are the same school in ink, at the same place.
+        assert page.evaluate("""() => {
+            const at = layer => [...document.querySelectorAll(`.hero > .sealife${layer} .swimmer:first-child .critter`)].map(el => {
+                const r = el.getBoundingClientRect();
+                return `${Math.round(r.left)} ${Math.round(r.top)}`;
+            });
+            const ink = at('.on-sun'), white = at(':not(.on-sun)');
+            return ink.length === 12 && ink.join() === white.join() && document.querySelector('.sealife.on-sun > div').style.clipPath.startsWith('polygon');
+        }""")
+        # The line of flags runs from the bow of the boat to its stern, also in front of the sun.
+        assert page.evaluate("""() => {
+            const [boat, rig] = ['.boat', '.rig'].map(name => document.querySelector(name).getBoundingClientRect());
+            return Math.abs((rig.left - boat.left) / boat.width - 5.5 / 135) < .01 && Math.abs(rig.width / boat.width - 126 / 135) < .01;
+        }""")
         # The light moves, and Pause motion stops it.
         light = "() => document.querySelector('.hero .rays canvas').toDataURL()"
         before = page.evaluate(light)
@@ -223,6 +265,11 @@ def test_sun_and_light_in_browser(width, height):
         page.wait_for_selector(".sun-still")
         assert page.locator(".rays > i").count() == 12 and page.locator(".guide-light").count() == 4
         assert not page.locator(".has-print, .has-sun, .sc-crew.live").count() and not errors
+        # The still sun lies over the light, the grounds of the words and the white fish.
+        assert page.evaluate("""() => {
+            const sun = document.querySelector('.sun-still'), below = [...document.querySelectorAll('.hero > :is(.rays, .grounds, .sealife:not(.on-sun))')];
+            return below.length === 3 && below.every(el => el.compareDocumentPosition(sun) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }""")
         page.context.close()
 
         # Without scripts the page is complete.

@@ -461,14 +461,15 @@
     zones.forEach(zone => observer.observe(zone));
   }
 
-  /* Bubbles rise through the shallow and middle zones, fewer as the water
-     gets deeper. Skipped when reduced motion is requested. */
+  /* Bubbles rise through all zones, fewer as the water gets deeper. Each one is a
+     printed ring that rises and sways by whole cells. Skipped when reduced motion is
+     requested. */
 
   function initBubbles() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const counts = { 0: 11, 5: 7, 10: 6, 18: 5, 25: 4, 32: 3, 40: 2 };
     const random = dice(7);
-    $all("[data-depth]").forEach(zone => {
+    const layers = $all("[data-depth]").map(zone => {
       const count = counts[zone.dataset.depth] ?? 3;
       const layer = document.createElement("div");
       layer.className = "bubbles";
@@ -477,14 +478,22 @@
         const bubble = document.createElement("span");
         const size = 4 + random() * 12;
         bubble.style.setProperty("--x", `${(random() * 96 + 2).toFixed(1)}%`);
-        bubble.style.setProperty("--s", `${size.toFixed(1)}px`);
+        /* The rings have 3 to 8 cells. */
+        bubble.style.setProperty("--ring", Math.max(0, Math.round(size / 2) - 3));
         bubble.style.setProperty("--d", `${(9 + random() * 10 + (16 - size) * 0.4).toFixed(1)}s`);
         bubble.style.setProperty("--delay", `${(-random() * 18).toFixed(1)}s`);
-        bubble.style.setProperty("--sway", `${(6 + random() * 14).toFixed(0)}px`);
+        const sway = Math.round(3 + random() * 7);
+        bubble.style.setProperty("--sway", sway);
+        bubble.style.setProperty("--sways", 2 * sway + 1);
         layer.append(bubble);
       }
       zone.prepend(layer);
+      return layer;
     });
+    const measure = () => layers.forEach(layer => layer.style.setProperty("--steps", Math.ceil(layer.parentElement.offsetHeight / cellOf(2)) + 8));
+    measure();
+    ["resize", "load", "scubadive:layout"].forEach(event => window.addEventListener(event, measure));
+    pauseOutOfView(layers);
   }
 
   /* Sea life changes with depth: a school of small fish at the surface, reef fish
@@ -498,12 +507,12 @@
 
   /* Per zone: what lives there. school = fish swimming as one group, in the sizes
      that kind lists. from = where a swimmer is when its zone first comes into view,
-     as a share of the width of the window. up = how far a jellyfish has risen. The
-     style sheet gives each swimmer its lane, in this order: --lane-1, --lane-2 and
-     so on. */
+     as a share of the width of the window. up = how far a jellyfish has risen. sun =
+     this school crosses the sun, and there it prints ink. The style sheet gives each
+     swimmer its lane, in this order: --lane-1, --lane-2 and so on. */
   const SEA = {
     0: [
-      { kind: ["minnow-l", "minnow-l", "minnow-m"], school: 12, from: 0.05 },
+      { kind: ["minnow-l", "minnow-l", "minnow-m"], school: 12, from: 0.05, sun: true },
       { kind: ["minnow-m"], school: 7, from: 0.3, left: true },
       { kind: ["minnow-s"], school: 5, from: 0.7, far: true },
     ],
@@ -595,7 +604,19 @@
             .map(([x, y]) => `<span class="fish" style="--dx:${x.toFixed(2)};--dy:${y.toFixed(2)};--bob:${bob}s;--lag:${(-phase - x * 0.24).toFixed(2)}s">${picture()}</span>`).join("");
         }
         layer.append(animal);
-        movers.push({ animal, item, time, zone, jelly });
+        const mover = { animal, item, time, zone, jelly };
+        movers.push(mover);
+        /* The same school once more, in ink, in a window that has the outline of the
+           sun (see initSun). Both copies start and rest together. */
+        if (item.sun && $(".sun")) {
+          mover.shade = animal.cloneNode(true);
+          const shade = layer.cloneNode(false), outline = document.createElement("div");
+          shade.classList.add("on-sun");
+          outline.append(mover.shade);
+          shade.append(outline);
+          zone.append(shade);
+          layers.push(shade);
+        }
       });
       const print = $(":scope > .rays > canvas", zone);
       if (print) print.parentElement.after(layer);
@@ -608,7 +629,7 @@
     function tune() {
       /* A browser can run this before the style sheet is there. */
       if (!movers.length || !movers[0].animal.querySelector(".critter").offsetWidth) return false;
-      movers.forEach(({ animal, item, time, zone, jelly }) => {
+      movers.forEach(({ animal, shade, item, time, zone, jelly }) => {
         const pictures = $all(".critter", animal), cell = parseFloat(getComputedStyle(pictures[0]).getPropertyValue("--cell"));
         let done = item.up, way;
         if (jelly) {
@@ -625,6 +646,7 @@
         }
         animal.style.setProperty("--steps", Math.max(1, Math.round(way / cell)));
         if (!animal.style.getPropertyValue("--delay")) animal.style.setProperty("--delay", `${(-done * time).toFixed(1)}s`);
+        if (shade) shade.style.cssText = animal.style.cssText;
       });
       /* They start when their way is known. */
       layers.forEach(layer => layer.classList.add("is-ready"));
@@ -1096,14 +1118,18 @@ void main(){
   async function initSun() {
     const sun = $(".sun"), hero = $(".hero");
     if (!sun) return;
-    /* In a narrow window the boat sails in front of the sun. A flag on a Flame ground
-       prints ink instead of red. */
+    /* In a narrow window the boat sails in front of the sun. What is red prints ink
+       there: a flag, and the mask of the diver at the stern. */
+    const boat = $(".boat");
     const flags = () => {
       const { left, top, width } = sun.getBoundingClientRect(), half = width / 2;
-      $all(".rig i").forEach(flag => {
+      const over = (x, y) => Math.hypot(x - left - half, y - top - half) < half;
+      $all(".rig i", boat).forEach(flag => {
         const q = flag.firstChild.getBoundingClientRect();
-        flag.classList.toggle("on-sun", Math.hypot((q.left + q.right) / 2 - left - half, (q.top + q.bottom) / 2 - top - half) < half);
+        flag.classList.toggle("on-sun", over((q.left + q.right) / 2, (q.top + q.bottom) / 2));
       });
+      const b = boat.getBoundingClientRect();
+      boat.classList.toggle("on-sun", over(b.left + b.width * 0.92, b.top + b.height * 0.65));
     };
     flags();
     window.addEventListener("resize", flags);
@@ -1114,15 +1140,25 @@ void main(){
     } catch {
       /* A page from file:// loads no modules. */
     }
+    /* How far the disc reaches from its middle, in a row of cells. */
+    const reach = (n, y) => Math.round(Math.sqrt((n / 2) ** 2 - (y + 0.5 - n / 2) ** 2));
+    /* The sun lies over the light and over the white fish. The ink ones swim in a window
+       that has its outline. */
+    const water = $all(":scope > :is(.rays, .sealife:not(.on-sun))", hero).at(-1), shade = $(":scope > .on-sun > div", hero);
+    const frameFish = (left, top, n, cell) => {
+      const side = to => Array.from({ length: n }, (_, y) => [y, y + 1].map(row => `${(left + (n / 2 + to * reach(n, y)) * cell).toFixed(2)}px ${(top + row * cell).toFixed(2)}px`)).flat();
+      if (shade) shade.style.clipPath = `polygon(${[...side(1), ...side(-1).reverse()].join()})`;
+    };
     if (!pour) {
       /* The lower half of the still print, over the light and the grounds. */
       const low = document.createElement("div"), place = () => {
         const r = sun.getBoundingClientRect(), h = hero.getBoundingClientRect();
         Object.assign(low.style, { left: `${r.left - h.left}px`, width: `${r.width}px`, height: `${r.width * 150 / 114 + r.top - h.top}px` });
+        frameFish(r.left - h.left, r.top - h.top, 114, r.width / 114);
       };
       low.className = "sun-low sun-still";
       low.setAttribute("aria-hidden", "true");
-      $(":scope > .rays", hero).after(low);
+      water.after(low);
       place();
       window.addEventListener("resize", place);
       return;
@@ -1161,6 +1197,7 @@ void main(){
       disc.style.height = `${n * cell}px`;
       place(fall, r.left - h.left, n);
       place(low, r.left - h.left - BETWEEN * cell, n + 2 * BETWEEN);
+      frameFish(r.left - h.left, size.up * cell, n, cell);
     }
 
     /* Chance decides which lines hang, and how far. One draw under a straight edge
@@ -1210,10 +1247,7 @@ void main(){
       const { n } = size, half = n / 2;
       x.clearRect(0, 0, n, n);
       x.fillStyle = getComputedStyle(root).getPropertyValue("--sc-accent");
-      for (let y = 0; y < n; y += 1) {
-        const wide = Math.round(Math.sqrt(half ** 2 - (y + 0.5 - half) ** 2));
-        x.fillRect(half - wide, y, 2 * wide, 1);
-      }
+      for (let y = 0; y < n; y += 1) x.fillRect(half - reach(n, y), y, 2 * reach(n, y), 1);
       if (melt > 0) for (let i = 0; i < half; i += 1) {
         const grain = 0.2 * noise(i, 3) + 0.8 * noise(Math.floor(i / 5), 4), deep = Math.sqrt(Math.max(0, half ** 2 - (2 * i + 1 - half) ** 2));
         x.clearRect(2 * i, Math.round(half + deep - 2 * deep * smooth(melt * 1.5 - 0.5 * grain)), 2, n);
@@ -1257,7 +1291,7 @@ void main(){
     measure();
     draw();
     sun.append(disc);
-    ($(":scope > .rays", hero) || $(":scope > .container", hero)).after(low);
+    water.after(low);
     hero.append(fall);
     root.classList.add("has-sun");
     wake();

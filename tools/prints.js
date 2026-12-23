@@ -1,9 +1,9 @@
 /* The pictures of the site as prints: white, ink and Flame, with one pixel for each
    cell, shaded with ordered dots. tools/render_prints.py runs this file in Chromium
    and writes the PNG files in site/assets/prints. A cell is 0 where nothing is
-   printed, 1 for ink, 2 for white and 3 for Flame. */
+   printed, 1 for ink, 2 for white, 3 for Flame, 4 for carbon and 5 for grey. */
 
-const NONE = 0, INK = 1, WHITE = 2, FLAME = 3;
+const NONE = 0, INK = 1, WHITE = 2, FLAME = 3, CARBON = 4, GREY = 5;
 
 /* The threshold of a cell, from an ordered 8 by 8 pattern. */
 function bayer(x, y) {
@@ -20,20 +20,22 @@ function print(w, h, cell) {
 }
 
 /* A margin of ink around a picture keeps it apart from the dots and letters behind it. */
-function margin({ w, h, cells }, size, frame = w) {
+function margin({ w, h, cells }, size, frame = w, tone = INK) {
   const wide = frame + 2 * size, frames = w / frame, tall = h + 2 * size;
   return print(wide * frames, tall, (x, y) => {
     const f = Math.floor(x / wide), at = (i, j) => (i < 0 || j < 0 || i >= frame || j >= h ? NONE : cells[j * w + f * frame + i]);
     const i = (x % wide) - size, j = y - size, own = at(i, j);
     if (own) return own;
-    for (let b = -size; b <= size; b += 1) for (let a = -size; a <= size; a += 1) if (a * a + b * b <= size * size + 1 && at(i + a, j + b)) return INK;
+    for (let b = -size; b <= size; b += 1) for (let a = -size; a <= size; a += 1) if (a * a + b * b <= size * size + 1 && at(i + a, j + b)) return tone;
     return NONE;
   });
 }
 
 /* The dive boat of the first screen, with its bow to the sun. In the drawing a
-   number up to 1 is a tone, and the constants below 0 or above 1 are plain. */
-function boat() {
+   number up to 1 is a tone, and the constants below 0 or above 1 are plain. In a
+   narrow window its stern lies in front of the sun. There the mask of the diver
+   prints ink, with white signs, because Flame does not show on Flame. */
+function boat(onSun) {
   const W = 135, H = 34;
   const g = new Float32Array(W * H).fill(-1), put = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && x < W && y >= 0 && y < H) g[y * W + x] = v; };
   const rect = (x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, typeof v === 'function' ? v(x, y) : v); };
@@ -46,7 +48,8 @@ function boat() {
   // Tanks in their rack on the after deck
   for (let i = 0; i < 5; i++) { const x = 97 + i * 4; rect(x, 21, x + 2, 25, (a) => a === x ? WH : a === x + 1 ? .5 : IN); put(x, 20, WH); put(x + 1, 20, WH); }
   // A diver at the stern. The mask is Flame.
-  rect(121, 19, 125, 19, WH); rect(120, 20, 126, 20, .7); rect(119, 21, 126, 24, .55); rect(120, 21, 128, 23, FL); put(120, 23, .55); put(128, 23, -1); put(122, 21, IN); put(123, 22, IN); put(122, 23, IN); put(126, 22, IN); put(127, 22, IN);
+  const mask = onSun ? IN : FL, sign = onSun ? WH : IN, skin = onSun ? WH : .55;
+  rect(121, 19, 125, 19, WH); rect(120, 20, 126, 20, onSun ? WH : .7); rect(119, 21, 126, 24, skin); rect(120, 21, 128, 23, mask); put(120, 23, skin); put(128, 23, -1); put(122, 21, sign); put(123, 22, sign); put(122, 23, sign); put(126, 22, sign); put(127, 22, sign);
   // The hull: a raked bow on the left, a sheer line that rises to it, a square stern with a low platform. Lit from the left, where the sun is.
   const deck = x => 25 - Math.round(4 * Math.max(0, (50 - x) / 50) ** 1.7);
   const stem = y => 1 + (y - deck(1)) * 1.3 + Math.max(0, y - 29) * 1.2;
@@ -71,18 +74,22 @@ function sun() {
 
 /* The light of the film: four pictures of 427 by 240 cells, one below the other,
    for four shots that go deeper. The shafts come from the upper left as on the site.
-   They break up on the way down, and the words on the left keep dark water. */
+   They break up on the way down into fewer and fuller blades, and the words on the left
+   keep dark water. */
 function light() {
   const w = 427, h = 240, sun = { x: -51, y: -120 }, smooth = v => Math.min(1, Math.max(0, v)) ** 2 * (3 - 2 * Math.min(1, Math.max(0, v)));
   const shafts = [[112, 2.3, 0.12], [127, 1.8, 0.12], [141, 2.5, 0.12], [156, 2, 0.12], [170, 2.2, 0.12], [115, 0.6, 0.26], [123, 1, 0.26], [132.8, 0.5, 0.26], [139.5, 0.8, 0.26], [148, 0.6, 0.26], [153.8, 0.9, 0.26], [161.2, 0.5, 0.26], [166.2, 0.7, 0.26], [173, 0.5, 0.26]];
-  const deep = [{ long: 1e4, left: 1, tone: 1 }, { long: 110, left: 0.8, tone: 0.8 }, { long: 46, left: 0.5, tone: 0.65 }, { long: 18, left: 0.22, tone: 0.55 }];
+  const deep = [{ long: 1e4, left: 1, tone: 1 }, { long: 110, left: 0.8, tone: 0.8 }, { long: 84, left: 0.42, full: 0.5 }, { long: 46, left: 0.2, full: 0.5 }];
   const roll = (a, b, c) => { const v = Math.sin(a * 41.3 + b * 289.1 + c * 17.7) * 43758.5453; return v - Math.floor(v); };
   return print(w, h * deep.length, (x, y) => {
-    const shot = Math.floor(y / h), row = y % h, { long, left, tone } = deep[shot], angle = 180 - Math.atan2(x - sun.x, y - shot * h * 0.35 - sun.y) * 180 / Math.PI, far = Math.hypot(x - sun.x, row - sun.y);
+    const shot = Math.floor(y / h), row = y % h, { long, left, tone, full } = deep[shot], angle = 180 - Math.atan2(x - sun.x, y - shot * h * 0.35 - sun.y) * 180 / Math.PI, far = Math.hypot(x - sun.x, row - sun.y);
     let sum = shot ? 0 : 0.08 * (1 - row / h);
     shafts.forEach(([at, half, ink], i) => {
-      const side = (angle - at) / half, strip = Math.floor((side + 1) * (shot ? 2.5 : 0.5)), piece = far / long + roll(i, strip, 1);
-      if (Math.abs(side) < 1 && roll(i, strip, Math.floor(piece) + shot * 9) < left && (shot === 0 || Math.abs((piece % 1) - 0.4) < 0.4)) sum += ink * tone;
+      const side = (angle - at) / half, place = (side + 1) * (shot ? 2.5 : 0.5), strip = Math.floor(place), piece = far / long + roll(i, strip, 1), down = shot && (piece % 1) / 0.8;
+      if (Math.abs(side) >= 1 || roll(i, strip, Math.floor(piece) + shot * 9) >= left || down >= 1) return;
+      /* A deep blade has the shape of those on the site: a kite, widest at a third. */
+      if (!full) sum += ink * tone;
+      else if (ink > 0.2 && Math.abs((place % 1) * 2 - 1) < Math.min(down / 0.34, (1 - down) / 0.66)) sum += full;
     });
     const quiet = 1 - smooth(1 - Math.max(0, x - 150) / 26) * smooth(1 - Math.max(0, 74 - row, row - 172) / 26);
     return sum * quiet > bayer(x, y) ? WHITE : NONE;
@@ -92,12 +99,15 @@ function light() {
 /* The rocks of the sea floor, from the drawings in tools/rocks. t, l, f and s are
    the top, the left face, the front and the shaded side of a stone, and each has
    its own density of dots. The nearer the layer, the denser. edge: how full the
-   line around a stone is. margin: the ink around the layer. */
+   line around a stone is. margin: the ink around the layer. crew: behind the divers
+   the layer is carbon, or its white dots run into their shoulders and hoses. */
 const ROCKS = {
   "floor-near": { t: 0.5, l: 0.26, f: 0.13, s: 0.03, edge: 1, margin: 2 },
-  "floor-mid": { t: 0.2, l: 0.11, f: 0.06, s: 0.02, edge: 0.4, margin: 0 },
-  "floor-far": { t: 0.11, l: 0.06, f: 0.035, s: 0, edge: 0.25, margin: 0 },
+  "floor-mid": { t: 0.2, l: 0.11, f: 0.06, s: 0.02, edge: 0.4, margin: 0, crew: true },
+  "floor-far": { t: 0.11, l: 0.06, f: 0.035, s: 0, edge: 0.25, margin: 0, crew: true },
 };
+
+const dim = picture => ({ ...picture, cells: picture.cells.map(cell => (cell === WHITE ? CARBON : cell)) });
 
 async function raster(svg, css, w, h) {
   const image = new Image(), canvas = document.createElement("canvas"), x = canvas.getContext("2d", { willReadFrequently: true });
@@ -225,30 +235,35 @@ vec3 skin(int id, vec3 w, vec3 n, float dif, float rim, float fr, float sp, floa
 }`;
 
 const JELLY = `
-const float STEP=.7;
+const float STEP=.6;
 float beat(){ return .5+.5*sin(2.*PI*T); }
-vec3 pose(vec3 p){ p.yz=rot(-.20)*p.yz; return p; }
+// Seen from a little above, so that the rim closes the bell
+vec3 pose(vec3 p){ p.yz=rot(.16)*p.yz; return p; }
+float wide(){ return .86+.13*beat(); }
+float rim(float ang, float rad){ return -.12-.05*beat()+.055*cos(ang*10.)*smoothstep(.5,.9,rad); }
 // 1 bell, 2 arms
 vec2 map(vec3 w){
-  vec3 p=pose(w); float k=beat(), wide=.90+.10*k, high=.98-.14*k; float ang=atan(p.z,p.x), rad=length(p.xz);
-  float rim=-.16+.07*cos(ang*12.)*smoothstep(.4,.9,rad)-.06*k; float d=smax(ell(p-vec3(0,-.12,0),vec3(wide,high,wide)),rim-p.y,.05); d=smax(d,-ell(p-vec3(0,-.24,0),vec3(wide*.90,high*.86,wide*.90)),.03); vec2 r=vec2(d*.8,1.);
-  for(int i=0;i<4;i++){ float s=float(i)*1.57+.6; vec3 a=vec3(cos(s)*.13,-.1,sin(s)*.13), q=p-a; q.x+=.10*sin(q.y*4.+2.*PI*T+s)*smoothstep(0.,-.8,q.y); q.z+=.07*cos(q.y*5.+2.*PI*T+s*2.); float arm=cone(q,vec3(0,.2,0),vec3(cos(s)*.10,-1.75-.3*float(i&1),0),.13,.03); if(arm<r.x) r=vec2(arm,2.); }
+  vec3 p=pose(w); float ang=atan(p.z,p.x), rad=length(p.xz);
+  float d=smax(ell(p-vec3(0,-.12,0),vec3(wide(),1.-.15*beat(),wide())),rim(ang,rad)-p.y,.04); vec2 r=vec2(d*.8,1.);
+  for(int i=0;i<ARMS;i++){ float s=float(i)*2.*PI/float(ARMS)+.7; vec3 q=p-vec3(cos(s)*.20,-.12,sin(s)*.20); float down=smoothstep(0.,-1.,q.y); q.x+=.13*sin(q.y*4.2+2.*PI*T+s)*down; q.z+=.08*cos(q.y*5.+2.*PI*T+s*2.); float arm=cone(q,vec3(0,.1,0),vec3(cos(s)*.06,-1.45-.35*float(i&1),0),.115,.02); if(arm<r.x) r=vec2(arm,2.); }
   return r;
 }
-// Tentacles: upright lines from the rim, two cells wide, that sway by whole cells
+// Tentacles: lines from the rim, one cell wide, that sway by whole cells and end in a few dashes
 bool front(vec2 c, vec2 uv, out vec3 o){
-  o=vec3(-1); float k=beat(), rim=R.y*CENTRE.y-SCALE*(.34+.06*k); if(c.y>rim) return false; float down=rim-c.y;
-  float x=c.x-floor(.5+1.6*sin(down*.13-2.*PI*T)*smoothstep(2.,26.,down)), id=floor((x-R.x*.5)/3.), on=(x-R.x*.5)-id*3., half1=SCALE*(.86+.10*k);
-  if(on<1.&&abs(x-R.x*.5)<half1){ float r=hash(vec2(id,3.)), len=R.y*(.18+.50*r); if(down<len&&fract((down+r*40.)/(9.+14.*r))>.12){ o=vec3(1); return true; } }
+  o=vec3(1); for(int i=0;i<LINES;i++){ float f=float(i), at=cos(PI*(f+.5)/float(LINES))*.95; if(abs(at)<.3) continue;
+    float top=R.y*CENTRE.y-SCALE*(.14+.05*beat()+.144*sqrt(1.-at*at)), down=top-c.y, len=R.y*(.30+.32*hash(vec2(f,3.))); if(down<0.||down>len) continue;
+    if(c.x==floor(R.x*.5+SCALE*wide()*at+SWAY*sin(down*.15+f*1.9-2.*PI*T)*smoothstep(0.,26.,down))&&(down<len*.75||fract(down*.2)>.45)) return true; }
   return false;
 }
-vec3 skin(int id, vec3 w, vec3 n, float dif, float rim, float fr, float sp, float ao, float a){
-  vec3 p=pose(w); float ang=atan(p.z,p.x), rib=abs(fract(ang/(2.*PI)*16.)-.5);
-  if(id==2) return dots(.40+.5*dif+rim*.3,a);
-  float l=.05+.62*pow(dif,1.5)+rim*.4+fr*.35+sp*.8; if(rib<.09&&p.y<.60) l+=.40; if(p.y<-.08) l+=.5; return dots(l,a);
+vec3 skin(int id, vec3 w, vec3 n, float dif, float back, float fr, float sp, float ao, float a){
+  vec3 p=pose(w); float ang=atan(p.z,p.x), rad=length(p.xz), rib=abs(fract(ang/(2.*PI)*RIBS+.5)-.5), low=p.y-rim(ang,rad);
+  if(id==2) return dots(.34+.5*dif+fr*.5,a);
+  if(low<.12) return vec3(1); if(low<.175||rib<.10&&rad>.16) return INK;
+  return dots(.36+.75*pow(dif,1.3)+back*.35+fr*.6+sp*.6,a);
 }`;
 
-const jelly = size => `const vec2 CENTRE=vec2(.5,.74); const float SCALE=${(15.5 * size).toFixed(2)};` + JELLY;
+// A small jellyfish has fewer ribs, arms and tentacles, or they close up.
+const jelly = (size, ribs, arms, lines) => `const vec2 CENTRE=vec2(.5,.74); const float SCALE=${(15.5 * size).toFixed(2)}, RIBS=${ribs}., SWAY=${(1 + 1.5 * size).toFixed(2)}; const int ARMS=${arms}, LINES=${lines};` + JELLY;
 
 const ANGLER = `
 const vec2 CENTRE=vec2(.49,.44); const float SCALE=29., STEP=.6;
@@ -263,9 +278,9 @@ vec2 map(vec3 w){
   float body=smin(ell(p-vec3(-.04,.04,0),vec3(1.00,.86,.62)),ell(p-vec3(.36,.10,0),vec3(.66,.72,.62)),.25); body=smin(body,cap(p,vec3(-.70,.02,0),vec3(-1.12,.05,0),.15),.30);
   vec3 j=p-vec3(.60,-.52,0); j.xy=rot(-.36)*j.xy; body=smin(body,ell(j,vec3(.78,.30,.56)),.14);
   float hole=gape(p), open=smax(body,-hole,.03); r=vec2(open,hole<.05&&body<-.03?4.:1.);
-  // Long teeth with water between them, in both jaws
-  vec3 q=vec3(p.xy,abs(p.z)); float th=1e3;
-  for(int i=0;i<4;i++){ float f=float(i), x=.50+f*.165, z=.555-.035*f-.02*f*f, l=.24+.16*hash(vec2(f,2.)); th=min(th,cone(q,vec3(x,.27-.015*f,z),vec3(x+.05,.27-l,z-.02),.062,.012)); x+=.09; l=.26+.18*hash(vec2(f,5.)); th=min(th,cone(q,vec3(x,-.50+.055*f,z),vec3(x+.02,-.50+.055*f+l,z-.03),.062,.012)); } if(th<r.x) r=vec2(th,3.);
+  // One row of teeth in each jaw, the longest at the back, with water between them
+  float th=1e3;
+  for(int i=0;i<4;i++){ float f=float(i), x=.48+f*.185, z=.555-.035*f-.02*f*f; th=min(th,cone(p,vec3(x,.27-.015*f,z),vec3(x+.05,-.11+.055*f,z-.02),.070,.010)); x+=.09; th=min(th,cone(p,vec3(x,-.50+.022*f,z),vec3(x+.02,-.14-.013*f,z-.03),.070,.010)); } if(th<r.x) r=vec2(th,3.);
   // Fins: spines with skin between them
   vec3 t=p-vec3(-1.10,.05,0); t.xz=rot(.6*wag())*t.xz; float fin=ell(t-vec3(-.34,0,0),vec3(.42,.54,.035));
   vec3 d=p-vec3(-.40,.82,0); d.xy=rot(.34)*d.xy; fin=min(fin,ell(d,vec3(.42,.32,.035))); d=p-vec3(-.40,-.80,0); d.xy=rot(-.45)*d.xy; fin=min(fin,ell(d,vec3(.32,.26,.035)));
@@ -280,15 +295,17 @@ vec3 skin(int id, vec3 w, vec3 n, float dif, float rim, float fr, float sp, floa
   // The lure lights the face in Flame
   float glow=.62+.38*sin(2.*PI*T); vec3 v=vec3(tip().xy,.55)-p; float near=length(v); vec3 nn=n; nn.xz=rot(.34)*nn.xz; float warm=max(dot(nn,v/near),0.)*glow*1.7/(1.+near*near*1.7);
   if(id==3) return vec3(1);
-  if(id==5){ vec3 e=p-vec3(.40,.50,.46); return length(e.xy-vec2(.045,.0))<.075?INK:vec3(1); }
-  if(length(p.xy-vec2(.40,.50))<.215&&p.z>.2) return INK;
+  // A round eye that looks at the lure
+  float eye=length(p.xy-vec2(.40,.50)); if(id==5||eye<.225&&p.z>.2) return length(p.xy-vec2(.445,.515))<.072?INK:eye<.150?vec3(1):INK;
   if(id==2){ float ribs=p.x<-1.0?abs(fract(atan(p.y-.05,-p.x-.95)*3.2)-.5):abs(fract((p.x+p.y*.25)*6.)-.5); return ribs<.16?vec3(1):dots(.06+.3*dif,a); }
-  if(gape(p)<.075) return vec3(1);
+  if(gape(p)<.050) return vec3(1);
   if(warm>a) return FLAME;
-  return dots(.04+.55*pow(dif,1.3)*ao+rim*.8+.3*sp+.16*fr,a);
+  // A little light from below closes the belly and the jaw
+  float under=pow(max(dot(n,normalize(vec3(.10,-.95,.12))),0.),4.5);
+  return dots(.05+.55*pow(dif,1.3)*ao+rim*.8+.3*sp+.70*under+.35*fr,a);
 }`;
 
-// One small fish for all kinds. HIGH: how deep the body is, TAIL and FIN: the size of its fins, KIND: 0 minnow, 1 reef fish, 2 tang, 3 lanternfish, 4 clownfish.
+// One fish for three kinds. HIGH: how deep the body is, TAIL and FIN: the size of its fins, KIND: 1 reef fish, 2 tang, 4 clownfish. The first two have an eye of a few cells that never moves: EYE is its lower left cell.
 const FISH = `
 const float STEP=.6;
 vec3 pose(vec3 p){ p.xz=rot(.22)*p.xz; return p; }
@@ -299,44 +316,46 @@ vec2 map(vec3 w){
   float body=smin(ell(p-vec3(.06,0,0),vec3(.86,HIGH,.20+HIGH*.22)),cap(p,vec3(-.62,0,0),vec3(-.86,0,0),.06+HIGH*.10),.16); vec2 r=vec2(body,1.);
   vec3 t=p-vec3(-.88,0,0); t.xz=rot(.45*wag())*t.xz; t.y=abs(t.y); vec2 q=t.xy; q=rot(-.62)*q; float tail=ell(vec3(q.x+TAIL*.50,q.y,t.z),vec3(TAIL*.62,TAIL*.26,.05)); if(tail<r.x) r=vec2(tail,2.);
   float fin=ell(p-vec3(-.02,HIGH*.86,0),vec3(.48*FIN,.26*FIN,.05)); fin=min(fin,ell(p-vec3(-.12,-HIGH*.86,0),vec3(.32*FIN,.22*FIN,.05))); if(fin<r.x) r=vec2(fin,3.);
+#if KIND==4
   float ey=length(p.xy-vec2(.60,HIGH*.22)); if(ey<.125&&r.y<1.5) r.y=ey<.075?5.:6.;
+#endif
   return r;
 }
-bool front(vec2 c, vec2 uv, out vec3 o){ return false; }
+bool front(vec2 c, vec2 uv, out vec3 o){
+  o=INK; vec2 e=c-EYE; return KIND!=4&&e.x>=0.&&e.y>=0.&&e.x<3.&&e.y<3.&&!(e.x<1.&&e.y>1.);
+}
 vec3 skin(int id, vec3 w, vec3 n, float dif, float rim, float fr, float sp, float ao, float a){
   vec3 p=pose(w); float up=p.y/HIGH; if(id==5) return INK; if(id==6) return vec3(1);
-#if KIND==0
-  if(id==5) return INK; if(id>1) return dots(.75,a); if(abs(up-.02)<.13&&p.x<.45&&p.x>-.7) return INK; return up>0.?vec3(1):dots(.35+.4*dif,a);
-#elif KIND==3
-  if(id==5) return vec3(1); if(id>1) return dots(.35,a); return dots(.10+.5*pow(dif,2.)+rim*.3,a);
+#if KIND==1
+  // White, with two ink bands. The fins are spines.
+  if(id==2) return vec3(1); if(id==3) return abs(fract(p.x*7.)-.5)<.24?INK:vec3(1);
+  return min(abs(p.x-.28+.04*up*up),abs(p.x+.24+.05*up*up))<.11?INK:vec3(1);
 #elif KIND==2
-  if(id==5) return INK; if(id==2) return vec3(1); if(id==3) return dots(.35+.4*dif,a); if(abs(length((p.xy-vec2(-.04,.05))*vec2(1.,1.35))-.40)<.040&&p.x<.36) return INK; return dots(.12+.80*pow(dif,1.3)+rim*.4,a);
+  // White, with an ink field on its side and an oval window in it
+  if(id==2) return vec3(1); if(id==3) return abs(fract(p.x*8.)-.5)<.25?INK:vec3(1); if(1.-max(n.z,0.)>.70) return vec3(1);
+  if(length((p.xy-vec2(-.08,.02))/vec2(.30,.12))<1.) return dots(.85,a); if(length((p.xy-vec2(-.16,.08))/vec2(.58,.25))<1.) return INK; return dots(p.y<-.18?.5:1.,a);
 #else
-  // Three white bands with an ink line on each side
-  float b=min(min(abs(p.x-.34+.10*up*up),abs(p.x+.12-.05*up)),abs(p.x+.62)), h=p.x<-.4?.05:.105; if(id==5) return INK; if(b<h) return vec3(1); if(b<h+.045&&id!=2) return INK;
-#if KIND==4
-  if(id>1) return abs(fract(p.x*6.+p.y*1.5)-.5)<.14?INK:FLAME; return dif*1.35+rim*.6+.14>a?FLAME:INK;
-#else
-  if(id>1) return dots(.40,a); return dots(.05+.42*pow(dif,1.6)+rim*.4,a);
-#endif
+  // Flame, with three white bands and an ink line on each side of them
+  float b=min(min(abs(p.x-.34+.10*up*up),abs(p.x+.12-.05*up)),abs(p.x+.62)), h=p.x<-.4?.05:.105; if(b<h) return vec3(1); if(b<h+.045&&id!=2) return INK;
+  if(id>1) return abs(fract(p.x*6.+p.y*1.5)-.5)<.14?INK:FLAME; return max(.30,dif*1.35+rim*.6+.14)+.8*fr>a?FLAME:INK;
 #endif
 }`;
-const fish = (w, h, kind, high, tail, fin) => `#define KIND ${kind}\nconst vec2 CENTRE=vec2(.59,.5); const float SCALE=${(w / 2.35).toFixed(2)}, HIGH=${high.toFixed(3)}, TAIL=${tail.toFixed(2)}, FIN=${fin.toFixed(2)};` + FISH;
+const fish = (w, kind, high, tail, fin, eye = [0, 0]) => `#define KIND ${kind}\nconst vec2 CENTRE=vec2(.59,.5), EYE=vec2(${eye}); const float SCALE=${(w / 2.35).toFixed(2)}, HIGH=${high.toFixed(3)}, TAIL=${tail.toFixed(2)}, FIN=${fin.toFixed(2)};` + FISH;
 
 /* w and h: cells of one picture. frames: pictures in one beat. */
 const ANIMALS = {
-  clown: { body: fish(52, 38, 4, .46, .50, 1.05), w: 55, h: 38, frames: 8 },
-  reef: { body: fish(33, 24, 1, .46, .50, 1.05), w: 36, h: 24, frames: 8 },
-  tang: { body: fish(39, 26, 2, .44, .50, 1.05), w: 42, h: 26, frames: 8 },
-  "tang-s": { body: fish(22, 15, 2, .44, .50, 1.05), w: 24, h: 15, frames: 8 },
+  clown: { body: fish(52, 4, .46, .50, 1.05), w: 55, h: 38, frames: 8 },
+  reef: { body: fish(33, 1, .52, .46, 1.1, [28, 12]), w: 36, h: 24, frames: 8 },
+  tang: { body: fish(39, 2, .44, .50, 1.05, [32, 13]), w: 42, h: 26, frames: 8 },
   turtle: { body: TURTLE, w: 104, h: 96, frames: 24 },
   ray: { body: MANTA, w: 146, h: 120, frames: 24 },
-  "jelly-l": { body: jelly(1.36), w: 48, h: 84, frames: 16 },
-  jelly: { body: jelly(1), w: 36, h: 62, frames: 16 },
-  "jelly-s": { body: jelly(0.72), w: 26, h: 45, frames: 16 },
+  "jelly-l": { body: jelly(1.36, 12, 3, 7), w: 48, h: 84, frames: 16 },
+  jelly: { body: jelly(1, 12, 3, 7), w: 36, h: 62, frames: 16 },
+  "jelly-s": { body: jelly(0.72, 10, 2, 5), w: 26, h: 45, frames: 16 },
   angler: { body: ANGLER, w: 110, h: 78, frames: 24 },
 };
-// The fish of the schools are drawn cell by cell: # white, + every second cell white, k ink. Two pictures, so that the tail moves.
+/* The small fish are drawn cell by cell: # white, + every second cell white, k ink,
+   c carbon. Two pictures each, so that the tail moves. */
 const DRAWN = {
   "minnow-l": [`
 #.........##......
@@ -365,16 +384,16 @@ const DRAWN = {
 .#.+#+#+#+#+..
 ......+#+.....`],
   "minnow-d": [`
-......++++....
-+..+++++++++..
-.+++......+++.
-+..+++++++++..
-......+++.....`, `
-......++++....
-.+.+++++++++..
-.+++......+++.
-.+.+++++++++..
-......+++.....`],
+c.....cccc....
+cc.ccccccccc..
+.cccccccccc#c.
+cc.ccccccccc..
+c.....ccc.....`, `
+......cccc....
+.c.ccccccccc..
+.cccccccccc#c.
+.c.ccccccccc..
+......ccc.....`],
   "minnow-s": [`
 #...###...
 ##.######.
@@ -384,32 +403,119 @@ const DRAWN = {
 .#.######.
 .######k#.
 .#..+#+#..`],
+  "tang-s": [`
+..........#.#.#.........
+........#.#.#.#.#.......
+......#############.....
+##...###kkkkkkk#####....
+###.##kkkkkkkkkkk####...
+.####kkk######kkk##kk#..
+.####kkk#####kkk###kk##.
+###.##kkkkkkkkk########.
+##...#+#+#+#+#+#+#+###..
+......+#+#+#+#+#+#+##...
+........#.#.#.#.........
+.........#.#.#..........`, `
+..........#.#.#.........
+........#.#.#.#.#.......
+......#############.....
+.#...###kkkkkkk#####....
+.##.##kkkkkkkkkkk####...
+.####kkk######kkk##kk#..
+.####kkk#####kkk###kk##.
+.##.##kkkkkkkkk########.
+.#...#+#+#+#+#+#+#+###..
+......+#+#+#+#+#+#+##...
+........#.#.#.#.........
+.........#.#.#..........`],
   lantern: [`
-.........+#+......
-+.....+#+#+#+#+...
-#+..+kkkkkkkkkk#..
-.#+kkkkkkkkkkk##k.
-..+kkkkkkkkkkk##k.
-.#+.k#kk#kk#kk#k..
-#+....kkkkkkkk....
-+.................`, `
-.........+#+......
-......+#+#+#+#+...
-.+..+kkkkkkkkkk#..
-.#+kkkkkkkkkkk##k.
-..+kkkkkkkkkkk##k.
-.#+.k#kk#kk#kk#k..
-.+....kkkkkkkk....
-..................`],
+.........###......
+#.....########....
+##..####+#+#+###..
+.#####kkkkkk##kk#.
+..###kkkkkkk##kk##
+.###kk#kk#kk#####.
+##..##kkkkkk###...
+#.....+#+#+#......`, `
+.........###......
+......########....
+.#..####+#+#+###..
+.#####kkkkkk##kk#.
+..###kkkkkkk##kk##
+.###kk#kk#kk#####.
+.#..##kkkkkk###...
+......+#+#+#......`],
 };
+/* In front of the sun a fish prints ink, with its stripe and its eye in Flame. Its
+   margin is empty. */
+const ON_SUN = ["minnow-l", "minnow-m"].map(name => `${name}-sun`);
+
+/* Bubbles: rings of six sizes, one cell thick, with a light in the upper left. */
+const BUBBLES = [`
+........
+........
+........
+........
+........
+.o......
+o.o.....
+.o......`, `
+........
+........
+........
+........
+.oo.....
+owwo....
+ow.o....
+.oo.....`, `
+........
+........
+........
+.ooo....
+ow..o...
+ow..o...
+o...o...
+.ooo....`, `
+........
+........
+..oo....
+.ow.o...
+ow...o..
+o....o..
+.o..o...
+..oo....`, `
+........
+..ooo...
+.oww.o..
+ow....o.
+ow....o.
+o.....o.
+.o...o..
+..ooo...`, `
+..oooo..
+.oww..o.
+ow.....o
+ow.....o
+o......o
+o......o
+.o....o.
+..oooo..`];
+
+const CODES = { ".": NONE, w: WHITE, c: CARBON, o: GREY };
+
+/* Drawn pictures of one size, side by side. */
+function side(drawings, code) {
+  const pictures = drawings.map(drawing => drawing.trim().split("\n")), w = pictures[0][0].length;
+  return print(w * pictures.length, pictures[0].length, (x, y) => code(pictures[Math.floor(x / w)][y][x % w], (x + y) % 2));
+}
 
 function strip(name) {
-  if (DRAWN[name]) {
-    const pictures = DRAWN[name].map(picture => picture.trim().split("\n")), w = pictures[0][0].length, h = pictures[0].length;
-    return margin(print(w * pictures.length, h, (x, y) => {
-      const mark = pictures[Math.floor(x / w)][y][x % w];
-      return mark === "." ? NONE : mark === "k" || (mark === "+" && (x + y) % 2) ? INK : WHITE;
-    }), 1, w);
+  if (name === "bubble") return side(BUBBLES, mark => CODES[mark]);
+  const onSun = ON_SUN.includes(name), drawings = DRAWN[name.replace("-sun", "")];
+  if (drawings) {
+    const [light, dark] = onSun ? [INK, FLAME] : [WHITE, INK];
+    const picture = side(drawings, (mark, odd) => ({ "#": light, k: dark, "+": odd ? dark : light })[mark] ?? CODES[mark]);
+    return margin(picture, 1, picture.w / drawings.length, onSun ? NONE : INK);
   }
   const { body, w, h, frames } = ANIMALS[name], canvas = document.createElement("canvas");
   canvas.width = w;
@@ -439,4 +545,9 @@ function strip(name) {
   }), 1, w);
 }
 
-window.prints = { boat, sun, light, rocks, strip, names: [...Object.keys(ANIMALS), ...Object.keys(DRAWN)], frames: name => (DRAWN[name] || { length: ANIMALS[name].frames }).length };
+window.prints = {
+  boat, sun, light, rocks, dim, strip,
+  layers: Object.keys(ROCKS).filter(name => ROCKS[name].crew),
+  names: [...Object.keys(ANIMALS), ...Object.keys(DRAWN), ...ON_SUN, "bubble"],
+  frames: name => (name === "bubble" ? BUBBLES : DRAWN[name.replace("-sun", "")] || { length: ANIMALS[name].frames }).length,
+};

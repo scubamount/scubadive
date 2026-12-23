@@ -6,10 +6,8 @@
 
 :root {
   /* Flat steps for the drawings, mixed from the tokens. */
-  --carbon-1: color-mix(in srgb, var(--sc-surface) 22%, var(--sc-canvas));
   --carbon-2: color-mix(in srgb, var(--sc-surface) 52%, var(--sc-canvas));
   --paper-2: color-mix(in srgb, var(--sc-muted) 50%, var(--sc-text));
-  --ember: color-mix(in srgb, var(--sc-accent) 60%, var(--sc-canvas));
 
   /* Text that waits for its turn: 6.2:1 on canvas. */
   --waiting: var(--sc-divider);
@@ -320,9 +318,11 @@ p,
 
 /* On a Flame ground red prints ink. */
 .rig .on-sun { --sc-accent: var(--sc-canvas); }
+.boat.on-sun { background-image: url("prints/boat-sun.png"); }
 
 @media (scripting: none) and (max-width: 560px) {
   .rig i:nth-of-type(n + 8) { --sc-accent: var(--sc-canvas); }
+  .boat { background-image: url("prints/boat-sun.png"); }
 }
 
 .w { fill: var(--sc-text); }
@@ -753,6 +753,11 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 }
 
 .sun-fall { z-index: 2; }
+
+/* The school that crosses the sun prints ink there. It is a copy of the white one, in
+   a window that has the outline of the disc (see initSun). */
+.sealife.on-sun { z-index: 3; }
+.sealife.on-sun > div { position: absolute; inset: 0; }
 
 .hero-grid {
   display: grid;
@@ -1976,6 +1981,10 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 .sea-floor .mid { background-image: url("prints/floor-mid.png"); }
 .sea-floor .near { background-image: url("prints/floor-near.png"); }
 
+/* Behind the divers the rocks are carbon, or their dots run into white shoulders and hoses. */
+.sc-end .far { background-image: url("prints/floor-far-crew.png"); }
+.sc-end .mid { background-image: url("prints/floor-mid-crew.png"); }
+
 .site-footer {
   position: relative;
   z-index: 2;
@@ -2141,18 +2150,20 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  container-type: size;
 }
 
+/* A strip of six rings, from 3 to 8 cells wide (tools/prints.js). */
 .bubbles span {
+  --c: var(--cell-2);
   position: absolute;
-  bottom: -20px;
+  top: 100%;
+  top: round(up, 100%, var(--c));
   left: var(--x);
-  width: var(--s);
-  height: var(--s);
-  border-radius: 50%;
-  border: 1.3px solid var(--sc-divider);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cpath d='M4.500 9.500A6 6 0 0 1 9.500 4.500' stroke='%23fff' stroke-width='1.800' fill='none'/%3E%3C/svg%3E") center / 100% no-repeat;
+  left: round(var(--x), var(--c));
+  width: calc(8 * var(--c));
+  height: calc(8 * var(--c));
+  background: url("prints/bubble.png") calc(-8 * var(--ring) * var(--c)) 0 / calc(48 * var(--c)) 100% no-repeat;
+  image-rendering: pixelated;
   opacity: 0;
 }
 
@@ -2212,7 +2223,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 @media (prefers-reduced-motion: no-preference) {
   .bubbles span {
-    animation: bubble var(--d) linear var(--delay) infinite;
+    animation:
+      bubble var(--d) steps(var(--steps, 400)) var(--delay) infinite,
+      sway calc(var(--d) * 0.27) steps(var(--sways), jump-none) var(--delay) infinite alternate;
   }
 
   .snow i {
@@ -2224,13 +2237,17 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   }
 }
 
+/* A bubble is whole when it shows, and it bursts before the end of its way. */
 @keyframes bubble {
-  0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
-  10% { opacity: 0.9; }
-  35% { transform: translate(var(--sway), -35cqh) scale(0.85); }
-  65% { transform: translate(calc(var(--sway) * -1), -65cqh) scale(1); }
-  92% { opacity: 0.8; }
-  100% { transform: translate(var(--sway), calc(-100cqh - 30px)) scale(1.15); opacity: 0; }
+  0%, 1.5% { opacity: 0; }
+  3%, 97% { opacity: 1; }
+  98.5% { opacity: 0; }
+  100% { opacity: 0; translate: 0 calc(-1 * var(--steps, 400) * var(--cell-2)); }
+}
+
+@keyframes sway {
+  from { transform: translateX(calc(-1 * var(--sway) * var(--cell-2))); }
+  to { transform: translateX(calc(var(--sway) * var(--cell-2))); }
 }
 
 @keyframes snow {
@@ -2290,17 +2307,20 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 .critter.clown { --cols: 57; --rows: 40; --frames: 8; --beat: 1s; background-image: url("prints/clown.png"); }
 .critter.reef { --cols: 38; --rows: 26; --frames: 8; --beat: 1s; background-image: url("prints/reef.png"); }
 .critter.tang { --cols: 44; --rows: 28; --frames: 8; --beat: 1s; background-image: url("prints/tang.png"); }
-.critter.tang-s { --cols: 26; --rows: 17; --frames: 8; --beat: 1s; background-image: url("prints/tang-s.png"); }
+.critter.tang-s { --cols: 26; --rows: 14; --frames: 2; --beat: 0.6s; background-image: url("prints/tang-s.png"); }
 .critter.turtle { --cols: 106; --rows: 98; --frames: 24; --beat: 3.6s; background-image: url("prints/turtle.png"); }
 .critter.ray { --cols: 148; --rows: 122; --frames: 24; --beat: 4s; background-image: url("prints/ray.png"); }
 .critter.jelly-l { --cols: 50; --rows: 86; --frames: 16; --beat: 2.6s; background-image: url("prints/jelly-l.png"); }
 .critter.jelly { --cols: 38; --rows: 64; --frames: 16; --beat: 2.6s; background-image: url("prints/jelly.png"); }
 .critter.jelly-s { --cols: 28; --rows: 47; --frames: 16; --beat: 2.6s; background-image: url("prints/jelly-s.png"); }
 .critter.angler { --cols: 112; --rows: 80; --frames: 24; --beat: 2.2s; background-image: url("prints/angler.png"); }
+.on-sun .critter.minnow-l { background-image: url("prints/minnow-l-sun.png"); }
+.on-sun .critter.minnow-m { background-image: url("prints/minnow-m-sun.png"); }
 
 /* On a phone there is less water between the surface and the depth tag. */
 @media (max-width: 640px), (max-height: 580px) {
   .critter.minnow-l { --cols: 16; --rows: 7; --beat: 0.5s; background-image: url("prints/minnow-m.png"); }
+  .on-sun .critter.minnow-l { background-image: url("prints/minnow-m-sun.png"); }
 }
 
 /* The large animals have cells of 3 px where the window has room for them. */
@@ -2469,7 +2489,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 }
 
 .sealife:not(.is-ready) * { animation: none !important; }
-.sealife.is-resting * { animation-play-state: paused !important; }
+:is(.sealife, .bubbles).is-resting * { animation-play-state: paused !important; }
 
 @keyframes swim {
   from { transform: translateX(calc(-1 * var(--off, 240px))); }
