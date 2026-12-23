@@ -1086,6 +1086,188 @@ void main(){
     requestAnimationFrame(lockToSwell);
   }
 
+  /* The sun stands half in the water, and from the waterline down it runs in
+     lines (drip.js). At rest they hang over the first line of the headline and end
+     where the second one starts. The scroll pulls them until they let go. Three
+     canvases show it: the disc behind the surf, its lower half with lines behind
+     the words, and lines over the words. Until then, and without WebGL, a still
+     print stands there. */
+
+  async function initSun() {
+    const sun = $(".sun"), hero = $(".hero");
+    if (!sun) return;
+    /* In a narrow window the boat sails in front of the sun. A flag on a Flame ground
+       prints ink instead of red. */
+    const flags = () => {
+      const { left, top, width } = sun.getBoundingClientRect(), half = width / 2;
+      $all(".rig i").forEach(flag => {
+        const q = flag.firstChild.getBoundingClientRect();
+        flag.classList.toggle("on-sun", Math.hypot((q.left + q.right) / 2 - left - half, (q.top + q.bottom) / 2 - top - half) < half);
+      });
+    };
+    flags();
+    window.addEventListener("resize", flags);
+    window.addEventListener("load", flags);
+    let pour;
+    try {
+      pour = (await import("./drip.js")).drip();
+    } catch {
+      /* A page from file:// loads no modules. */
+    }
+    if (!pour) {
+      /* The lower half of the still print, over the light and the grounds. */
+      const low = document.createElement("div"), place = () => {
+        const r = sun.getBoundingClientRect(), h = hero.getBoundingClientRect();
+        Object.assign(low.style, { left: `${r.left - h.left}px`, width: `${r.width}px`, height: `${r.width * 150 / 114 + r.top - h.top}px` });
+      };
+      low.className = "sun-low sun-still";
+      low.setAttribute("aria-hidden", "true");
+      $(":scope > .rays", hero).after(low);
+      place();
+      window.addEventListener("resize", place);
+      return;
+    }
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const share = v => Math.min(1, Math.max(0, v)), smooth = v => share(v) ** 2 * (3 - 2 * share(v));
+    const canvas = name => {
+      const el = document.createElement("canvas");
+      el.className = name;
+      el.setAttribute("aria-hidden", "true");
+      return el;
+    };
+    const disc = canvas("disc"), low = canvas("sun-low"), fall = canvas("sun-fall");
+    const more = document.createElement("canvas"), picture = document.createElement("canvas"), x = picture.getContext("2d");
+    /* The streams of the layer behind the words lie between those in front, and the
+       lines end on a ragged edge of this many cells. */
+    const BETWEEN = 5, RAGGED = 20, PLACES = 120, HANG = { bleed: 1, rest: 0.15 };
+    const now = { melt: 0, reach: 0, fall: 0, cover: 0, run: 0, hold: 1 };
+    const trial = document.createElement("canvas"), read = trial.getContext("2d", { willReadFrequently: true });
+    let size, end = 0, last = 0, frame = 0;
+
+    function measure() {
+      const cell = cellOf(innerWidth < 700 ? 2 : 3), r = sun.getBoundingClientRect(), h = hero.getBoundingClientRect();
+      const n = Math.max(2, Math.round(r.width / cell / 2) * 2), row = y => Math.round((y - h.top) / cell);
+      const box = selector => $(selector, hero).getBoundingClientRect(), second = box("h1 .mark");
+      picture.width = picture.height = n;
+      const full = row(h.bottom + innerHeight * 0.6);
+      size = {
+        cell, n, full, drop: full * 1.3, aside: 0, up: row(r.top + r.height / 2) - n / 2,
+        rest: row(second.top + second.height * 0.12) + RAGGED, words: [row(box("h1").top), row(box(".hero-copy > :last-child").bottom)],
+      };
+      end = hero.offsetTop + hero.offsetHeight + innerHeight * 0.6;
+      size.aside = choose(r.left, h.top);
+      const place = (el, left, width) => Object.assign(el.style, { left: `${left - size.aside * cell}px`, width: `${(width + size.aside) * cell}px` });
+      place(disc, 0, n);
+      disc.style.height = `${n * cell}px`;
+      place(fall, r.left - h.left, n);
+      place(low, r.left - h.left - BETWEEN * cell, n + 2 * BETWEEN);
+    }
+
+    /* Chance decides which lines hang, and how far. One draw under a straight edge
+       tells the length of each. Then take the place for the pattern where the lines
+       cover much of the first line of the headline, but leave each letter clear. */
+    function choose(left, top) {
+      const { cell, n, up, rest, drop } = size, range = document.createRange(), letters = [], edge = document.createElement("canvas");
+      const walk = document.createTreeWalker($("h1", hero), NodeFilter.SHOW_TEXT), row = y => Math.round((y - top) / cell);
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        if (node.parentElement.closest(".mark")) continue;
+        for (let i = 0; i < node.length; i += 1) {
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const q = range.getBoundingClientRect(), side = q.height * 0.04;
+          if (node.data[i].trim()) letters.push([Math.round((q.left + side - left) / cell), Math.round((q.right - side - left) / cell), row(q.top + q.height * 0.22), row(q.top + q.height * 0.78)]);
+        }
+      }
+      const wide = n + PLACES, high = Math.ceil(HANG.rest * drop) + 4;
+      edge.width = wide;
+      edge.height = 2;
+      edge.getContext("2d").fillStyle = "#FF7839";
+      edge.getContext("2d").fillRect(0, 0, wide, 2);
+      pour.draw(trial, edge, { width: wide, height: high, ...HANG, drop, only: 2 });
+      const cells = read.getImageData(0, 0, wide, high).data, long = Array.from({ length: wide }, (_, x) => {
+        let y = 0;
+        while (y < high && (y < 2 || cells[(y * wide + x) * 4 + 3])) y += 1;
+        return y > 3 ? y : 0;
+      });
+      let best = { aside: 0, score: -Infinity };
+      for (let aside = 0; aside < PLACES; aside += 2) {
+        const cover = letters.map(([from, to, high, low]) => {
+          let on = 0;
+          for (let x = Math.max(0, from); x < Math.min(n, to); x += 1) {
+            const line = long[x + aside], start = up + n / 2 + Math.sqrt(Math.max(0, (n / 2) ** 2 - (x + 0.5 - n / 2) ** 2));
+            if (line) on += Math.max(0, Math.min(low, rest - RAGGED, start + line) - Math.max(high, start));
+          }
+          return on / Math.max(1, (to - from) * (low - high));
+        });
+        const worst = Math.max(...cover), score = worst > 0.34 ? -worst : cover.reduce((sum, v) => sum + v, 0);
+        if (score > best.score) best = { aside, score };
+      }
+      return best.aside;
+    }
+
+    /* The disc, one row after another. While it melts, each stream eats into it from below. */
+    function paint(melt) {
+      const { n } = size, half = n / 2;
+      x.clearRect(0, 0, n, n);
+      x.fillStyle = getComputedStyle(root).getPropertyValue("--sc-accent");
+      for (let y = 0; y < n; y += 1) {
+        const wide = Math.round(Math.sqrt(half ** 2 - (y + 0.5 - half) ** 2));
+        x.fillRect(half - wide, y, 2 * wide, 1);
+      }
+      if (melt > 0) for (let i = 0; i < half; i += 1) {
+        const grain = 0.2 * noise(i, 3) + 0.8 * noise(Math.floor(i / 5), 4), deep = Math.sqrt(Math.max(0, half ** 2 - (2 * i + 1 - half) ** 2));
+        x.clearRect(2 * i, Math.round(half + deep - 2 * deep * smooth(melt * 1.5 - 0.5 * grain)), 2, n);
+      }
+    }
+
+    function draw() {
+      const { cell, n, up, full, rest, drop, aside, words: [top, bottom] } = size, { melt, hold, ...pull } = now;
+      const height = Math.round(full + (rest - full) * hold), all = { ...pull, ...HANG, live: true, drop };
+      paint(melt);
+      pour.draw(disc, picture, { ...all, width: n + aside, height: n, at: [aside, 0], cover: 1 });
+      low.style.height = fall.style.height = `${height * cell}px`;
+      pour.draw(low, picture, { ...all, width: n + aside + 2 * BETWEEN, height, at: [aside + BETWEEN, up], cover: 1, only: hold > 0.99 ? 1 : 0, hush: [height - bottom, height - top] });
+      /* The lowest cells of the disc belong to its lines, also where no line hangs. Put them back. */
+      const under = low.getContext("2d"), rows = Math.min(n, top - up);
+      under.globalCompositeOperation = "destination-over";
+      if (rows > 0) under.drawImage(picture, 0, 0, n, rows, aside + BETWEEN, up, n, rows);
+      under.globalCompositeOperation = "source-over";
+      pour.draw(fall, picture, { ...all, width: n + aside, height, at: [aside, up], only: 2, stop: RAGGED * hold });
+      /* More streams join between them while the scroll pulls. */
+      if (pull.cover > 0) {
+        pour.draw(more, picture, { ...all, width: n + aside + BETWEEN, height, at: [aside + BETWEEN, up], only: 2, bleed: 0, cover: pull.cover * 1.2 });
+        fall.getContext("2d").drawImage(more, -BETWEEN, 0);
+      }
+    }
+
+    function tick(time) {
+      frame = 0;
+      const ms = Math.min(50, time - (last || time)), e = still.matches ? 1 : 1 - Math.exp(-ms / 130);
+      /* On a phone the bench follows the words, so the lines are gone sooner. */
+      const y = still.matches ? 0 : (scrollY / innerHeight) * (innerWidth < 700 ? 1.5 : 1);
+      const goal = { melt: share(y * 2), reach: share(y * 2.6), fall: share((y - 0.36) / 0.46), cover: share(y * 5), run: y * 260, hold: 1 - share(y * 6) };
+      let far = 0;
+      for (const k in goal) { now[k] += (goal[k] - now[k]) * e; far += Math.abs(goal[k] - now[k]); }
+      last = time;
+      draw();
+      if (far > 0.003) wake(); else last = 0;
+    }
+    const wake = () => { frame ||= requestAnimationFrame(tick); };
+    const settle = () => { measure(); wake(); };
+    measure();
+    draw();
+    sun.append(disc);
+    ($(":scope > .rays", hero) || $(":scope > .container", hero)).after(low);
+    hero.append(fall);
+    root.classList.add("has-sun");
+    wake();
+    window.addEventListener("scroll", () => { if (!still.matches && scrollY < end) wake(); }, { passive: true });
+    window.addEventListener("resize", settle);
+    window.addEventListener("load", settle);
+    still.addEventListener("change", settle);
+    document.fonts?.ready.then(settle);
+  }
+
   /* Words keep a ground of canvas, so no bubble crosses them while they are read. In
      the deep zones the style sheet sets it. Here one plate lies behind each block
      of words: above the bubbles, and below the light, which crosses it in carbon. */
@@ -1139,7 +1321,7 @@ void main(){
     document.fonts?.ready.then(schedule);
   }
 
-  /* One clock for the water: start every surf, ray, ripple and thermocline
+  /* One clock for the water: start every surf, boat, ray, ripple and thermocline
      animation at the same moment, so each ray set stays in step with the swell
      it follows and the ray slices stay aligned at section edges. When the page
      opens with motion paused, they all wait at their first frame together. */
@@ -1148,7 +1330,7 @@ void main(){
     if (!document.getAnimations || resting()) return;
     document.getAnimations().forEach(animation => {
       const target = animation.effect && animation.effect.target;
-      if (target && target.closest && target.closest(".surf, .rays, .guide-light, .undersurface, .thermocline")) animation.startTime = 0;
+      if (target && target.closest && target.closest(".surf, .boat, .rays, .guide-light, .undersurface, .thermocline")) animation.startTime = 0;
     });
   }
 
@@ -1501,6 +1683,7 @@ void main(){
     initDepthGauge();
     initSonar();
     initRays();
+    initSun();
     initGrounds();
     initSeaLife();
     initBubbles();

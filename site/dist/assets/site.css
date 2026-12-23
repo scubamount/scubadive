@@ -173,13 +173,50 @@ p,
   padding-block: var(--sc-space-2);
 }
 
-/* On the home page the header is the calm air above the dive site, and the
-   surf below rolls where it meets the water. */
+/* On the home page the header is the air above the dive site, and the surf
+   below rolls where it meets the water. --air is the room between the menu and
+   the surf. It comes out of the space above the headline, and a tall window
+   gives it more. */
+.home {
+  --air: clamp(34px, 100svh - 806px, 150px);
+  /* The middle of the gap between the headline and the bench. The right edge of
+     the sun is there, or left of the menu where the window is narrow. */
+  --gap: clamp(32px, 4vw, 64px);
+  --middle: calc(max(50vw - 590px, 5vw) + 0.475 * (min(90vw, 1180px) - var(--gap)) + var(--gap) / 2);
+  --sun-right: min(var(--middle) + 8px, 95vw - 596px);
+  --sun: clamp(56px, (var(--sun-right) - 5vw - 172px) / 2, 170px);
+}
+
+@media (min-height: 1000px) {
+  .home {
+    --sun-right: calc(var(--middle) + 8px);
+    --sun: clamp(56px, (var(--sun-right) - max(50vw - 590px, 5vw) - 165px) / 2, 170px);
+  }
+}
+
+/* In a narrow window the whole sun stands below the menu, over the end of the
+   first line of the headline, and the boat sails in front of it. */
+@media (max-width: 980px) {
+  .home {
+    --sun: clamp(56px, min(30.4vw, 17svh), 170px);
+    --sun-right: calc(80vw + 8px);
+    --air: calc(var(--sun) - 20px);
+  }
+}
+
+@media (max-width: 640px) {
+  .home {
+    /* The depth tag ends 145 px from the left edge. */
+    --sun: clamp(56px, min(50vw - 83px, 17svh), 170px);
+    --sun-right: calc(100vw - 10px);
+  }
+}
+
 .home .site-header {
   position: relative;
   isolation: isolate;
   border-bottom: 0;
-  padding-bottom: 30px;
+  padding-bottom: calc(30px + var(--air));
 }
 
 .home .site-header .container {
@@ -187,18 +224,112 @@ p,
   z-index: 1;
 }
 
-/* A low sun stands on the water, half-way between the name and the menu. */
-@media (min-width: 981px) {
-  .home .site-header::before {
-    content: "";
-    position: absolute;
-    left: calc(50vw - 270px);
-    bottom: 5px;
-    width: 104px;
-    height: 52px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='52' viewBox='0 0 104 52'%3E%3Ccircle cx='52' cy='52' r='52' fill='%23FF7839'/%3E%3C/svg%3E");
-  }
+.sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
+
+/* Seven stars, each one a single cell, clear of the menu, the sun and the boat. */
+.sky::before {
+  content: "";
+  position: absolute;
+  inset: 0 max(0px, 50% - 720px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Crect x='3.2%25' y='33%25' width='3' height='3'/%3E%3Crect x='97%25' y='38%25' width='3' height='3'/%3E%3Crect x='95.8%25' y='74%25' width='3' height='3'/%3E%3C/g%3E%3Cg fill='%238E9194'%3E%3Crect x='18.6%25' y='64%25' width='3' height='3'/%3E%3Crect x='22.6%25' y='8%25' width='3' height='3'/%3E%3Crect x='51.5%25' y='44%25' width='3' height='3'/%3E%3Crect x='71.8%25' y='4%25' width='3' height='3'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100%;
+}
+
+@media (max-width: 980px) {
+  .sky::before { inset: 100px 0 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Crect x='2.2%25' y='30%25' width='2' height='2'/%3E%3Crect x='87%25' y='14%25' width='2' height='2'/%3E%3Crect x='95%25' y='44%25' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%238E9194'%3E%3Crect x='11%25' y='4%25' width='2' height='2'/%3E%3Crect x='44%25' y='2%25' width='2' height='2'/%3E%3Crect x='97%25' y='6%25' width='2' height='2'/%3E%3Crect x='91%25' y='74%25' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E"); }
+}
+
+@media (max-width: 640px) {
+  .sky::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Crect x='5%25' y='14%25' width='2' height='2'/%3E%3Crect x='48%25' y='2%25' width='2' height='2'/%3E%3Crect x='95%25' y='30%25' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%238E9194'%3E%3Crect x='17%25' y='4%25' width='2' height='2'/%3E%3Crect x='38%25' y='9%25' width='2' height='2'/%3E%3Crect x='30%25' y='24%25' width='2' height='2'/%3E%3Crect x='97%25' y='6%25' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E"); }
+}
+
+/* A large sun stands half in the water. Its lower half is seen through the
+   swell, and there it starts to run (see initSun in site.js). */
+.sun {
+  position: absolute;
+  left: calc(var(--sun-right) - 2 * var(--sun));
+  bottom: 6px;
+  width: calc(2 * var(--sun));
+  height: calc(2 * var(--sun));
+  margin-bottom: calc(-1 * var(--sun));
+}
+
+/* The still print, until the script draws the sun and without WebGL. */
+.sun::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 114 / 150;
+  background: url("prints/sun.png") 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+
+.has-sun .sun::before { display: none; }
+.sun-still { background: url("prints/sun.png") 0 100% / 100% auto no-repeat; }
+
+/* A dive boat rides on the swell, between the far waves and the near one. It is
+   a print of 135 by 34 cells of --c. From its bow over the mast to its stern it
+   flies the name in signal flags. The flags stay upright and square. */
+.boat {
+  --c: var(--cell-2);
+  position: absolute;
+  left: calc(min(72.4vw, 50vw + 296px) - 67.5 * var(--c));
+  bottom: 3px;
+  width: calc(135 * var(--c));
+  height: calc(34 * var(--c));
+  background: url("prints/boat.png") 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+@media (min-height: 876px) { .boat { --c: var(--cell-3); } }
+
+@media (max-width: 980px) {
+  .boat { --c: var(--cell-3); left: 5vw; }
+}
+
+@media (max-width: 640px), (max-height: 580px) {
+  .boat { --c: var(--cell-2); left: 12px; }
+}
+
+.rig {
+  position: absolute;
+  left: calc(5.5 * var(--c));
+  width: calc(126 * var(--c));
+  height: calc(8 * var(--c));
+}
+
+.rig svg { display: block; max-width: none; overflow: visible; }
+.rig .line { width: 100%; height: 100%; }
+.rig .line path { fill: none; stroke: var(--sc-divider); vector-effect: non-scaling-stroke; }
+
+.rig i {
+  position: absolute;
+  left: calc(var(--x) * 100% - 5.5 * var(--c));
+  top: calc((1 - var(--t)) * 100%);
+}
+
+.rig i svg {
+  width: calc(11 * var(--c));
+  height: calc(11 * var(--c));
+  shape-rendering: crispEdges;
+}
+
+/* On a Flame ground red prints ink. */
+.rig .on-sun { --sc-accent: var(--sc-canvas); }
+
+@media (scripting: none) and (max-width: 560px) {
+  .rig i:nth-of-type(n + 8) { --sc-accent: var(--sc-canvas); }
+}
+
+.w { fill: var(--sc-text); }
+.f { fill: var(--sc-accent); }
+.s { fill: var(--sc-carbon); }
+.g { fill: var(--sc-divider); }
+.k { fill: var(--sc-canvas); }
 
 /* The surf: three swells roll at different speeds and directions. Each is a
    plate with an edge, and the nearest edge is the strongest line on the page.
@@ -252,6 +383,27 @@ p,
   .surf .mid { animation: surf-right 11s linear infinite; }
   .surf .front { animation: surf-left 7s linear infinite; }
   .surf .foam { animation: surf-left 7s linear infinite, foam 3.5s ease-in-out infinite alternate; }
+  .boat { animation: heave 5.5s steps(3, jump-none) infinite alternate; }
+}
+
+@keyframes heave {
+  from { transform: translateY(calc(-1 * var(--c))); }
+  to { transform: translateY(var(--c)); }
+}
+
+@keyframes surf-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-1 * var(--tile))); }
+}
+
+@keyframes surf-right {
+  from { transform: translateX(calc(-1 * var(--tile))); }
+  to { transform: translateX(0); }
+}
+
+@keyframes foam {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
 }
 
 .wordmark {
@@ -332,6 +484,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 }
 
 [data-motion="paused"] :is(.surf, .undersurface, .rays, .guide-light, .bubbles, .sealife, .thermocline, .snow) *,
+[data-motion="paused"] .boat,
 [data-motion="paused"] #wiki::after {
   /* Each loop sets its own animation, so the switch has to win over all. */
   animation-play-state: paused !important;
@@ -587,8 +740,19 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   z-index: 1;
   isolation: isolate;
   overflow-x: clip;
-  padding-block: clamp(36px, 4.5vw, 72px) clamp(52px, 5.4vw, 84px);
+  padding-block: calc(clamp(36px, 4.5vw, 72px) - 34px) clamp(52px, 5.4vw, 84px);
 }
+
+/* The lines of the sun run over the words, and on into the next part. */
+.sun canvas, .sun-low, .sun-fall {
+  position: absolute;
+  top: 0;
+  max-width: none;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.sun-fall { z-index: 2; }
 
 .hero-grid {
   display: grid;
@@ -2537,7 +2701,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   }
 
   .hero {
-    --top: 84px;
+    --top: max(80px, var(--sun) - 44px);
     padding-block: var(--top) 108px;
     --lane-1: calc(var(--top) / 2 - 8px);
     --lane-2: calc(100% - 77px);
@@ -2594,7 +2758,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 @media (max-width: 640px) {
   body { font-size: 16px; }
   .hero {
-    --top: 74px;
+    --top: max(74px, var(--sun) - 32px);
     padding-block: var(--top) 92px;
     --lane-1: calc(var(--top) / 2 - 9px);
     --lane-2: calc(100% - 66px);
@@ -2691,7 +2855,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 /* High contrast paints a plate behind each line of text. Tight display lines
    would cover each other. The prints go away. */
 @media (forced-colors: active) {
-  :is(.rays, .sealife, .sea-floor, .snow, .bubbles), #wiki::after { display: none; }
+  :is(.sky, .boat, .rays, .sun-low, .sun-fall, .sealife, .sea-floor, .snow, .bubbles), #wiki::after { display: none; }
 
   .hero-copy h1,
   .story-beat h3,

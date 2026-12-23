@@ -55,7 +55,7 @@ at the desktop origin.
 
 ## Try the export walkthrough
 
-![Scubadive highlights Export in a simulated report editor.](site/assets/og-card.png)
+![Scubadive highlights Export in a simulated report editor. Beside it, an orange sun melts into the sea over the words Give your AI a desktop.](site/assets/og-card.png)
 
 Open [the local site](site/dist/index.html) in a browser. The desktop cycles
 through an export, a guide to the chart tool and a test of the Cancel button.
@@ -135,7 +135,7 @@ private text. See [review limits](llm-wiki/recipes.md).
 
 To reuse the four scroll scenes as a 12-second [HyperFrames composition](https://hyperframes.heygen.com/developers/overview),
 run `python3 tools/export_walkthrough.py export.html` with a new output path.
-The HTML embeds the illustration and fonts. Preview it in a browser or load it
+The HTML embeds the illustrations and fonts. Preview it in a browser or load it
 in a HyperFrames host with the runtime enabled to seek between scenes. The
 site uses native scrolling and needs no player or network request for playback.
 

@@ -41,7 +41,10 @@ BLOB_URL = REPO_URL + "/blob/main/"
 SITE_URL = "https://scubamount.github.io/scubadive/"
 LABS_URL = "https://scubalabs.pages.dev/"
 OG_IMAGE_URL = SITE_URL + "assets/og-card.png"
-OG_IMAGE_ALT = "Give your AI a desktop. Scubadive highlights Export in an illustrated report editor."
+OG_IMAGE_ALT = (
+    "Give your AI a desktop. An orange sun melts into the sea and runs over the words. "
+    "A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor."
+)
 
 ROLE_OVERRIDES = {
     "scubadive/__init__.py": "Public exports and package version",
@@ -696,6 +699,35 @@ def badge_svg() -> str:
     return f'<svg viewBox="3 15 58 35" width="46" height="28" aria-hidden="true">{drawing}</svg>'
 
 
+def brand(name: str) -> Any:
+    """A data file of the design system."""
+    return json.loads((ROOT / "docs" / "brand" / name).read_text(encoding="utf-8"))
+
+
+FLAGS = brand("flags.json")["flags"]
+
+
+def flag_svg(letter: str) -> str:
+    """One signal flag. The style sheet gives the five tones their colours."""
+    parts = "".join(f'<path class="{tone}" d="{path}"/>' for tone, path in FLAGS[letter])
+    return f'<svg viewBox="0 0 8 8">{parts}</svg>'
+
+
+def dressed_line(word: str) -> str:
+    """The name in signal flags on one line: up from the bow to the mast, and down to the stern."""
+    up = (len(word) + 1) // 2
+    down = len(word) - up
+    flags = []
+    for i, letter in enumerate(word):
+        rise = (i + 0.5) / up if i < up else (len(word) - i - 0.5) / down
+        flags.append(f'<i style="--x:{(i + 0.5) / len(word):.4f};--t:{rise:.3f}">{flag_svg(letter)}</i>')
+    mast = up / len(word) * 100
+    return (
+        f'<div class="rig"><svg class="line" viewBox="0 0 100 100" preserveAspectRatio="none">'
+        f'<path d="M0 100 {mast:.2f} 0 100 100"/></svg>{"".join(flags)}</div>'
+    )
+
+
 WIKI_GROUPS = [
     (
         "Guides",
@@ -748,14 +780,17 @@ def page_shell(
 ) -> str:
     root = "../" if "/" in out_rel else ""
     page_url = SITE_URL if out_rel == "index.html" else SITE_URL + out_rel
-    surf = (
-        '\n  <div class="surf" aria-hidden="true"><i class="back"></i><i class="mid"></i>'
-        '<i class="front"></i><i class="foam"></i></div>'
-        if body_class == "home"
-        else ""
-    )
+    sky = ""
+    if body_class == "home":
+        # The sun stands behind all swells, and the boat between them.
+        sky = (
+            '\n  <div class="sky" aria-hidden="true"><div class="sun"></div></div>'
+            '\n  <div class="surf" aria-hidden="true"><i class="back"></i><i class="mid"></i></div>'
+            f'\n  <div class="boat" aria-hidden="true">{dressed_line("SCUBADIVE")}</div>'
+            '\n  <div class="surf" aria-hidden="true"><i class="front"></i><i class="foam"></i></div>'
+        )
     nav = f"""
-<header class="site-header" id="top">
+<header class="site-header" id="top">{sky}
   <div class="container">
     <a class="wordmark" href="{root}index.html" aria-label="Scubadive home">{badge_svg()}<span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
@@ -767,7 +802,7 @@ def page_shell(
       <a href="{REPO_URL}" target="_blank" rel="noopener">GitHub</a>
     </nav>
     <button class="motion-toggle" id="motion-toggle" type="button"><span class="to-pause">Pause motion</span><span class="to-play">Play motion</span></button>
-  </div>{surf}
+  </div>
 </header>"""
     footer = f"""
 <div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>

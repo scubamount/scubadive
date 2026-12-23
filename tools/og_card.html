@@ -3,51 +3,64 @@
 <head>
 <meta charset="utf-8">
 <title>Scubadive social card</title>
-<link rel="stylesheet" href="../site/assets/tokens.css">
-<link rel="stylesheet" href="../site/assets/site.css">
+<link rel="stylesheet" href="/site/assets/tokens.css">
+<link rel="stylesheet" href="/site/assets/site.css">
+<!-- The first screen of the site at the size of a card. site.js prints the light and drip.js the lines of the sun, as on the site. -->
 <style>
 html, body { width: 1200px; height: 630px; overflow: hidden; }
 body { position: relative; display: block; min-height: 0; }
-.name { position: absolute; left: 60px; top: 34px; margin: 0; display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -.03em; }
+.home { --sun: 138px; --sun-right: 600px; }
+.home .site-header { height: 152px; padding: 0; }
+.name { position: absolute; left: 60px; top: 30px; margin: 0; display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -.03em; }
 .name svg { width: 70px; height: 43px; }
-.topic { position: absolute; right: 60px; top: 45px; margin: 0; font: 500 18px/1.2 var(--sc-font-mono); color: var(--sc-muted); }
-.light { position: absolute; left: 0; top: 0; max-width: none; }
-.light path { fill: var(--sc-text); fill-opacity: .044; }
-.light .main { fill-opacity: .076; }
-.light .guide, .light .sun { fill: var(--sc-accent); fill-opacity: 1; }
-.surf { inset: 96px 0 auto; transform: scale(1.25); transform-origin: 0 0; right: 20%; }
-h1 { position: absolute; left: 60px; top: 194px; margin: 0; font-weight: 750; font-size: 90px; line-height: .86; letter-spacing: var(--sc-display-track); text-transform: uppercase; white-space: nowrap; }
-h1 span { color: var(--sc-accent); }
-.promise { position: absolute; left: 62px; top: 378px; margin: 0; font-weight: 600; font-size: 24px; line-height: 1.4; }
-.sealife { inset: 0; --life: 1; }
-.sealife .critter { position: absolute; left: 60px; top: 468px; }
-.bench { position: absolute; left: 660px; top: 164px; width: 480px; container-type: normal; }
+.topic { position: absolute; left: 60px; top: 92px; margin: 0; font: 500 16px/1.2 var(--sc-font-mono); color: var(--sc-muted); }
+.boat { --c: 3px; left: 697px; }
+.hero { position: absolute; inset: 152px 0 0; padding: 0; }
+.hero > .container { position: static; width: auto; margin: 0; }
+.hero-copy > * { animation: none; }
+.hero-copy h1 { position: absolute; left: 57px; top: 141px; margin: 0; font-size: 92px; }
+.hero-copy .promise { position: absolute; left: 60px; top: 334px; margin: 0; max-width: none; font-weight: 600; font-size: 26px; line-height: 1.35; }
+.bench { position: absolute; left: 660px; top: 22px; width: 480px; container-type: normal; }
 .bench .scenario-tabs b { flex: 1 1 0; padding: 12px 4px; font-weight: 600; font-size: 15px; line-height: 1.2; text-align: center; color: var(--sc-muted); }
 .bench .scenario-tabs b + b { border-left: 1px solid var(--sc-rule); }
 .bench .scenario-tabs b:first-child { background: var(--sc-accent); color: var(--sc-on-accent); }
 .bench #request { margin: 13px 18px 12px; font-size: 21px; line-height: 1.2; }
 .bench .viewport { --progress: .3333; }
 .demo-cursor { transition: none; }
-.sealife * { animation: none !important; }
+.critter { position: absolute; animation: none; }
+.school .critter { left: calc(270px + var(--dx) * 1px); top: calc(24px + var(--dy) * 1px); }
+.clown { left: 470px; top: 404px; }
 </style>
 </head>
-<body>
-<svg class="light" width="1200" height="630" viewBox="0 0 1200 630" aria-hidden="true">
-  <path class="wide" d="M150 134 326 134 700 630 384 630ZM620 134 870 134 1440 630 1020 630ZM-120 134-60 134 90 630-40 630Z"/>
-  <path class="main" d="M40 134 84 134 300 630 212 630ZM214 134 232 134 520 630 484 630ZM430 134 486 134 930 630 820 630ZM770 134 800 134 1290 630 1230 630ZM1010 134 1090 134 1700 630 1560 630Z"/>
-  <path class="guide" d="M-60 134-56 134 47 630 41 630Z"/>
-  <path class="sun" d="M492 126a60 60 0 0 1 120 0z"/>
-</svg>
-<p class="name"><span>scubadive</span></p>
-<p class="topic">Computer use in Python</p>
-<div class="surf"><i class="back"></i><i class="mid"></i><i class="front"></i><i class="foam"></i></div>
-<h1>Give your AI <br><span>a des<span class="sc-open">k</span>top.</span></h1>
-<p class="promise">Use a local model, <br>and approve each command.</p>
-<div class="sealife"></div>
-<section class="bench">
-  <div class="scenario-tabs"><b>Export a PDF</b><b>Find a button</b><b>Test a dialog</b></div>
-  <p id="request"></p>
-  <div class="viewport" data-view="export"><div class="bench-readout"><span>Simulated desktop</span><code></code></div></div>
+<body class="home">
+<header class="site-header">
+  <div class="sky"><div class="sun"></div></div>
+  <div class="surf"><i class="back"></i><i class="mid"></i></div>
+  <div class="boat"></div>
+  <div class="surf"><i class="front"></i><i class="foam"></i></div>
+  <p class="name"><span>scubadive</span></p>
+  <p class="topic">Computer use in Python</p>
+</header>
+<section class="hero" data-depth="0">
+  <div class="sealife">
+    <div class="school">
+      <i class="critter minnow-l" style="--dx:0;--dy:0"></i><i class="critter minnow-m" style="--dx:58;--dy:-6"></i><i class="critter minnow-l" style="--dx:112;--dy:4"></i>
+      <i class="critter minnow-l" style="--dx:34;--dy:30"></i><i class="critter minnow-l" style="--dx:92;--dy:34"></i><i class="critter minnow-m" style="--dx:152;--dy:26"></i><i class="critter minnow-l" style="--dx:128;--dy:58"></i>
+    </div>
+    <i class="critter clown"></i>
+  </div>
+  <div class="container">
+    <div class="hero-copy">
+      <h1>Give your AI <br><span class="mark">a des<span class="sc-open">k</span>top.</span></h1>
+      <p class="promise">Use a local model, <br>and approve each command.</p>
+    </div>
+    <section class="bench" id="bench">
+      <div class="scenario-tabs"><b>Export a PDF</b><b>Find a button</b><b>Test a dialog</b></div>
+      <p id="request"></p>
+      <div class="viewport" data-view="export"><div class="bench-readout"><span>Simulated desktop</span><code></code></div></div>
+    </section>
+  </div>
 </section>
+<script src="/site/assets/site.js"></script>
 </body>
 </html>
