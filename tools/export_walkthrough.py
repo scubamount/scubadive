@@ -28,13 +28,13 @@ def composition() -> str:
         x, y = steps[view]["pointer"]
         clips.append(f'''<div id="shot-{i}" class="clip" data-start="{i * SECONDS}" data-duration="{SECONDS}"
           data-track-index="0" style="--x:{x}px;--y:{y}px;--start:{i * SECONDS}s">
-          <div><span class="folio">Scubadive / {i+1:02d}</span><h1>{two_lines(title)}</h1>
+          <div><span class="folio">Scubadive</span><h1>{two_lines(title)}</h1>
           <p>Simulated desktop</p></div>
           <div class="viewport" data-view="{view}">{desktop_svg(f"shot{i}-")}</div>
         </div>''')
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Scubadive / Export a report</title>
+<title>Scubadive: export a report</title>
 <style>
 {css}
 #film {{ position: relative; width: 1280px; height: 720px; background: var(--sc-canvas); }}

@@ -27,12 +27,12 @@ The example `echo` always returns the same commands. For a real request,
 configure your own server and select `--model local` instead. See
 [model transports](models.md) for what leaves the process. With no prompt,
 `run` reads one request per line. Enter `:quit` to stop. `--steps N` sets
-a decision limit, not a success criterion. A failed step makes the turn fail
+the maximum number of decisions. A failed step makes the turn fail
 even if the model corrects it later.
 
-### Changes for existing callers
+### Live input and capture
 
-- `exec`, `run` and `Session` now rehearse in memory by default. A platform
+- `exec`, `run` and `Session` rehearse in memory by default. A platform
   setting alone never authorizes native input. Missing explicit config files
   are errors. With no configured models, use `run --model echo` for the demo.
 - `run --live` requires an interactive terminal. Check the exact action and
@@ -47,7 +47,7 @@ even if the model corrects it later.
   dispatch. With vision it also compares the captured PNG. A clock or visible
   review terminal can cause a conservative rejection. Without vision it cannot
   detect another window at the same coordinates. Neither check locks focus.
-- To migrate Python code, pass `live=True` and a `review(command)` callback
+- In Python, pass `live=True` and a `review(command)` callback
   that returns `True` only on approval. `vision=True` enables capture.
   A caller-supplied `send(image=...)` is itself a request to share that PNG.
   The low-level `DesktopExecutor` sends directly to its supplied platform.
@@ -92,7 +92,7 @@ action has `effect=failed` and `reason=interrupted`. It might already have
 changed the app. Check the app before retrying. A final `release` row with
 `reason=cleanup_error` means a key or button may still be down.
 
-A record is a summary, not a screenshot, a restorable session or proof of origin.
+A record is a summary. It holds no screenshots, cannot restore a session and does not prove where it came from.
 `replay` only displays validated rows. It does not load a config or run commands.
 
 ## HTTP engine

@@ -3,8 +3,8 @@
 # Scubadive
 
 **Give your AI a desktop.** Connect your own model to the mouse, keyboard
-and screen through Python. For apps without an API, your model can propose
-commands using the same menus and dialogs you use.
+and screen through Python. It uses the same menus and dialogs you do, so an
+app needs no API.
 
 [Project site](https://scubamount.github.io/scubadive/) · [Command language](llm-wiki/command-language.md) · [Python and HTTP examples](llm-wiki/recipes.md)
 
@@ -129,7 +129,7 @@ helper checks and native tests for Linux, macOS, Windows and WSL.
 
 Only the `--record` file omits prompts, typed content, coordinates and images.
 The terminal, HTTP results, events and optional `--persist` history can contain
-private text. See [review limits and migration notes](llm-wiki/recipes.md).
+private text. See [review limits](llm-wiki/recipes.md).
 
 ## Development
 
@@ -171,7 +171,7 @@ PyPI trusted publishing is configured for the `pypi` environment.
 Scubadive is a clean-room Python implementation of a desktop command language.
 The [research notes](FINDINGS.md) and [evidence](rea-evidence/) describe the
 original app. The [protocol](docs/PROTOCOL.md) and [architecture](docs/ARCHITECTURE.md)
-describe this package. Drawings are data, not native overlays. There is no
+describe this package. Drawings are stored as data and do not appear on your screen. There is no
 microphone, WebRTC session, sign-in or remote pairing.
 
 ## License

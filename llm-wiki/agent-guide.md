@@ -1,7 +1,8 @@
 # Agent guide (how an LLM should use this wiki)
 
 This wiki is written for LLM coding agents working on or with this repository.
-It is plain Markdown, deterministic, and regenerable.
+It is plain Markdown. `tools/build_wiki.py` writes the reference pages, with
+the same bytes on every run.
 
 ## Reading order
 
@@ -25,8 +26,8 @@ It is plain Markdown, deterministic, and regenerable.
   `powershell.exe`, PyObjC) must fail visibly when unavailable.
 - **No OpenAI code or assets.** Behavior and wording follow `FINDINGS.md` and
   `docs/PROTOCOL.md`.
-- **Not a git repo upstream of you?** Check `git status` before edits; the
-  repo is hosted at `scubamount/scubadive`.
+- **Check `git status` before edits.** The repo is hosted at
+  `scubamount/scubadive`.
 - **Run before finishing**:
   ```sh
   python3 -m pytest scubadive/tests -q

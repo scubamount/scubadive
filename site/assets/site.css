@@ -133,7 +133,6 @@ p,
 /* Short technical labels. */
 .depth-tag,
 .folio,
-.scroll-hint,
 .bench-readout,
 .story-stage figcaption,
 .limits dt,
@@ -960,7 +959,6 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   line-height: 0.9;
 }
 
-.scroll-hint { display: block; margin-top: 22px; color: var(--sc-muted); text-transform: none; letter-spacing: 0; }
 .story-beat p { margin: 0; font-size: clamp(1rem, 1.36vw, 1.18rem); max-width: 35ch; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1003,7 +1001,6 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   .story-stage figcaption { margin-top: 0; }
   .story-beat { min-height: 60svh; align-content: end; padding-bottom: clamp(5svh, 53svh - 52vw, 30svh); }
   .story-beat:first-child { min-height: 100svh; padding-top: min(60vw + 86px, 48svh + 52px); }
-  .scroll-hint { margin-top: 12px; }
   .story-beat:last-child { min-height: 60svh; }
   .story-beat h3 { font-size: clamp(2.2rem, 9.4vw, 3rem); margin-block: 8px 12px; }
 }
@@ -1021,7 +1018,6 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   .story-pin { padding-block: 0; }
   .story-stage .viewport, .stage-art { width: min(100%, 55svh); }
   .story-beat { padding-block: 48svh 4svh; }
-  .scroll-hint { display: none; }
 }
 
 /* Sections */
@@ -1304,7 +1300,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 }
 
 .loop-figure strong::before {
-  content: counter(stage, decimal-leading-zero);
+  content: counter(stage);
   display: block;
   margin-bottom: 6px;
   font: 500 var(--sc-label-size)/1.2 var(--sc-font-mono);
@@ -2411,7 +2407,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   }
 }
 
-/* Get started index: the rail fills as you read the steps and the current
+/* The list of steps: the rail fills as you read the steps and the current
    step is marked. */
 .has-scrub .run-index::before {
   content: "";

@@ -1,4 +1,4 @@
-# Scubadive: Reverse-Engineering Findings
+# Reverse-engineering findings
 
 Clean-room notes produced from the installed macOS build using REA (`rea analyze`,
 `rea inspect-macho`, `rea search`, `rea inspect-native-dispatch-metadata`), Kuna

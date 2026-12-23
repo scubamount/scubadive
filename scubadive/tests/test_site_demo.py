@@ -16,7 +16,7 @@ def test_export_reaches_documents_only_after_save():
     data = build_site.build_bench()
     export, guide, check = data["scenarios"]
     assert [s["title"] for s in (export, guide, check)] == [
-        "Automation", "Visual assistance", "Software testing"
+        "Export a PDF", "Find a button", "Test a dialog"
     ]
     assert export["prompt"] == "Export this report as a PDF and save it to Documents."
     steps = export["steps"]
@@ -74,7 +74,7 @@ def test_setup_command_matches_replay(tmp_path, monkeypatch, capsys):
 def test_share_card_uses_the_desktop_illustration():
     page = build_site.build_site_outputs()["index.html"].decode()
     assert build_site.desktop_svg() in page
-    assert "Give your AI" in page and "Watch it work" in page and "Get started" in page
+    assert "Give your AI" in page and "Watch it work" in page and "Run it yourself" in page
     assert "One lands" not in page
     png = (build_site.ASSETS / "og-card.png").read_bytes()
     assert struct.unpack(">II", png[16:24]) == (1200, 630)
@@ -221,12 +221,12 @@ def test_autoplay_cycles_all_scenarios_without_stealing_focus(scheme):
         assert (play.inner_text(), page.locator(".step-info").get_attribute("aria-live")) == ("Pause", "off")
         page.locator(".hero-actions a").first.focus()
         selected = page.locator('.scenario-tabs [aria-selected="true"]')
-        for title, count in [("Automation", 6), ("Visual assistance", 3), ("Software testing", 5)]:
+        for title, count in [("Export a PDF", 6), ("Find a button", 3), ("Test a dialog", 5)]:
             assert selected.inner_text() == title
             page.clock.run_for(2400 * (count - 1))
             assert page.locator("#bench-counter").inner_text() == f"Step {count} of {count}"
             page.clock.run_for(3200)
-        assert selected.inner_text() == "Automation"
+        assert selected.inner_text() == "Export a PDF"
         assert page.locator("#demo-viewport").get_attribute("data-view") == "file"
         assert page.locator(".hero-actions a").first.evaluate("el => el === document.activeElement")
         play.click()

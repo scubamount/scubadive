@@ -1,8 +1,8 @@
 # LLM wiki: index
 
-Machine-friendly documentation for the clean-room Scubadive rebuild. Start
-with `overview.md`, then follow the links below. Generated reference
-pages are rebuilt from source by `python3 tools/build_wiki.py`.
+Scubadive documentation in plain Markdown, written for coding agents.
+Start with `overview.md`. `python3 tools/build_wiki.py` writes the
+reference pages from the source.
 
 Pages:
 
@@ -11,7 +11,7 @@ Pages:
 - [`architecture.md`](architecture.md): Module map, data flow, and the session loop.
 - [`command-language.md`](command-language.md): The line-based desktop command language and its semantics.
 - [`models.md`](models.md): User-supplied model providers and how to configure or add one.
-- [`platforms.md`](platforms.md): Platform backends, capabilities, and platform dependencies.
+- [`platforms.md`](platforms.md): What each platform needs, and what has been tested on it.
 - [`recipes.md`](recipes.md): Copy-paste usage recipes for CLI, Python, HTTP, and models.
 - [`glossary.md`](glossary.md): Terms used across the codebase and findings.
 - [`reference-cli.md`](reference-cli.md): Auto-generated CLI command and option reference (from scubadive.cli).

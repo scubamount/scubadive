@@ -50,7 +50,7 @@
     </g>
     <rect x="60" y="114" width="410" height="212" fill="var(--sc-text)"/>
     <text x="76" y="155" font-size="38" class="report-title" fill="var(--sc-canvas)">Reef survey</text>
-    <text x="455" y="153" text-anchor="end" class="report-key" fill="var(--sc-rule)" font-size="12">FIELD NOTES / 01</text>
+    <text x="455" y="153" text-anchor="end" class="report-key" fill="var(--sc-rule)" font-size="12">PAGE 1</text>
     <use href="#reef" x="76" y="167"/>
     <path d="M76 283h104m-104 10h183m-183 9h170m-170 9h132" fill="none" stroke="var(--sc-muted)" stroke-width="4"/>
     <path d="M291 309l24-9 16 3 23-14 29 6 20-11 21 8 31-11v34H291Z" fill="var(--sc-muted)"/>

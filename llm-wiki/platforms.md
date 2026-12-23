@@ -3,7 +3,7 @@
 `python3 -m scubadive platforms` lists adapters. The star marks the selected
 platform. It does not test a display, send input or ask for permissions.
 `exec`, `run` and `Session` default to memory input even on a machine with
-native helpers installed. Check [permissions and migration](recipes.md) first.
+native helpers installed. Check [permissions](recipes.md) first.
 
 ## What is tested
 
@@ -16,8 +16,8 @@ native helpers installed. Check [permissions and migration](recipes.md) first.
 | Windows | Adapter tests and a Windows packaging job | Which window receives input, Unicode delivery or real monitor geometry |
 | WSL | Tests of the shared Windows bridge | A real WSL process changing a Windows application |
 
-The [CI definition](../.github/workflows/ci.yml) describes checks, not their
-results. Look up the [run for the revision](https://github.com/scubamount/scubadive/actions/workflows/ci.yml)
+The [CI definition](../.github/workflows/ci.yml) lists the checks. For the results, read the
+[run for the revision](https://github.com/scubamount/scubadive/actions/workflows/ci.yml)
 before relying on a row. Only the Linux X11 fixture is designed to operate a
 real test window. Native macOS, Windows, WSL and Wayland remain unverified.
 A skipped or unavailable job gives no evidence. Require a passing matrix on

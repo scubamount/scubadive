@@ -810,7 +810,7 @@
      lies behind each block of words: above the bubbles and the Flame shaft, and
      below the pale shafts, which cross it as a thin film. */
 
-  const WORDS = ".depth-tag, h1, h2, h3, p, .folio, .scroll-hint, .run-steps a, .outcomes li, .btn";
+  const WORDS = ".depth-tag, h1, h2, h3, p, .folio, .run-steps a, .outcomes li, .btn";
 
   function initGrounds() {
     const grounds = $all("[data-depth]").filter(zone => Number(zone.dataset.depth) < 18).map(zone => {
@@ -1154,7 +1154,7 @@
      directions, instead of playing once.
      - The loop figure draws its dashed track and lights each stage as the
        figure crosses the screen.
-     - The Get started index marks the step you are reading and fills its
+     - The list of steps marks the step you are reading and fills its
        rail as you go through the steps.
      - Each section heading drifts a little slower than the page, so the
        depth tags read as a layer above the text.

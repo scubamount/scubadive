@@ -36,7 +36,7 @@ CURATED = [
         "The line-based desktop command language and its semantics.",
     ),
     ("models.md", "User-supplied model providers and how to configure or add one."),
-    ("platforms.md", "Platform backends, capabilities, and platform dependencies."),
+    ("platforms.md", "What each platform needs, and what has been tested on it."),
     ("recipes.md", "Copy-paste usage recipes for CLI, Python, HTTP, and models."),
     ("glossary.md", "Terms used across the codebase and findings."),
 ]
@@ -471,9 +471,9 @@ def build_index(pages: list[tuple[str, str]]) -> str:
     lines = [
         "# LLM wiki: index",
         "",
-        "Machine-friendly documentation for the clean-room Scubadive rebuild. Start",
-        "with `overview.md`, then follow the links below. Generated reference",
-        "pages are rebuilt from source by `python3 tools/build_wiki.py`.",
+        "Scubadive documentation in plain Markdown, written for coding agents.",
+        "Start with `overview.md`. `python3 tools/build_wiki.py` writes the",
+        "reference pages from the source.",
         "",
         "Pages:",
         "",

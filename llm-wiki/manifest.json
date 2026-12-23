@@ -2,25 +2,25 @@
   "generated_by": "tools/build_wiki.py",
   "pages": [
     {
-      "bytes": 2059,
+      "bytes": 2019,
       "curated": false,
       "description": "Entry point and page list.",
       "path": "index.md",
-      "sha256": "908fbb15b7318b59c47bbbe0d6acc23a6e35181f3f77ffc9536d5204aca9f3b7"
+      "sha256": "9f738842c51ef11f719fd5cc15c2529706261ca3312d74238a84395ac490fc37"
     },
     {
-      "bytes": 3992,
+      "bytes": 3970,
       "curated": true,
       "description": "What the project is, how it is laid out, and how to run it.",
       "path": "overview.md",
-      "sha256": "94816c8cef5b25525a41d7b5ec9b9f7bfd67ef244bde939aeff0240fe2e55818"
+      "sha256": "56b7e692ae19e2f7b35a4b7bf5470a217f20936009298e752583196f1b7b84ca"
     },
     {
-      "bytes": 3643,
+      "bytes": 3663,
       "curated": true,
       "description": "How an LLM/agent should read this wiki and use the package.",
       "path": "agent-guide.md",
-      "sha256": "d181ee8260e1f0cd3fa6cb9a73aed399130e4674db8913129207c60d6143a132"
+      "sha256": "b35e24d397f7282ed9f18913c73f7082e1b5bd4369b85b936c4dcdb6f2a08036"
     },
     {
       "bytes": 7175,
@@ -44,18 +44,18 @@
       "sha256": "ce96f31c225ff00b551640aa192901c9da92d1100bbdfb31b8bb33a00dd457b8"
     },
     {
-      "bytes": 4597,
+      "bytes": 4578,
       "curated": true,
-      "description": "Platform backends, capabilities, and platform dependencies.",
+      "description": "What each platform needs, and what has been tested on it.",
       "path": "platforms.md",
-      "sha256": "5db8eb2bf064575885dec0a5c9eb74fb585843617e8749d1073ae4d3384ac664"
+      "sha256": "7926c056db00b06b112d4ca35a74383c952b8a16ab3d2892c39b1bd19015134e"
     },
     {
-      "bytes": 7686,
+      "bytes": 7683,
       "curated": true,
       "description": "Copy-paste usage recipes for CLI, Python, HTTP, and models.",
       "path": "recipes.md",
-      "sha256": "9249479a4dcd9d0dbbefbc2ad1dbdc0ef578249b8f99f688b2573090084bb66b"
+      "sha256": "f18df522e0d7723411ad15415501337f172255dcdf773fbb370b3bacbd9b8133"
     },
     {
       "bytes": 3615,

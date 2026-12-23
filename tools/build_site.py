@@ -59,6 +59,8 @@ ROLE_OVERRIDES = {
     "scubadive/session.py": "Model replies, command execution and optional vision",
     "scubadive/store.py": "SQLite task store with locked public methods",
     "scubadive/codec.py": "PCM/Opus checks, Annex B parsing, frame-token estimate",
+    "scubadive/doctor.py": "Checks the helpers for live input and capture, and prints each fix",
+    "scubadive/records.py": "Action records without command text or images; replay sends no input",
     "scubadive/platforms/__init__.py": "Platform detection and factory",
     "scubadive/platforms/base.py": "Platform protocol, capabilities, MemoryPlatform",
     "scubadive/platforms/macos.py": "Quartz input, screencapture PNGs and AppKit image clipboard",
@@ -116,7 +118,7 @@ GRAMMAR = [
     (
         "drawings",
         "Drawings",
-        "Annotations live in Scubadive, not in an OS overlay. Colors accept names, #RRGGBB, or #RRGGBBAA.",
+        "Annotations are stored as data and don’t appear on your screen. Colors accept names, #RRGGBB, or #RRGGBBAA.",
         [
             (
                 "platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]",
@@ -265,18 +267,18 @@ PDF = ("pdf", "Choose PDF as the export format.", "click 126,165\nclick 296,165"
 NAME = ("name", "Name the file Reef survey.pdf.", "text Reef survey")
 FOLDER = "click 552,73"
 BENCH_SCENARIOS = [
-    ("automation", "Automation", "Export this report as a PDF and save it to Documents.", [
+    ("automation", "Export a PDF", "Export this report as a PDF and save it to Documents.", [
         ("file", "Find the File menu in the report editor.", "move 92,60"),
         EXPORT, PDF, NAME,
         ("saved", "Save the PDF to Documents.", "click 431,252"),
         ("documents", "Verified: Reef survey.pdf is in Documents.", FOLDER),
     ]),
-    ("guide", "Visual assistance", "Show me where to insert a chart. Don’t change the report.", [
+    ("guide", "Find a button", "Show me where to insert a chart. Don’t change the report.", [
         ("toolbar", "Look at the toolbar above the report.", "rect 56,78,470,110 red"),
         ("chart", "Find the three vertical bars.", "circle 271,94,18 red"),
         ("hint", "That’s Insert chart. The report hasn’t changed.", "label 223,138 red : Insert chart"),
     ]),
-    ("testing", "Software testing", "Check that cancelling an export leaves Documents empty.", [
+    ("testing", "Test a dialog", "Check that cancelling an export leaves Documents empty.", [
         EXPORT, PDF, NAME,
         ("cancelled", "Cancel instead of saving the file.", "click 324,252"),
         ("empty", "Passed: Cancel left Documents empty.", FOLDER),
@@ -759,7 +761,7 @@ def page_shell(
     <nav class="primary-nav" aria-label="Primary">
       <a href="{root}index.html#run">Run</a>
       <a href="{root}index.html#language">Language</a>
-      <a href="{root}index.html#inside">Inside</a>
+      <a href="{root}index.html#inside">Loop</a>
       <a href="{root}index.html#evidence">Evidence</a>
       <a href="{root}index.html#wiki">Wiki</a>
       <a href="{REPO_URL}" target="_blank" rel="noopener">GitHub</a>
@@ -895,10 +897,10 @@ def build_walkthrough(trace: dict[str, Any]) -> str:
     for i, (view, title, text) in enumerate(WALKTHROUGH, 1):
         x, y = steps[view]["pointer"]
         beats.append(f"""<article class="story-beat" data-view="{view}" data-x="{x}" data-y="{y}"{" data-active" if i == 1 else ""}>
-          <div>{depth_tag(5, "Safety stop / Watch one export") if i == 1 else ""}
-            <span class="folio">PDF export &nbsp; / &nbsp; {i:02d} of {len(WALKTHROUGH):02d}</span>
+          <div>{depth_tag(5, "Safety stop") if i == 1 else ""}
+            <span class="folio">PDF export, step {i} of {len(WALKTHROUGH)}</span>
             <h3>{two_lines(title)}</h3>
-            <p>{html.escape(text)}</p>{'<span class="scroll-hint">↓ &nbsp; Scroll to follow the export</span>' if i == 1 else ""}
+            <p>{html.escape(text)}</p>
           </div>
         </article>""")
     return f"""
@@ -954,13 +956,13 @@ def build_index(
 <section class="hero" data-depth="0">
   <div class="container hero-grid">
     <div class="hero-copy">
-      {depth_tag(0, "Surface / open-source computer use")}
+      {depth_tag(0, "Surface")}
       <h1>{open_pairs("Give your AI")} <br><span class="mark">{open_pairs("a desktop.")}</span></h1>
-      <p>Scubadive lets your own AI model see your screen, operate applications and perform tasks using your mouse and keyboard.</p>
-      <p class="tagline"><span>Run locally.</span><span>Choose your model.</span><span>Stay in control.</span></p>
+      <p>Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source and written in Python.</p>
+      <p class="tagline"><span>Use a local model, and approve each command.</span></p>
       <div class="hero-actions">
         <a class="btn btn--accent" href="#walkthrough"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 0 13 7 1 14Z" fill="currentColor"/></svg>Watch it work</a>
-        <a class="btn btn--quiet" href="#run">Get started</a>
+        <a class="btn btn--quiet" href="#run">Run it yourself</a>
       </div>
     </div>
     <section class="bench" id="bench" aria-label="Simulated desktop">
@@ -1058,7 +1060,7 @@ def build_index(
   <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div>{depth_tag(25, "Inside the loop")}<h2 id="inside-title">{two_lines("From a request|to a result.")}</h2></div>
+      <div>{depth_tag(25, "Session loop")}<h2 id="inside-title">{two_lines("How one click|happens.")}</h2></div>
       <p>Use a vision model to work with apps that have no automation API. Scubadive translates its instructions into mouse and keyboard actions.</p>
     </div>
     <figure class="loop-figure">
@@ -1068,8 +1070,8 @@ def build_index(
         <li><strong>Review</strong><span>In <code>run --live</code>, approve the command in your terminal before Scubadive sends it.</span></li>
         <li><strong>Check</strong><span>Look for the result in the app. For a saved report, check the destination folder.</span></li>
       </ol>
-      <figcaption>A click alone can’t confirm a save. The walkthrough checks a simulated folder, not your files.</figcaption>
-      <p class="fixture-note">The X11 test types in a field on a virtual display, presses Submit and checks the value received by the button callback. <a href="{BLOB_URL}tools/smoke_x11.py">Read the separate X11 test</a></p>
+      <figcaption>The walkthrough uses a simulated folder and doesn’t access your files.</figcaption>
+      <p class="fixture-note">The X11 test types in a field on a virtual display, presses Submit and checks the value received by the button callback. <a href="{BLOB_URL}tools/smoke_x11.py">Read the X11 test</a></p>
     </figure>
     <div class="table-scroll">
       <table class="module-table">
@@ -1113,8 +1115,8 @@ def build_index(
   <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div>{depth_tag(32, "Evidence")}<h2 id="evidence-title">{two_lines("What the rebuild|is based on.")}</h2></div>
-      <p>The ledger identifies the original Mac app. The counts describe Scubadive’s Python source, not platform test results.</p>
+      <div>{depth_tag(32, "Evidence")}<h2 id="evidence-title">{two_lines("Based on|a Mac app.")}</h2></div>
+      <p>Scubadive is a clean-room version in Python. The numbers count its source and don’t show which platforms pass the tests.</p>
     </div>
     <div class="evidence-grid">
       <div>
@@ -1144,14 +1146,14 @@ def build_index(
   <div class="thermocline" aria-hidden="true">{"<i></i>" * 7}</div>
   <div class="container">
     <div class="section-head">
-      <div>{depth_tag(10, "First dive")}<h2 id="run-title">{two_lines("Get|started.")}</h2></div>
-      <p>Try the export commands with Python {html.escape(python_req)} or newer. This first run needs no model or desktop permissions. It simulates input only. It won’t create a PDF.</p>
+      <div>{depth_tag(10, "First dive")}<h2 id="run-title">{two_lines("Run it|yourself.")}</h2></div>
+      <p>Try the export commands with Python {html.escape(python_req)} or newer. This first run needs no model or desktop permissions. Input is simulated, so it won’t create a PDF.</p>
     </div>
     <div class="run-grid">
       <ol class="run-index">
-        <li><span class="step-num">01</span><a class="step-text" href="#checkout"><span>Get the source</span></a></li>
-        <li><span class="step-num">02</span><a class="step-text" href="#execute"><span>Run in memory</span></a></li>
-        <li><span class="step-num">03</span><a class="step-text" href="#compare"><span>Check the result</span></a></li>
+        <li><span class="step-num">1</span><a class="step-text" href="#checkout"><span>Get the source</span></a></li>
+        <li><span class="step-num">2</span><a class="step-text" href="#execute"><span>Run in memory</span></a></li>
+        <li><span class="step-num">3</span><a class="step-text" href="#compare"><span>Check the result</span></a></li>
       </ol>
       <div class="run-steps">
         <div class="run-step" id="checkout">
@@ -1167,7 +1169,7 @@ def build_index(
           <h3>Check the result</h3>
           <p>Look for <code>dispatched simulated</code> on each line. The mouse and keyboard events stayed in memory.</p>
           <ol class="outcomes">{outcomes}</ol>
-          <p>Next, <a href="wiki/models.html">connect your own model</a>. Use a local endpoint to keep screenshots on your machine. Screen capture and live input are separate choices.</p>
+          <p>Next, <a href="wiki/models.html">connect your own model</a>. Use a local endpoint to keep screenshots on your machine. Add <code>--vision</code> to show it your screen and <code>--live</code> to let it click.</p>
           <a href="wiki/reference-cli.html">CLI reference</a>
         </div>
       </div>
@@ -1191,8 +1193,8 @@ def build_index(
   <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div>{depth_tag(40, "Logbook")}<h2 id="wiki-title">{two_lines("Guides and|references.")}</h2></div>
-      <p>Curated guides explain the contract; generated reference pages are rebuilt from source and checked in CI. The manifest records the byte size and SHA-256 of every page.</p>
+      <div>{depth_tag(40, "Logbook")}<h2 id="wiki-title">{two_lines("Read the|wiki.")}</h2></div>
+      <p>The guides are edited by hand. The reference pages are generated from the source, and CI checks that they match. A manifest lists the byte size and SHA-256 of every page.</p>
     </div>
     <div class="wiki-grid">
       {wiki_group("Guides", WIKI_GROUPS[0][1])}
@@ -1206,7 +1208,7 @@ def build_index(
     body = hero + build_walkthrough(trace) + run + language + inside + evidence + wiki
     return page_shell(
         title="Scubadive: Give your AI a desktop.",
-        description="Use your own model to control desktop apps. Watch a simulated PDF export, get visual guidance or test a dialog. Then try the Python commands locally.",
+        description="Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.",
         body=body,
         out_rel="index.html",
         body_class="home",
@@ -1290,7 +1292,7 @@ def build_site_outputs() -> dict[str, bytes]:
 <div class="container wiki-layout">
   {sidebar_html(out_rel, descriptions)}
   <article class="wiki-article">
-    <p class="wiki-back"><a href="{back_href}">Back to overview</a></p>
+    <p class="wiki-back"><a href="{back_href}">Back to the home page</a></p>
     {rendered}
   </article>
 </div>"""

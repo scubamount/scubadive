@@ -115,7 +115,7 @@ its zone first comes into view.
   editor, the gauge, a swell or a rock. The style sheet sets the lanes
   (`--lane-1`, `--lane-2` and so on) for each zone and window size.
 - **Between two sections** the page keeps water for them (`--foot`). The turtle
-  and a school pass below Get started, the manta below the command list, the
+  and a school pass below First dive, the manta below the command list, the
   lanternfish below the module table and the evidence. The anglerfish has the
   water between the last words and the rocks (`--open-water`). Without motion
   or script nothing swims, and the sections close up.
@@ -148,9 +148,9 @@ its zone first comes into view.
   PDF, Save and Documents. Sonar rings with bearings drift behind it, and the
   fish swim between the rings and the editor. The same four frames drive the
   HyperFrames export.
-- **Get started (10 m):** a rail of steps and two code slabs with copy buttons.
+- **First dive (10 m):** a rail of steps and two code slabs with copy buttons.
 - **Command language (18 m):** limit readouts beside a tabbed command list.
-- **Inside (25 m):** the request loop as a dive profile, then a bar for the
+- **Session loop (25 m):** the request loop as a dive profile, then a bar for the
   length of each module.
 - **Evidence (32 m):** the identity ledger and four counted figures.
 - **Logbook (40 m):** the wiki index. Pages go by their own headings.
