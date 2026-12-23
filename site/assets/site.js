@@ -874,7 +874,8 @@
 
   function playWiki(stage, p) {
     const groups = $all(".wiki-group", stage);
-    const lit = Math.ceil(Math.min(1, p * 1.25) * groups.length);
+    /* A fraction of a pixel is not a step yet. */
+    const lit = Math.ceil(Math.min(1, p * 1.25) * groups.length - 0.01);
     groups.forEach((group, i) => {
       group.classList.toggle("is-on", i < lit);
       group.classList.toggle("is-now", i === lit - 1 && p < 0.9);
@@ -906,19 +907,15 @@
 
     /* Command groups differ in length; reserve the tallest so the stage
        does not jump while the groups page through. */
-    const panels = $all(".grammar-panel");
-    if (panels.length) {
-      const shown = panels.find(panel => !panel.hidden);
-      let tallest = 0;
-      panels.forEach(panel => {
-        const was = panel.hidden;
-        panel.hidden = false;
-        tallest = Math.max(tallest, panel.offsetHeight);
-        panel.hidden = was;
-      });
-      if (shown) shown.hidden = false;
-      panels[0].parentElement.style.setProperty("--panel-min", `${tallest}px`);
-      panels[0].parentElement.classList.add("has-panel-min");
+    function reserve() {
+      const panels = $all(".grammar-panel");
+      if (!panels.length) return;
+      const box = panels[0].parentElement, hidden = panels.map(panel => panel.hidden);
+      box.classList.remove("has-panel-min");
+      panels.forEach(panel => { panel.hidden = false; });
+      box.style.setProperty("--panel-min", `${Math.max(...panels.map(panel => panel.offsetHeight))}px`);
+      panels.forEach((panel, i) => { panel.hidden = hidden[i]; });
+      box.classList.add("has-panel-min");
     }
 
     function layout() {
@@ -965,13 +962,13 @@
       if (!frame) frame = requestAnimationFrame(update);
     };
 
-    layout();
-    update();
+    const settle = () => { reserve(); layout(); update(); };
+    settle();
     let resizeFrame = null;
     window.addEventListener("resize", () => {
-      if (!resizeFrame) resizeFrame = requestAnimationFrame(() => { resizeFrame = null; layout(); update(); });
+      if (!resizeFrame) resizeFrame = requestAnimationFrame(() => { resizeFrame = null; settle(); });
     });
-    document.fonts?.ready.then(() => { layout(); update(); });
+    document.fonts?.ready.then(settle);
     window.addEventListener("scroll", schedule, { passive: true });
   }
 
@@ -1123,17 +1120,16 @@
         index.style.setProperty("--progress", clamp(fill).toFixed(3));
       }
       heads.forEach(head => {
-        const zone = head.closest(".section");
         if (head.closest(".is-held")) {
           head.style.removeProperty("--drift-y");
-          zone.style.removeProperty("--drift-y");
           return;
         }
         const r = head.getBoundingClientRect();
         if (r.bottom < -100 || r.top > h + 100) return;
         const drift = `${((r.top + r.height / 2 - h / 2) * -0.08).toFixed(1)}px`;
         head.style.setProperty("--drift-y", drift);
-        zone.style.setProperty("--drift-y", drift);
+        /* Not on the section: every part of it would get a new style. */
+        $(":scope > .grounds", head.closest(".section"))?.style.setProperty("--drift-y", drift);
       });
       if (cline) {
         const p = clamp((h * 0.98 - cline.getBoundingClientRect().top) / (h * 0.62));
