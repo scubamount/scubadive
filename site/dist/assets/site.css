@@ -181,7 +181,7 @@ p,
      the sun is there, or left of the menu where the window is narrow. */
   --gap: clamp(32px, 4vw, 64px);
   --middle: calc(max(50vw - 590px, 5vw) + 0.475 * (min(90vw, 1180px) - var(--gap)) + var(--gap) / 2);
-  --sun-right: min(var(--middle) + 8px, 95vw - 596px);
+  --sun-right: min(var(--middle) + 11px, 95vw - 596px);
   --sun: clamp(56px, (var(--sun-right) - 5vw - 172px) / 2, 170px);
   /* How far the middle of the sun lies below the waterline. */
   --sunk: 0px;
@@ -199,7 +199,7 @@ p,
 
 @media (min-height: 1000px) {
   .home {
-    --sun-right: calc(var(--middle) + 8px);
+    --sun-right: calc(var(--middle) + 11px);
     --sun: clamp(56px, (var(--sun-right) - max(50vw - 590px, 5vw) - 165px) / 2, 170px);
     --sunk: 0px;
   }
@@ -208,6 +208,7 @@ p,
 /* A large window has a larger sun, and the top edge crops it. */
 @media (min-width: 1700px) and (min-height: 900px) {
   .home {
+    --sun-right: calc(var(--middle) + 20px);
     --sun: 214px;
     --sunk: -34px;
   }
