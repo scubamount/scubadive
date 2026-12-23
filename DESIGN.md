@@ -47,8 +47,9 @@ values, and `site/assets/site.css` uses them by name.
 - From 25 m down to the floor, the only Flame in the water is alive: the lure of
   the anglerfish and a few sparks.
 - A picture is a print: white, ink and Flame in cells of 2 or 3 px, shaded with
-  ordered dots. Behind words a dot is carbon `#3A4147`. The editor in the bench uses
-  flat steps mixed from the tokens (`--carbon-2`, `--paper-2`).
+  ordered dots. On Flame a picture prints ink. Behind words and behind the divers it
+  is carbon `#3A4147`. The editor in the bench uses flat steps mixed from the tokens
+  (`--carbon-2`, `--paper-2`).
 - There are no gradients, no glow, no blur, no shadows and no round corners.
   Circles occur only in drawings.
 - Text that waits for its turn is `#8E9194`, 6.2:1 on canvas. No text is below
@@ -75,16 +76,21 @@ values, and `site/assets/site.css` uses them by name.
   and the words are clean.
 - `initSun` in `site.js` draws it with `drip.js` on three canvases: the disc behind
   the surf, its lower half with lines behind the words, and lines over the words.
-  `choose` finds a place for the pattern where the lines take a third of the space of
-  a letter at most. At rest they never cover small text or a control.
+  `choose` finds a place for the pattern where the lines cover much of the title, but
+  never half of a letter, and where few hang from the sides of the disc, so that it
+  stays round. At rest they never cover small text or a control. Past the first screen
+  the sun draws nothing.
+- **The first school** swims across the sun, and there it prints ink. It is there
+  twice: white behind the sun, and ink in a window that has the outline of the disc.
 - **The sky** has seven stars, each a single cell. `--air` is the room between the
-  menu and the surf. A tall window gives it more. The sun is as large as the space
-  beside the menu allows (`--sun`), and in a low window the top edge crops it. Up to
-  980 px it stands below the menu.
+  menu and the surf. A tall window gives it more. `--sun` is the radius of the sun, and
+  `--sunk` says how far its middle lies below the waterline. A large window has a
+  larger sun, and the top edge crops it. Up to 1240 px the sun has sunk deeper, below
+  the menu. Up to 980 px all of it stands there.
 - **The dive boat** rides on the swell and flies SCUBADIVE in signal flags, from its
   bow over the mast to its stern. The flag for A also means “diver down”. The flags
   stay upright and square, and only the boat moves. In a narrow window it sails in
-  front of the sun, and there red prints ink.
+  front of the sun, and there red prints ink, also the mask of the diver at the stern.
 
 ## The water
 
@@ -94,20 +100,21 @@ values, and `site/assets/site.css` uses them by name.
   5 broad, 11 main and 11 fine shafts that swing with the swells. It is printed as
   ordered dots. The dots stand still on the grid of the screen while the light
   moves through them. A shaft is whole at 0 m. On the way down it frays into long
-  blades (5 m), then into needles (10 m), then into the last points (18 m). `FAN` and
-  `BREAKUP` in `site.js` hold the numbers, and `INK` says how full each set is. Under
-  the surface, lenses of light lie on a plane that recedes to the horizon.
+  blades (5 m), then into a few full needles (10 m), then into the last short ones
+  (18 m). `FAN` and `BREAKUP` in `site.js` hold the numbers, and `INK` says how full
+  each set is. Under the surface, lenses of light lie on a plane that recedes to the
+  horizon.
 - **How it is printed:** a WebGL canvas adds up the tones of all shafts, one value for
   each cell. Then each cell compares its tone with its own threshold. `quiet` makes a
   small picture of where the words are: around small text the dots thin out to
-  nothing, and behind a heading they are carbon. Each zone shows its slice. Twelve
+  nothing, and behind a heading they are carbon. Each zone shows its slice. Ten
   prints a second are enough, and nothing is printed when no light is on the screen.
 - **Without WebGL 2** the same fan is drawn as flat plates that the style sheet
   turns, with one Flame shaft among them.
-- **The line that you follow down** hangs from the edge of the sun, on a wide screen
-  between the title and the bench. It goes straight down behind the parts of the page
+- **The line that you follow down** hangs from the sun, on a wide screen in the middle
+  between the words and the bench. It goes straight down behind the parts of the page
   and breaks up like the light: whole, then dashes, then needles, then points. It
-  ends at 25 m.
+  ends at 25 m. On a phone the depth bar at the right edge is that line.
 - **Thermocline (10 m):** seven swells lie closer and closer together and slide
   against each other. One is Flame. The stack closes as it scrolls in. In a tall
   window there is more room between the stack and the heading.
@@ -115,20 +122,22 @@ values, and `site/assets/site.css` uses them by name.
   near, that fall at their own pace. Each zone lays one more copy of the tiles over
   the last, so the snow gets denser with depth. The snow is never white: that
   belongs to the animals.
-- **Bubbles:** 38 rings, fewer with depth.
+- **Bubbles:** 38 printed rings in six sizes, fewer with depth. They rise and sway by
+  whole cells.
 
 ## The animals
 
 Each animal is a print: a strip of pictures that shows one beat of its tail, its
 wings or its bell. The large ones are solids from distance functions, lit from the
 upper left like the divers. The small fish are drawn cell by cell. A margin of ink
-keeps each one apart from the dots behind it.
+keeps each one apart from the dots behind it. Each fish has a closed outline and an eye,
+so that it reads at a glance.
 
 | Depth | Animals |
 |---|---|
-| 0 m | Three schools of small fish. The first one crosses the sun |
-| 5 m | A Flame clownfish with white bands, a reef fish, two tangs, a school |
-| 10 m | A sea turtle and a dark school |
+| 0 m | Three schools of small fish. The first one crosses the sun in ink |
+| 5 m | A Flame clownfish with white bands, a white reef fish with ink bands, two tangs, a school |
+| 10 m | A sea turtle and a carbon school with white eyes |
 | 18 m | A manta with white shoulders and a school |
 | 25 m | Three jellyfish and lanternfish with white lights |
 | 32 m | Two schools of lanternfish and a jellyfish |
@@ -168,13 +177,15 @@ The sea floor at night, one scene from back to front:
 3. The anglerfish. It swims between the letters and the divers.
 4. Six divers with lit masks, one for each project. Each head follows the pointer, and
    each diver is a link. This project is marked.
-5. The near rocks. They cover the lower bodies of the divers. On a phone the crew has
-   two rows, and the first one stands on a ledge of its own.
+5. The near rocks. They cover the lower bodies of the divers, never a face. On a phone
+   the crew has two rows, and the first one stands on a ledge of its own.
 6. The names of the projects, then the small footer.
 
+The far rocks are carbon here, or their dots would run into white shoulders and hoses.
+Rocks and divers are printed on one grid: the same cell, and a height in whole cells.
 `--between` gives the scene the height of the window, so that name, divers and footer
 are one picture. The gauge at the right edge keeps its own water. The crew is only on
-the home page. The other pages end on the same rocks.
+the home page. The other pages end on the same rocks in white.
 
 ## The sections
 
@@ -222,18 +233,20 @@ the home page. The other pages end on the same rocks.
   Animals pause offscreen. What moves on its own moves by transform, by opacity or
   from one picture of a strip to the next.
 - With reduced motion there are no loops, bubbles, animals, holds or reveals, and
-  the first screen is a still print. The light and the water stay as a still
-  picture, and scrolling still selects each frame of the walkthrough. Without
-  JavaScript all text and every section are there, with still prints of the sun and
-  the crew.
+  the first screen is a still print. So is the last one: its lines have their full
+  length from the start. The light and the water stay as a still picture, and
+  scrolling still selects each frame of the walkthrough. Without JavaScript all text
+  and every section are there, with still prints of the sun and the crew. Without a
+  graphics card the crew is a still print too, because its first draw would hold the
+  page.
 - In high contrast mode the prints go away.
 - The pictures, the gauge, the sonar and the ascent warning are hidden from
   assistive technology, and the pointer goes through them.
 
 ## Pictures and film
 
-- **Prints:** `tools/prints.js` draws the boat, the still sun, the rocks, every
-  animal and the light of the film. `tools/render_prints.py` runs it in Chromium
+- **Prints:** `tools/prints.js` draws the boat, the still sun, the rocks, the bubbles,
+  every animal and the light of the film. `tools/render_prints.py` runs it in Chromium
   through Playwright and writes one small PNG for each, with one pixel for each cell.
   Those of the site are in `site/assets/prints`. Run it again after a change to
   `prints.js` or to the drawings in `tools/rocks`.

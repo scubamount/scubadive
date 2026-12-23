@@ -955,7 +955,7 @@ WALKTHROUGH = [
     ("export", "Find|Export.", "You want a PDF, but the editor has no API. The model finds the File menu on screen and opens it."),
     ("pdf", "Choose|PDF.", "The model picks PDF from the export options. The dialog shows where the file will go: Documents."),
     ("name", "Name the|report.", "Scubadive types “Reef survey”. The editor adds .pdf. In a live run, you review the Save click before it happens."),
-    ("documents", "Check|the folder.", "A click doesn’t prove a save. Open the simulated Documents folder and look for Reef survey.pdf."),
+    ("documents", "Check|the folder.", "Open the simulated Documents folder and look for Reef survey.pdf."),
 ]
 
 

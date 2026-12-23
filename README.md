@@ -1,4 +1,4 @@
-<a href="https://scubamount.github.io/scubadive/"><img src="docs/brand/github-header.png" width="1280" height="320" alt="Scubadive. Give your AI a desktop."></a>
+<a href="https://scubamount.github.io/scubadive/"><img src="docs/brand/github-header.png" width="1280" alt="Scubadive. Give your AI a desktop."></a>
 
 # Scubadive
 

@@ -9,7 +9,7 @@
 <style>
 html, body { width: 1200px; height: 630px; overflow: hidden; }
 body { position: relative; display: block; min-height: 0; }
-.home { --sun: 138px; --sun-right: 600px; }
+.home { --sun: 146px; --sun-right: 637px; --sunk: 2px; }
 .home .site-header { height: 152px; padding: 0; }
 .name { position: absolute; left: 60px; top: 30px; margin: 0; display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -.03em; }
 .name svg { width: 70px; height: 43px; }
@@ -27,8 +27,9 @@ body { position: relative; display: block; min-height: 0; }
 .bench #request { margin: 13px 18px 12px; font-size: 21px; line-height: 1.2; }
 .bench .viewport { --progress: .3333; }
 .demo-cursor { transition: none; }
+.sealife { display: block; }
 .critter { position: absolute; animation: none; }
-.school .critter { left: calc(270px + var(--dx) * 1px); top: calc(24px + var(--dy) * 1px); }
+.school .critter { left: calc(268px + var(--dx) * 1px); top: calc(26px + var(--dy) * 1px); }
 .clown { left: 470px; top: 404px; }
 </style>
 </head>
@@ -46,9 +47,12 @@ body { position: relative; display: block; min-height: 0; }
     <div class="school">
       <i class="critter minnow-l" style="--dx:0;--dy:0"></i><i class="critter minnow-m" style="--dx:58;--dy:-6"></i><i class="critter minnow-l" style="--dx:112;--dy:4"></i>
       <i class="critter minnow-l" style="--dx:34;--dy:30"></i><i class="critter minnow-l" style="--dx:92;--dy:34"></i><i class="critter minnow-m" style="--dx:152;--dy:26"></i><i class="critter minnow-l" style="--dx:128;--dy:58"></i>
+      <i class="critter minnow-l" style="--dx:178;--dy:-8"></i><i class="critter minnow-l" style="--dx:196;--dy:46"></i><i class="critter minnow-m" style="--dx:228;--dy:14"></i>
     </div>
     <i class="critter clown"></i>
   </div>
+  <!-- The same school in ink, in the window of the sun. render_og_card.py fills it. -->
+  <div class="sealife on-sun"><div></div></div>
   <div class="container">
     <div class="hero-copy">
       <h1>Give your AI <br><span class="mark">a des<span class="sc-open">k</span>top.</span></h1>

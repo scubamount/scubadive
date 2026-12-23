@@ -44,6 +44,7 @@ def main() -> int:
         page.locator(".bench-readout code").evaluate("(el, text) => { el.textContent = text; }", step["actions"][0]["command"])
         page.locator(".viewport").evaluate("(el, svg) => el.insertAdjacentHTML('afterbegin', svg)", desktop_svg())
         page.locator(".boat").evaluate("(el, flags) => { el.innerHTML = flags; }", dressed_line("SCUBADIVE"))
+        page.locator(".sealife.on-sun > div").evaluate("el => el.append(document.querySelector('.school').cloneNode(true))")
         page.evaluate("document.fonts.ready")
         page.wait_for_selector(".has-print.has-sun .sun-fall")
         page.evaluate("window.dispatchEvent(new Event('resize'))")
