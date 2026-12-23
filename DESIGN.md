@@ -22,7 +22,7 @@ developers, told as one descent from the surface to the sea floor.
 
 The site uses Flame Carbon 1.1.0 from
 [Scuba Labs](https://github.com/scubamount/scuba-labs), commit
-`5c8248ecf33b022800a0790b3d5f27b299bb5887`. [`flame-carbon.json`](flame-carbon.json)
+`bc7e030f215661b07ba9200abdae567dae3f1c70`. [`flame-carbon.json`](flame-carbon.json)
 lists every file that comes from it, with its SHA-256: the tokens, two
 typefaces with their licenses, the marks and the README header. Those copies
 are not edited here. `site/assets/tokens.css` holds the values, and
