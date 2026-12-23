@@ -24,7 +24,7 @@ developers, told as one descent from the surface to the sea floor.
 
 The site uses Flame Carbon 1.1.0 from
 [Scuba Labs](https://github.com/scubamount/scuba-labs), commit
-`bc7e030f215661b07ba9200abdae567dae3f1c70`. [`flame-carbon.json`](flame-carbon.json)
+`a55dc47b14c887acfa16482677b396e3b96f49ed`. [`flame-carbon.json`](flame-carbon.json)
 lists every file that comes from it, with its SHA-256: the tokens, two typefaces
 with their licenses, the marks, the README header, the signal flags, and the shared
 parts `drip.js` (lines that run), `diver.js` and `crew.js` with `crew.css` (the last
