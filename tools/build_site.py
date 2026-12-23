@@ -749,6 +749,34 @@ WIKI_GROUPS = [
 ]
 
 
+# The family: six projects, in the order of the crew on the last screen.
+CREW = {
+    "scuba-os": "https://scubaos.pages.dev/",
+    "scubadive": SITE_URL,
+    "agent-inflight": "https://scubamount.github.io/agent-inflight/",
+    "sco-core": "https://scuba-sc.github.io/sco-core/",
+    "sc-offline": "https://github.com/scuba-sc/sc-offline",
+    "scuba-sc": "https://github.com/scuba-sc",
+}
+
+
+def crew() -> str:
+    """The last screen: the name runs down to six divers on the sea floor. crew.js draws both."""
+    projects = {project["id"]: project for project in brand("manifest.json")["projects"]}
+    links = []
+    for project, url in CREW.items():
+        glyph = projects[project].get("print", projects[project]["geometry"])
+        current = ' aria-current="page"' if project == "scubadive" else ""
+        links.append(f'<a href="{url}" data-d="{glyph}"{current}>{projects[project]["name"]}</a>')
+    return f"""
+  <div class="sc-end dark">
+    <div class="sea-floor back" aria-hidden="true"><i class="far"></i><i class="mid"></i></div>
+    <p class="sc-name">Scubadive</p>
+    <nav class="sc-crew dark" aria-label="Scuba Labs projects"><canvas aria-hidden="true"></canvas>{"".join(links)}</nav>
+    <div class="sea-floor front" aria-hidden="true"><i class="ledge"></i><i class="near"></i></div>
+  </div>"""
+
+
 def page_label(page: str) -> str:
     """Name a wiki page by its own heading. The group already says "Reference"."""
     heading = (WIKI / page).read_text(encoding="utf-8").splitlines()[0].removeprefix("# ")
@@ -780,7 +808,10 @@ def page_shell(
 ) -> str:
     root = "../" if "/" in out_rel else ""
     page_url = SITE_URL if out_rel == "index.html" else SITE_URL + out_rel
-    sky = ""
+    # The home page starts in the air, and ends on the rocks where the crew stands.
+    # The other pages have the rocks alone.
+    sky = crew_css = crew_js = ""
+    rocks = '\n<div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>'
     if body_class == "home":
         # The sun stands behind all swells, and the boat between them.
         sky = (
@@ -789,6 +820,9 @@ def page_shell(
             f'\n  <div class="boat" aria-hidden="true">{dressed_line("SCUBADIVE")}</div>'
             '\n  <div class="surf" aria-hidden="true"><i class="front"></i><i class="foam"></i></div>'
         )
+        crew_css = f'\n  <link rel="stylesheet" href="{root}assets/crew.css">'
+        crew_js = f'\n<script src="{root}assets/crew.js" type="module"></script>'
+        rocks = ""
     nav = f"""
 <header class="site-header" id="top">{sky}
   <div class="container">
@@ -804,8 +838,7 @@ def page_shell(
     <button class="motion-toggle" id="motion-toggle" type="button"><span class="to-pause">Pause motion</span><span class="to-play">Play motion</span></button>
   </div>
 </header>"""
-    footer = f"""
-<div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>
+    footer = f"""{rocks}
 <footer class="site-footer">
   <div class="container">
     <p>Scubadive is a clean-room Python desktop agent. MIT licensed.</p>
@@ -853,7 +886,7 @@ def page_shell(
         document.documentElement.dataset.motion = "paused";
     }} catch {{ /* The motion button also works without storage. */ }}
   </script>
-  <link rel="stylesheet" href="{root}assets/tokens.css">
+  <link rel="stylesheet" href="{root}assets/tokens.css">{crew_css}
   <link rel="stylesheet" href="{root}assets/site.css">
 </head>
 <body class="{body_class}">
@@ -861,7 +894,7 @@ def page_shell(
 {nav}
 {body}
 {footer}
-<script src="{root}assets/site.js" defer></script>
+<script src="{root}assets/site.js" defer></script>{crew_js}
 </body>
 </html>
 """
@@ -1236,7 +1269,7 @@ def build_index(
       {wiki_group("Topics", WIKI_GROUPS[1][1])}
       {wiki_group("Reference", WIKI_GROUPS[2][1])}
     </div>
-  </div>
+  </div>{crew()}
 </section>
 </main>
 """

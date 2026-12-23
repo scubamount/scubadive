@@ -1867,14 +1867,54 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   margin-top: 2px;
 }
 
-/* Open water between the last page of the logbook and the rocks. */
+/* The last screen is the sea floor at night. The name runs down in lines, and
+   the crew stands on the rocks (crew.css and crew.js). From back to front: snow
+   and sparks, the far rocks, the lines and the name, the anglerfish, the divers,
+   the near rocks, and the names of the projects. */
 #wiki {
-  --open-water: clamp(330px, 25vw, 400px);
-  padding-bottom: var(--open-water);
+  --open-water: clamp(88px, 8.4vw, 132px);
+  /* The names under the divers, the height of the divers, and the room between
+     their heads and the letters. */
+  --names: 58px;
+  --crew: clamp(200px, 25.4vw, 540px);
+  --letters: calc(17.2vw * 0.82);
+  --between: clamp(70px, 100svh - 112px - var(--names) - var(--crew) - var(--letters), 14vw);
+  --scene: calc(var(--names) + var(--crew));
+  padding-bottom: 0;
 }
 
-@media (max-width: 640px) {
-  #wiki { --open-water: 280px; }
+.sc-end.dark {
+  margin-top: var(--open-water);
+  overflow: visible;
+  background: none;
+}
+
+.sc-end .sc-name {
+  --size: 17.2vw;
+  padding-block: 0 var(--between);
+}
+
+.sc-end .sc-crew a { z-index: 4; height: var(--scene); }
+
+#wiki > .sealife { z-index: 1; }
+.sc-crew canvas { z-index: 2; }
+
+/* On a phone the crew stands in two rows (crew.css). */
+@media (max-width: 699px) {
+  #wiki {
+    --names: 42px;
+    --row: 47vw;
+    --crew: calc(2 * var(--row) + var(--names));
+    --between: clamp(84px, 24vw, 130px);
+  }
+
+  .sc-end .sc-crew a { height: calc(var(--row) + var(--names)); }
+}
+
+/* The instrument at the right edge keeps its own water. */
+@media (min-width: 1380px) {
+  #wiki { --crew: clamp(200px, 25.4vw - 27px, 540px); }
+  .sc-end .sc-crew { margin-right: 106px; }
 }
 
 /* Footer: the sea floor. Three layers of rock rise into the logbook and stand
@@ -1898,8 +1938,38 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   image-rendering: pixelated;
 }
 
+.sc-end .sea-floor {
+  position: absolute;
+  inset: auto 0 var(--names);
+}
+
+.sea-floor.back { z-index: -1; }
+.sea-floor.front { z-index: 3; }
+
+/* The ground under the rocks, for the names of the divers. */
+.sea-floor.front::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--names);
+  background: var(--sc-canvas);
+  border-top: 1px solid var(--sc-divider);
+}
+
 @media (max-width: 1100px) {
   .sea-floor i { --c: var(--cell-2); }
+}
+
+/* On a phone the first row of divers stands on a ledge of its own. */
+.sea-floor .ledge { display: none; }
+
+@media (max-width: 699px) {
+  .sea-floor .ledge {
+    display: block;
+    bottom: calc(var(--row) + var(--names));
+    background-image: url("prints/floor-near.png");
+    background-position: 20% 100%;
+  }
 }
 
 .sea-floor .far { background-image: url("prints/floor-far.png"); }
@@ -2133,7 +2203,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 #wiki::after {
   content: "";
   position: absolute;
-  inset: auto 0 40px;
+  inset: auto 0 calc(var(--scene) * 0.72);
   height: 320px;
   z-index: -1;
   pointer-events: none;
@@ -2311,9 +2381,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 }
 
 #wiki {
-  --lane-1: calc(100% - var(--open-water) * 0.67);
+  --lane-1: calc(100% - var(--scene) - var(--between) * 0.42);
   --lane-2: calc(var(--section) * var(--upper));
-  --lane-3: calc(100% - var(--open-water) * 0.46);
+  --lane-3: calc(100% - var(--scene) - var(--between) - var(--letters) - var(--open-water) * 0.42);
 }
 
 .swimmer {
@@ -2856,6 +2926,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
    would cover each other. The prints go away. */
 @media (forced-colors: active) {
   :is(.sky, .boat, .rays, .sun-low, .sun-fall, .sealife, .sea-floor, .snow, .bubbles), #wiki::after { display: none; }
+  .sc-end .sc-name { padding-bottom: 24px; }
+  .sc-end .sc-crew a { height: auto; }
 
   .hero-copy h1,
   .story-beat h3,
