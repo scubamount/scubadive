@@ -12,22 +12,38 @@
   }
 
   /* Everything that loops can be stopped: surf, light, bubbles, animals,
-     snow and the thermocline. The choice is kept for the next visit, and a
-     short script in the page head applies it before the first paint. What
-     follows the scroll goes on, and the bench has its own Pause. */
+     snow, thermocline and the bench. The choice is kept for the next visit, and
+     a short script in the page head applies it before the first paint. What
+     follows the scroll goes on. */
+
+  const resting = () => root.dataset.motion === "paused";
+
+  function rest(paused) {
+    if (paused === resting()) return;
+    if (paused) root.dataset.motion = "paused";
+    else delete root.dataset.motion;
+    window.dispatchEvent(new Event("scubadive:motion"));
+  }
 
   function initMotion() {
     const toggle = $("#motion-toggle");
     if (!toggle) return;
     toggle.addEventListener("click", () => {
-      const paused = root.dataset.motion !== "paused";
-      if (paused) root.dataset.motion = "paused";
-      else delete root.dataset.motion;
+      rest(!resting());
       try {
-        if (paused) localStorage.setItem("scubadive-motion", "paused");
+        if (resting()) localStorage.setItem("scubadive-motion", "paused");
         else localStorage.removeItem("scubadive-motion");
       } catch {
         /* Storage can be unavailable on file:// or private mode. */
+      }
+    });
+    /* A page that comes back from the history was not loaded again. */
+    window.addEventListener("pageshow", event => {
+      if (!event.persisted) return;
+      try {
+        rest(localStorage.getItem("scubadive-motion") === "paused");
+      } catch {
+        /* See above. */
       }
     });
   }
@@ -140,9 +156,12 @@
     let scenario, index, timer, submenu;
     let playing = false;
     let visible = true;
+    /* Pause motion stopped the player, so Play motion starts it again. */
+    let waiting = false;
 
     function setPlaying(value) {
       playing = value;
+      waiting = false;
       play.textContent = value ? "Pause" : "Play";
       status.setAttribute("aria-live", value ? "off" : "polite");
       schedule();
@@ -228,7 +247,16 @@
       visible = entry.isIntersecting;
       schedule();
     }).observe(bench);
-    setPlaying(!reduced.matches);
+    window.addEventListener("scubadive:motion", () => {
+      if (!resting()) {
+        if (waiting) setPlaying(true);
+      } else if (playing) {
+        setPlaying(false);
+        waiting = true;
+      }
+    });
+    setPlaying(!reduced.matches && !resting());
+    waiting = !reduced.matches && resting();
   }
 
   function initWalkthrough() {
@@ -800,7 +828,7 @@
      opens with motion paused, they all wait at their first frame together. */
 
   function lockToSwell() {
-    if (!document.getAnimations || root.dataset.motion === "paused") return;
+    if (!document.getAnimations || resting()) return;
     document.getAnimations().forEach(animation => {
       const target = animation.effect && animation.effect.target;
       if (target && target.closest && target.closest(".surf, .rays, .guide-light, .undersurface, .thermocline")) animation.startTime = 0;

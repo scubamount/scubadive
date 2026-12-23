@@ -162,7 +162,7 @@ def test_replay_in_browser(width, height):
         page.clock.run_for(13000)
         assert play.inner_text() == "Pause" and page.locator("#bench .file-row").is_visible()
         page.locator("#motion-toggle").click()
-        assert page.locator("#motion-toggle").inner_text() == "Play motion" and play.inner_text() == "Pause"
+        assert page.locator("#motion-toggle").inner_text() == "Play motion" and play.inner_text() == "Play"
         page.emulate_media(reduced_motion="reduce")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert page.locator("button:visible, a:visible").evaluate_all(
@@ -212,13 +212,13 @@ def test_autoplay_cycles_all_scenarios_without_stealing_focus(scheme):
         page = browser.new_page(color_scheme=scheme, reduced_motion="no-preference")
         page.clock.install()
         page.goto((build_site.DIST / "index.html").as_uri())
-        play = page.locator("#bench-play")
-        assert play.inner_text() == "Pause"
+        play, motion = page.locator("#bench-play"), page.locator("#motion-toggle")
         assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(8, 11, 13)"
-        page.locator("#motion-toggle").click()
-        assert page.evaluate("""document.getAnimations().every(a => a.playState !== 'running' ||
-            a.effect.getTiming().iterations !== Infinity)""")
-        assert page.locator(".step-info").get_attribute("aria-live") == "off"
+        motion.click()
+        assert play.inner_text() == "Play" and page.evaluate("""document.getAnimations().every(a =>
+            a.playState !== 'running' || a.effect.getTiming().iterations !== Infinity)""")
+        motion.click()
+        assert (play.inner_text(), page.locator(".step-info").get_attribute("aria-live")) == ("Pause", "off")
         page.locator(".hero-actions a").first.focus()
         selected = page.locator('.scenario-tabs [aria-selected="true"]')
         for title, count in [("Automation", 6), ("Visual assistance", 3), ("Software testing", 5)]:
