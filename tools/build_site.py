@@ -905,12 +905,13 @@ def build_walkthrough(trace: dict[str, Any]) -> str:
 <section id="walkthrough" tabindex="-1" data-depth="5" aria-labelledby="walkthrough-title">
   <h2 class="visually-hidden" id="walkthrough-title">Export a report as a PDF</h2>
   <div class="container story-grid">
-    <figure class="story-stage">
-      <div class="stage-art">
+    <div class="story-pin">
+      <div class="stage-art" aria-hidden="true"></div>
+      <figure class="story-stage">
         <div class="viewport" data-view="export">{desktop_svg("story-")}</div>
-      </div>
-      <figcaption><span>Simulated desktop</span><a href="#run"><span>Skip to setup ↓</span></a></figcaption>
-    </figure>
+        <figcaption><span>Simulated desktop</span><a href="#run"><span>Skip to setup ↓</span></a></figcaption>
+      </figure>
+    </div>
     <div class="story-copy">{''.join(beats)}</div>
   </div>
 </section>

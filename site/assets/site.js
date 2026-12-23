@@ -454,11 +454,7 @@
   function initBubbles() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const counts = { 0: 11, 5: 7, 10: 6, 18: 5, 25: 4, 32: 3, 40: 2 };
-    let seed = 7;
-    const random = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
+    const random = dice(7);
     $all("[data-depth]").forEach(zone => {
       const count = counts[zone.dataset.depth] ?? 3;
       const layer = document.createElement("div");
@@ -483,7 +479,8 @@
      then jellyfish, lanternfish and an anglerfish in the dark. Every sprite
      is drawn here as flat plates: a fill, an edge, a few inner lines and
      hatching on the shaded side. The style sheet gives them their colours.
-     They face right and swim behind the content. Skipped when reduced motion
+     They face right. Each one keeps to open water, where no words run, so it is
+     always whole, or behind a part that you can see. Skipped when reduced motion
      is requested; layers pause while out of view. */
 
   const SPRITES = {
@@ -521,41 +518,46 @@
     },
   };
 
-  /* Per zone: what lives there. school = fish swimming as one group. */
+  /* Per zone: what lives there. school = fish swimming as one group. from =
+     where a swimmer is when its zone first comes into view, as a share of the
+     width of the window. up = how far a jellyfish has risen. The style sheet
+     gives each swimmer its lane, in this order: --lane-1, --lane-2 and so on. */
   const SEA = {
     0: [
-      { kind: "minnow", school: 12, size: 30, y: [12, 40] },
-      { kind: "minnow", school: 7, size: 25, y: [58, 82], left: true },
-      { kind: "minnow", school: 5, size: 19, y: [44, 56], far: true },
+      { kind: "minnow", school: 12, size: 30, from: 0.05 },
+      { kind: "minnow", school: 7, size: 25, from: 0.3, left: true },
+      { kind: "minnow", school: 5, size: 19, from: 0.7, far: true },
     ],
     5: [
-      { kind: "reef", size: 94, y: [18, 36], tint: "flame" },
-      { kind: "reef", size: 68, y: [62, 82], left: true },
-      { kind: "tang", size: 70, y: [40, 52] },
-      { kind: "tang", size: 46, y: [70, 88], left: true, far: true },
-      { kind: "minnow", school: 8, size: 25, y: [44, 58] },
+      { kind: "reef", size: 102, from: 0.2, tint: "flame" },
+      { kind: "reef", size: 64, from: 0.66, left: true },
+      { kind: "tang", size: 76, from: 0.08 },
+      { kind: "tang", size: 42, from: 0.4, left: true, far: true },
+      { kind: "minnow", school: 8, size: 25, from: 0.24 },
     ],
     10: [
-      { kind: "turtle", size: 176, y: [52, 64], slow: true },
-      { kind: "minnow", school: 9, size: 27, y: [12, 26], left: true, tint: "deep", far: true },
+      { kind: "turtle", size: 190, from: 0.16, slow: true },
+      { kind: "minnow", school: 9, size: 27, from: 0.55, left: true, tint: "deep", far: true },
     ],
     18: [
-      { kind: "minnow", school: 14, size: 38, y: [20, 60], left: true, tint: "deep" },
-      { kind: "ray", size: 282, y: [72, 90], slow: true },
+      { kind: "minnow", school: 14, size: 38, from: 0.6, left: true, tint: "deep" },
+      { kind: "ray", size: 260, from: 0.3, slow: true },
     ],
     25: [
-      { kind: "jelly", size: 100, x: 4 }, { kind: "jelly", size: 70, x: 88 }, { kind: "jelly", size: 50, x: 64 },
-      { kind: "lantern", school: 6, size: 38, y: [60, 84] },
+      { kind: "jelly", size: 100, up: 0.8 },
+      { kind: "jelly", size: 70, up: 0.62 },
+      { kind: "jelly", size: 50, up: 0.42 },
+      { kind: "lantern", school: 6, size: 38, from: 0.08 },
     ],
     32: [
-      { kind: "lantern", school: 7, size: 40, y: [14, 34], left: true },
-      { kind: "lantern", school: 4, size: 28, y: [70, 86], far: true },
-      { kind: "jelly", size: 84, x: 52 },
+      { kind: "lantern", school: 7, size: 40, from: 0.58, left: true },
+      { kind: "lantern", school: 4, size: 28, from: 0.2, far: true },
+      { kind: "jelly", size: 84, up: 0.6 },
     ],
     40: [
-      { kind: "angler", size: 260, y: [24, 27], open: true, slow: true },
-      { kind: "lantern", school: 5, size: 36, y: [12, 26], left: true },
-      { kind: "lantern", school: 3, size: 26, y: [44, 52], far: true },
+      { kind: "angler", size: 230, from: 0.24, slow: true },
+      { kind: "lantern", school: 5, size: 36, from: 0.62, left: true },
+      { kind: "lantern", school: 3, size: 26, from: 0.6, far: true },
     ],
   };
 
@@ -570,14 +572,33 @@
     return `<svg class="critter ${kind}" viewBox="${SPRITES[kind].box}" aria-hidden="true" focusable="false">${SPRITES[kind].body}</svg>`;
   }
 
-  function initSeaLife() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let seed = 41;
-    const random = () => {
+  /* The same numbers on every visit. */
+  function dice(seed) {
+    return () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
-    const between = ([low, high]) => low + random() * (high - low);
+  }
+
+  /* Where each fish of a school swims, in lengths of a fish: a long and flat
+     stream. Two fish keep a good length between them, or half of one above, so
+     their outlines never cross. A stream that is too full gets longer. */
+  function stream(count, roll) {
+    const high = Math.min(1.5, 0.5 + count * 0.085);
+    for (let long = 1 + count * 0.4; ; long *= 1.05) {
+      const places = [];
+      for (let tries = 0; places.length < count && tries < 300; tries += 1) {
+        const x = roll() * long, y = (roll() - 0.5) * high;
+        const inside = ((x / long - 0.5) * 2) ** 2 + ((y / high) * 2) ** 2 < 1.3;
+        if (inside && places.every(([a, b]) => Math.abs(a - x) > 1.24 || Math.abs(b - y) > 0.54)) places.push([x, y]);
+      }
+      if (places.length === count) return places;
+    }
+  }
+
+  function initSeaLife() {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const random = dice(41), roll = dice(1291);
     const layers = [];
     $all("[data-depth]").forEach(zone => {
       const plan = SEA[zone.dataset.depth];
@@ -585,39 +606,35 @@
       const layer = document.createElement("div");
       layer.className = "sealife";
       layer.setAttribute("aria-hidden", "true");
+      let lane = 0;
       plan.forEach(item => {
-        if (item.kind === "jelly") {
-          const jelly = document.createElement("span");
-          jelly.className = "drifter";
-          jelly.style.cssText = shape("jelly", item.size);
-          jelly.style.setProperty("--x", `${item.x}%`);
-          jelly.style.setProperty("--d", `${(38 + random() * 18).toFixed(1)}s`);
-          jelly.style.setProperty("--delay", `${(-random() * 40).toFixed(1)}s`);
-          jelly.innerHTML = sprite("jelly");
-          layer.append(jelly);
-          return;
+        const jelly = item.kind === "jelly";
+        const pace = jelly ? 38 : (item.slow ? 70 : item.school ? 44 : 52) * (item.far ? 1.5 : 1);
+        const time = pace + random() * 18;
+        /* A swimmer comes from outside the window and leaves on the other side. */
+        const off = Math.max(240, item.size + 20), way = innerWidth + off + 40;
+        const done = jelly ? item.up : (item.left ? innerWidth + 40 - item.from * innerWidth : item.from * innerWidth + off) / way;
+        const animal = document.createElement("span");
+        animal.style.setProperty("--d", `${time.toFixed(1)}s`);
+        animal.style.setProperty("--delay", `${(-done * time).toFixed(1)}s`);
+        if (jelly) {
+          animal.className = "drifter";
+          animal.style.cssText += shape("jelly", item.size);
+          animal.innerHTML = sprite("jelly");
+        } else {
+          animal.className = `swimmer${item.left ? " to-left" : ""}${item.far ? " far" : ""}${item.tint ? ` tint-${item.tint}` : ""}`;
+          animal.style.setProperty("--y", `var(--lane-${lane += 1})`);
+          animal.style.setProperty("--off", `${off}px`);
+          /* A school bobs as one wave from its head to its tail, so neighbours
+             keep their distance. */
+          const bob = (2.4 + random() * 1.8).toFixed(2), phase = random() * 3;
+          animal.innerHTML = (item.school ? stream(item.school, roll) : [[0, 0]]).map(([x, y]) => {
+            const lag = (-phase - x * 0.24).toFixed(2);
+            const size = item.school ? item.size * (0.85 + random() * 0.3) : item.size;
+            return `<span class="fish" style="--dx:${(x * item.size).toFixed(0)}px;--dy:${(y * item.size).toFixed(0)}px;--bob:${bob}s;--lag:${lag}s;${shape(item.kind, size.toFixed(0))}">${sprite(item.kind)}</span>`;
+          }).join("");
         }
-        const swimmer = document.createElement("span");
-        swimmer.className = `swimmer${item.left ? " to-left" : ""}${item.far ? " far" : ""}${item.tint ? ` tint-${item.tint}` : ""}`;
-        /* A height is a share of the zone. The anglerfish keeps to the open
-           water below the last words, so the text never hides its light. */
-        const y = between(item.y);
-        swimmer.style.setProperty("--y", item.open ? `calc(100% - var(--open-water) * ${(1 - y / 100).toFixed(3)})` : `${y.toFixed(1)}%`);
-        swimmer.style.setProperty("--off", `${Math.max(240, Math.ceil(item.size * 1.15) + 10)}px`);
-        const pace = (item.slow ? 70 : item.school ? 44 : 52) * (item.far ? 1.5 : 1);
-        swimmer.style.setProperty("--d", `${(pace + random() * 18).toFixed(1)}s`);
-        swimmer.style.setProperty("--delay", `${(-random() * pace).toFixed(1)}s`);
-        const count = item.school || 1;
-        let fish = "";
-        for (let i = 0; i < count; i += 1) {
-          const dx = count > 1 ? (random() * 2.6 * item.size).toFixed(0) : 0;
-          const dy = count > 1 ? ((random() - 0.5) * 1.6 * item.size).toFixed(0) : 0;
-          const bob = (2.4 + random() * 1.8).toFixed(2);
-          const lag = (-random() * 3).toFixed(2);
-          fish += `<span class="fish" style="--dx:${dx}px;--dy:${dy}px;--bob:${bob}s;--lag:${lag}s;${shape(item.kind, (item.size * (0.85 + random() * 0.3)).toFixed(0))}">${sprite(item.kind)}</span>`;
-        }
-        swimmer.innerHTML = fish;
-        layer.append(swimmer);
+        layer.append(animal);
       });
       zone.prepend(layer);
       layers.push(layer);
@@ -788,10 +805,10 @@
     requestAnimationFrame(lockToSwell);
   }
 
-  /* Words keep a ground of canvas, so nothing that swims or rises crosses
-     them while they are read. The deep zones set it in the style sheet. Here a
-     small plate lies behind each piece of text: above the animals and the
-     Flame shaft, and below the pale shafts, which cross it as a thin film. */
+  /* Words keep a ground of canvas, so no bubble and no Flame crosses them while
+     they are read. In the deep zones the style sheet sets it. Here one plate
+     lies behind each block of words: above the bubbles and the Flame shaft, and
+     below the pale shafts, which cross it as a thin film. */
 
   const WORDS = ".depth-tag, h1, h2, h3, p, .folio, .scroll-hint, .run-steps a, .outcomes li, .btn";
 
@@ -804,35 +821,45 @@
       return { zone, layer };
     });
 
-    /* What the words of an element cover, measured from its own corner. A
-       reveal moves the element, so its place comes from the layout. */
-    function covered(el) {
-      const range = document.createRange();
+    /* The lines that the words of an element cover, inside the zone. A reveal
+       moves the element, so its place comes from the layout. */
+    function lines(el, zone) {
+      let x = 0, y = 0;
+      for (let node = el; node && node !== zone; node = node.offsetParent) { x += node.offsetLeft; y += node.offsetTop; }
+      const range = document.createRange(), own = el.getBoundingClientRect();
       range.selectNodeContents(el);
-      const own = el.getBoundingClientRect();
-      const found = [];
-      for (const r of range.getClientRects()) {
-        if (r.width < 2) continue;
-        /* The lines of a paragraph belong together, two columns do not. */
-        const part = found.find(q => r.top < q.bottom + 12 && r.bottom > q.top - 12 && r.left < q.right + 40 && r.right > q.left - 40);
-        if (part) {
-          part.left = Math.min(part.left, r.left);
-          part.right = Math.max(part.right, r.right);
-          part.top = Math.min(part.top, r.top);
-          part.bottom = Math.max(part.bottom, r.bottom);
-        } else found.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
-      }
-      return found.map(q => [q.left - own.left, q.top - own.top, q.right - q.left, q.bottom - q.top]);
+      return [...range.getClientRects()].filter(r => r.width > 2).map(r => ({
+        left: x + r.left - own.left, right: x + r.right - own.left, top: y + r.top - own.top, bottom: y + r.bottom - own.top,
+      }));
+    }
+
+    /* Lines that stand close together make one plate, two columns do not. */
+    function blocks(list) {
+      const near = (a, b) => a.top < b.bottom + 40 && a.bottom > b.top - 40 && a.left < b.right + 40 && a.right > b.left - 40;
+      const plates = [];
+      list.forEach(line => {
+        let plate = line;
+        for (let i = plates.length - 1; i >= 0; i -= 1) {
+          if (!near(plate, plates[i])) continue;
+          const [other] = plates.splice(i, 1);
+          plate = { left: Math.min(plate.left, other.left), right: Math.max(plate.right, other.right), top: Math.min(plate.top, other.top), bottom: Math.max(plate.bottom, other.bottom) };
+          i = plates.length;
+        }
+        plates.push(plate);
+      });
+      return plates;
     }
 
     function lay() {
       grounds.forEach(({ zone, layer }) => {
-        layer.innerHTML = $all(WORDS, zone).filter(el => el.offsetParent && !el.closest(".bench, .story-stage, .visually-hidden")).map(el => {
-          let x = 0, y = 0;
-          for (let node = el; node && node !== zone; node = node.offsetParent) { x += node.offsetLeft; y += node.offsetTop; }
-          const drifts = el.closest(".section-head") ? ' class="drifts"' : "";
-          return covered(el).map(([left, top, width, height]) => `<b${drifts} style="left:${(x + left - 10).toFixed(0)}px;top:${(y + top - 12).toFixed(0)}px;width:${(width + 20).toFixed(0)}px;height:${(height + 24).toFixed(0)}px"></b>`).join("");
-        }).join("");
+        const words = $all(WORDS, zone).filter(el => el.offsetParent && !el.closest(".bench, .story-stage, .visually-hidden"));
+        /* The heading of a section drifts, and its plates go with it. A plate
+           reaches down to a slab that follows, so no scrap of light is left
+           between them. */
+        layer.innerHTML = [["drifts", true], ["", false]].map(([name, drifts]) => blocks(words
+          .filter(el => Boolean(el.closest(".section-head")) === drifts)
+          .flatMap(el => lines(el, zone)))
+          .map(q => `<b${name && ` class="${name}"`} style="left:${(q.left - 10).toFixed(0)}px;top:${(q.top - 12).toFixed(0)}px;width:${(q.right - q.left + 20).toFixed(0)}px;height:${(q.bottom - q.top + 32).toFixed(0)}px"></b>`).join("")).join("");
       });
     }
     let frame;
@@ -862,7 +889,7 @@
     if (!("IntersectionObserver" in window)) return;
     const watcher = new IntersectionObserver(entries => {
       entries.forEach(entry => entry.target.classList.toggle("is-resting", !entry.isIntersecting));
-    });
+    }, { rootMargin: "240px 0px" });
     layers.forEach(layer => watcher.observe(layer));
   }
 
