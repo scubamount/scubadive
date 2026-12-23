@@ -80,6 +80,145 @@ def test_share_card_uses_the_desktop_illustration():
     assert struct.unpack(">II", png[16:24]) == (1200, 630)
 
 
+def test_prints_fit_the_style_sheet():
+    # The style sheet runs through each strip by whole pictures, so its numbers and the files must agree.
+    folder = build_site.ASSETS / "prints"
+    size = {png.stem: struct.unpack(">II", png.read_bytes()[16:24]) for png in folder.glob("*.png")}
+    css = (build_site.ASSETS / "site.css").read_text(encoding="utf-8")
+    strips = re.findall(r"^\.critter\.([\w-]+) \{ --cols: (\d+); --rows: (\d+); --frames: (\d+);.*?url\(\"prints/([\w-]+)\.png", css, re.M)
+    assert len(strips) == 15
+    for kind, cols, rows, frames, name in strips:
+        assert kind == name and size[name] == (int(cols) * int(frames), int(rows)), kind
+    assert size["boat"] == (135, 34)
+    assert {size[f"floor-{layer}"] for layer in ("far", "mid", "near")} == {(640, 100)}
+    assert set(re.findall(r'url\("prints/([\w-]+)\.png"\)', css)) == set(size)
+    script = (build_site.ASSETS / "site.js").read_text(encoding="utf-8")
+    kinds = {kind for group in re.findall(r"kind: \[([^\]]+)\]", script) for kind in re.findall(r'"([\w-]+)"', group)}
+    assert kinds == {kind for kind, *_ in strips}
+
+
+def test_boat_flies_the_name_in_signal_flags():
+    outputs = build_site.build_site_outputs()
+    page = outputs["index.html"].decode()
+    boat = re.findall(r'<div class="boat" aria-hidden="true">.*', page)
+    assert len(boat) == 1
+    flown = [re.findall(r'<path class="(\w)" d="([^"]+)"', flag) for flag in re.findall(r"<i style=[^>]+>(<svg.*?</svg>)", boat[0])]
+    code = {tuple(map(tuple, parts)): letter for letter, parts in build_site.FLAGS.items()}
+    assert "".join(code[tuple(flag)] for flag in flown) == "SCUBADIVE"
+    assert all(b'class="boat"' not in html for name, html in outputs.items() if name.endswith(".html") and name != "index.html")
+
+
+def test_last_screen_links_the_family_on_the_home_page_only():
+    outputs = build_site.build_site_outputs()
+    page = outputs["index.html"].decode()
+    crew = re.search(r'<nav class="sc-crew dark" aria-label="Scuba Labs projects"><canvas aria-hidden="true"></canvas>(.*?)</nav>', page)
+    assert crew
+    assert re.findall(r'<a href="([^"]+)"[^>]*>([^<]+)</a>', crew[1]) == [
+        ("https://scubaos.pages.dev/", "Scuba OS"),
+        ("https://scubamount.github.io/scubadive/", "Scubadive"),
+        ("https://scubamount.github.io/agent-inflight/", "Agent Inflight"),
+        ("https://scuba-sc.github.io/sco-core/", "SCO Core"),
+        ("https://github.com/scuba-sc/sc-offline", "SC Offline"),
+        ("https://github.com/scuba-sc", "Scuba-SC"),
+    ]
+    assert re.findall(r'aria-current="page">([^<]+)<', crew[1]) == ["Scubadive"]
+    assert page.index('id="wiki"') < crew.start() < page.index("<footer")
+    for name, html_doc in outputs.items():
+        if name.endswith(".html") and name != "index.html":
+            assert b"sc-crew" not in html_doc and b"crew.js" not in html_doc and b'class="sea-floor"' in html_doc, name
+
+
+@pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
+def test_sun_and_light_in_browser(width, height):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base = "http://127.0.0.1/scubadive/"
+    with playwright.sync_playwright() as p:
+        chrome = os.environ.get("SCUBADIVE_TEST_BROWSER", p.chromium.executable_path)
+        if not Path(chrome).is_file():
+            pytest.skip("Install Playwright Chromium or set SCUBADIVE_TEST_BROWSER")
+        browser = p.chromium.launch(executable_path=chrome, headless=True)
+
+        def visit(script=None, **options):
+            context = browser.new_context(viewport={"width": width, "height": height}, **options)
+            page = context.new_page()
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.route("**/*", lambda route: route.fulfill(
+                path=build_site.DIST / route.request.url.removeprefix(base)
+            ) if route.request.url.startswith(base) else route.abort())
+            if script:
+                page.add_init_script(script)
+            page.goto(base + "index.html")
+            return page, errors
+
+        page, errors = visit()
+        page.wait_for_selector(".has-print.has-sun .sun-fall")
+        page.wait_for_timeout(500)
+        # The rows of the page that the lines of the sun cover, and the small text and controls below them.
+        rows = """() => {
+            const el = document.querySelector('.sun-fall'), box = el.getBoundingClientRect();
+            const cells = el.getContext('2d').getImageData(0, 0, el.width, el.height).data, on = [];
+            for (let i = 3; i < cells.length; i += 4) if (cells[i]) on.push(Math.floor(i / 4 / el.width));
+            const at = row => box.top + scrollY + row * box.height / el.height;
+            return on.length ? [at(on[0]), at(on.at(-1) + 1)] : null;
+        }"""
+        top = "el => el.getBoundingClientRect().top + scrollY"
+        first, second = page.locator(".hero h1").evaluate(top), page.locator(".hero h1 .mark").evaluate(top)
+        text = page.locator(".hero-copy p:not(.depth-tag)").first.evaluate(top)
+        _, low = page.evaluate(rows)
+        assert first < low < text and low < second + 40
+        # The pointer goes through every picture, and none of them is announced.
+        assert page.evaluate("""() => {
+            const r = document.querySelector('.sun-fall').getBoundingClientRect();
+            return document.elementFromPoint(r.left + r.width / 2, r.top + 20).closest('canvas, .boat') === null &&
+                [...document.querySelectorAll('canvas, .sun, .boat, .sealife, .sea-floor')].every(el => el.closest('[aria-hidden="true"]'));
+        }""")
+        # The light moves, and Pause motion stops it.
+        light = "() => document.querySelector('.hero .rays canvas').toDataURL()"
+        before = page.evaluate(light)
+        page.wait_for_function("before => document.querySelector('.hero .rays canvas').toDataURL() !== before", arg=before, timeout=4000)
+        page.locator("#motion-toggle").click()
+        page.wait_for_timeout(300)
+        before = page.evaluate(light)
+        page.wait_for_timeout(600)
+        assert page.evaluate(light) == before
+        # The scroll pulls the lines over the text, also while the water rests. Then the words are clean.
+        page.evaluate("window.scrollTo({top: innerHeight * .24, behavior: 'instant'})")
+        page.wait_for_timeout(1200)
+        assert page.evaluate(rows)[1] > text
+        page.evaluate("window.scrollTo({top: innerHeight * 1.05, behavior: 'instant'})")
+        page.wait_for_timeout(1500)
+        assert page.evaluate(rows) is None
+        assert not page.locator("#inside .rays, #evidence .rays, #wiki .rays").count()
+        assert not errors
+        page.context.close()
+
+        # Less motion: a still print, and the scroll leaves it alone.
+        page, errors = visit(reduced_motion="reduce")
+        page.wait_for_selector(".has-print.has-sun .sun-fall")
+        page.wait_for_timeout(500)
+        before = page.evaluate(rows)
+        page.evaluate("window.scrollTo(0, innerHeight * .3)")
+        page.wait_for_timeout(400)
+        assert page.evaluate(rows) == before and not errors
+        page.context.close()
+
+        # Without WebGL the light is drawn, and the sun and the crew are still prints.
+        page, errors = visit("""HTMLCanvasElement.prototype.getContext = (get => function (kind, ...rest) {
+            return kind === 'webgl2' ? null : get.call(this, kind, ...rest);
+        })(HTMLCanvasElement.prototype.getContext);""")
+        page.wait_for_selector(".sun-still")
+        assert page.locator(".rays > i").count() == 12 and page.locator(".guide-light").count() == 4
+        assert not page.locator(".has-print, .has-sun, .sc-crew.live").count() and not errors
+        page.context.close()
+
+        # Without scripts the page is complete.
+        page, _ = visit(java_script_enabled=False)
+        assert page.locator(".sc-crew a").count() == 6 and page.locator(".run-step").count() == 3
+        assert page.locator(".sc-crew a").last.bounding_box()["height"] > 200
+        browser.close()
+
+
 @pytest.mark.parametrize("width,height", [(1280, 800), (390, 844), (320, 640)])
 def test_replay_in_browser(width, height):
     playwright = pytest.importorskip("playwright.sync_api")
@@ -197,8 +336,10 @@ def test_walkthrough_and_hyperframes_share_export_frames():
     assert re.findall(r'class="viewport" data-view="(\w+)"', film) == frames
     assert re.findall(r'class="clip" data-start="(\d+)"', film) == ["0", "3", "6", "9"]
     assert 'data-duration="12"' in film
-    assert "data:font/woff2;base64," in film
-    assert 'src="https:' not in film
+    assert "data:font/woff2;base64," in film and "data:image/png;base64," in film
+    assert 'src="https:' not in film and 'url("prints/' not in film
+    # Each shot is deeper than the one before.
+    assert re.findall(r'<div class="water"><\w+ class="(?:critter )?(\w+)"', film) == ["sun", "clown", "turtle", "ray"]
 
 
 @pytest.mark.parametrize("scheme", ["dark", "light"])

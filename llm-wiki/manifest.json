@@ -107,11 +107,11 @@
       "sha256": "40927391cbfeceed1d20f8ab4ef2497e30e4ab25aea8122913afe191a9dbed34"
     },
     {
-      "bytes": 11389,
+      "bytes": 11565,
       "curated": false,
       "description": "Auto-generated test inventory grouped by test module.",
       "path": "reference-tests.md",
-      "sha256": "bc1da376dac379356a56e6be0740ce5ddfd1393dbb13279fe77b5e9ecca229cc"
+      "sha256": "656d6071c85106733b0b637a031d5a8007953c030ec99bfc95d89982c1fd957a"
     }
   ],
   "wiki": "scubadive LLM wiki"

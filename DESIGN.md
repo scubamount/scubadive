@@ -12,21 +12,24 @@ runs in the browser.
 An open-source systems project page for engineers and design-minded
 developers, told as one descent from the surface to the sea floor.
 
-- **Mood:** calm, dark and exact, like a dive computer at night.
-- **One idea per screen:** the first screen pairs one large title with a
-  working bench. Each later section is one depth zone.
-- **You travel through it:** depth is told by light, line, density and life.
-  The ground never changes colour.
+- **Mood:** dark, bold and exact, like a poster of a night dive.
+- **One picture per screen:** the first screen is a sun that melts into the sea
+  over one large title, beside a working bench. Each later section is one depth
+  zone. The last screen is the sea floor, where the name runs down to six divers.
+- **You travel through it:** depth is told by dots. Near the surface the dots of
+  the light stand close. Each zone has fewer, and at 25 m there are none. There
+  the dots of the snow begin. The ground never changes colour.
 
 ## Design system
 
 The site uses Flame Carbon 1.1.0 from
 [Scuba Labs](https://github.com/scubamount/scuba-labs), commit
 `bc7e030f215661b07ba9200abdae567dae3f1c70`. [`flame-carbon.json`](flame-carbon.json)
-lists every file that comes from it, with its SHA-256: the tokens, two
-typefaces with their licenses, the marks and the README header. Those copies
-are not edited here. `site/assets/tokens.css` holds the values, and
-`site/assets/site.css` uses them by name.
+lists every file that comes from it, with its SHA-256: the tokens, two typefaces
+with their licenses, the marks, the README header, the signal flags, and the shared
+parts `drip.js` (lines that run), `diver.js` and `crew.js` with `crew.css` (the last
+screen). Those copies are not edited here. `site/assets/tokens.css` holds the
+values, and `site/assets/site.css` uses them by name.
 
 ## Colour
 
@@ -36,15 +39,16 @@ are not edited here. `site/assets/tokens.css` holds the values, and
 | Surface, tile | `#22282D`, `#282D32` | Real parts only: the bench, code slabs, limit and figure cards |
 | Text | `#FFFFFF`, `#CAD0D3` | Type, and data in the drawings |
 | Divider, rule | `#8E9194`, `#525456` | The line around a part, and the line between rows |
-| Flame | `#FF7839` | The second line of the title, the main action, the selected or current part, and living light |
+| Flame | `#FF7839` | The sun and what runs from it, the second line of the title, the name at the end, the masks, the main action, the selected or current part, and living light |
 
 - White is data. Flame is where you are: the current step, stage, row, card
   or depth.
-- From 25 m down, the only Flame in the water is alive: the lure of the
-  anglerfish and a few sparks near the floor.
-- The drawings use flat steps mixed from the tokens (`--carbon-1`,
-  `--carbon-2`, `--paper-2`, `--ember`), and the light is a thin film of white.
-  There are no gradients, no glow, no blur, no shadows and no round corners.
+- From 25 m down to the floor, the only Flame in the water is alive: the lure of
+  the anglerfish and a few sparks.
+- A picture is a print: white, ink and Flame in cells of 2 or 3 px, shaded with
+  ordered dots. Behind words a dot is carbon `#3A4147`. The editor in the bench uses
+  flat steps mixed from the tokens (`--carbon-2`, `--paper-2`).
+- There are no gradients, no glow, no blur, no shadows and no round corners.
   Circles occur only in drawings.
 - Text that waits for its turn is `#8E9194`, 6.2:1 on canvas. No text is below
   4.5:1.
@@ -61,64 +65,88 @@ are not edited here. `site/assets/tokens.css` holds the values, and
 - Neither typeface has box-drawing characters. A text diagram keeps the
   reader's system mono.
 
+## The first screen
+
+- **The sun** stands half in the water, cut by the swell. From the waterline down it
+  runs in Flame lines. At rest they hang over the first line of the title and end
+  where the second one starts, so the sun seems to pour into “a desktop.” The scroll
+  pulls the lines longer, over all words and into the next part. Then they let go
+  and the words are clean.
+- `initSun` in `site.js` draws it with `drip.js` on three canvases: the disc behind
+  the surf, its lower half with lines behind the words, and lines over the words.
+  `choose` finds a place for the pattern where the lines take a third of the space of
+  a letter at most. At rest they never cover small text or a control.
+- **The sky** has seven stars, each a single cell. `--air` is the room between the
+  menu and the surf. A tall window gives it more. The sun is as large as the space
+  beside the menu allows (`--sun`), and in a low window the top edge crops it. Up to
+  980 px it stands below the menu.
+- **The dive boat** rides on the swell and flies SCUBADIVE in signal flags, from its
+  bow over the mast to its stern. The flag for A also means “diver down”. The flags
+  stay upright and square, and only the boat moves. In a narrow window it sails in
+  front of the sun, and there red prints ink.
+
 ## The water
 
-- **Header:** calm air with a low flat sun on wide screens.
 - **Waterline (0 m):** three swells roll at different speeds. Each is a plate
-  with an edge: grey, white and, in front, Flame. This is the strongest line on
-  the page. Under it, flat lenses of light move on a plane in perspective.
-- **Light:** one fan of shafts from a sun above the top-left corner, in page
-  coordinates: 5 broad, 11 main and 11 fine shafts that swing with the swells.
-  Each zone above 25 m draws its own slice of the same fan, so the shafts line
-  up across sections. A shaft is a flat plate with hard edges. It is whole at
-  0 m. On the way down it frays into long blades (5 m), then into needles
-  (10 m), then into the last glints (18 m). Nothing is left at 25 m. The pieces
-  get dimmer in steps. A blade that joins a shaft runs out in a point. A loose piece is a slim kite, at least 15 times as long as it is
-  wide. `FAN` and `BREAKUP` in `site.js` hold the numbers. A window under
-  700 px sees only the steep end of the fan, so it gets a few more steep shafts.
-- **One Flame shaft:** one of the main shafts is narrow and Flame. It is the
-  light that you follow down. It breaks up the same way and passes behind the
-  words. The pale shafts pass over them as a film.
+  with an edge: grey, white and, in front, Flame.
+- **Light:** one fan of shafts from above the top-left corner, in page coordinates:
+  5 broad, 11 main and 11 fine shafts that swing with the swells. It is printed as
+  ordered dots. The dots stand still on the grid of the screen while the light
+  moves through them. A shaft is whole at 0 m. On the way down it frays into long
+  blades (5 m), then into needles (10 m), then into the last points (18 m). `FAN` and
+  `BREAKUP` in `site.js` hold the numbers, and `INK` says how full each set is. Under
+  the surface, lenses of light lie on a plane that recedes to the horizon.
+- **How it is printed:** a WebGL canvas adds up the tones of all shafts, one value for
+  each cell. Then each cell compares its tone with its own threshold. `quiet` makes a
+  small picture of where the words are: around small text the dots thin out to
+  nothing, and behind a heading they are carbon. Each zone shows its slice. Twelve
+  prints a second are enough, and nothing is printed when no light is on the screen.
+- **Without WebGL 2** the same fan is drawn as flat plates that the style sheet
+  turns, with one Flame shaft among them.
+- **The line that you follow down** hangs from the edge of the sun, on a wide screen
+  between the title and the bench. It goes straight down behind the parts of the page
+  and breaks up like the light: whole, then dashes, then needles, then points. It
+  ends at 25 m.
 - **Thermocline (10 m):** seven swells lie closer and closer together and slide
   against each other. One is Flame. The stack closes as it scrolls in. In a tall
   window there is more room between the stack and the heading.
-- **Marine snow (from 25 m):** three layers of grey chips, short fibres and
-  small broken plates, in loose drifts. They fall at their own pace, far to
-  near. Each zone lays one more copy of the tiles over the last, so the snow
-  gets denser with depth. The snow is never white: that belongs to the animals.
-- **Sea floor:** three layers of rock, drawn as cut stone with a lit top, front
-  faces and a hatched side. The far layers rise behind the near one as the
-  floor comes in. They stay low enough for the anglerfish to pass above them.
+- **Marine snow (from 25 m):** three layers of single cells and small clumps, far to
+  near, that fall at their own pace. Each zone lays one more copy of the tiles over
+  the last, so the snow gets denser with depth. The snow is never white: that
+  belongs to the animals.
 - **Bubbles:** 38 rings, fewer with depth.
 
 ## The animals
 
-The script draws them as flat plates. Each part has a class that says what it
-is: `plate`, `shade`, `hollow`, `edge`, `line`, `hatch`, `white`. The style
-sheet gives the colours. An edge is 1.2 to 1.6 px at every size.
+Each animal is a print: a strip of pictures that shows one beat of its tail, its
+wings or its bell. The large ones are solids from distance functions, lit from the
+upper left like the divers. The small fish are drawn cell by cell. A margin of ink
+keeps each one apart from the dots behind it.
 
 | Depth | Animals |
 |---|---|
-| 0 m | Three schools of small fish |
-| 5 m | A Flame clownfish with a white band, a carbon reef fish, two tangs, a school |
-| 10 m | A sea turtle, 190 px, and a dark school |
-| 18 m | A manta, 260 px, and a dark school |
-| 25 m | Three jellyfish, 50 to 100 px, and lanternfish with white lights |
+| 0 m | Three schools of small fish. The first one crosses the sun |
+| 5 m | A Flame clownfish with white bands, a reef fish, two tangs, a school |
+| 10 m | A sea turtle and a dark school |
+| 18 m | A manta with white shoulders and a school |
+| 25 m | Three jellyfish and lanternfish with white lights |
 | 32 m | Two schools of lanternfish and a jellyfish |
-| 40 m | An anglerfish, 230 px, with a lit Flame lure and thin rings, and two schools |
+| 40 m | An anglerfish whose lure lights its face in Flame, and two schools |
 
 `SEA` in `site.js` says what lives in each zone, and where each animal is when
-its zone first comes into view.
+its zone first comes into view. The style sheet has the size of each picture.
 
+- **Whole cells:** an animal moves by whole cells, sideways and up and down, so its
+  dots stay sharp. A cell is a whole number of dots of the screen (`cellOf`), also at
+  125% and 150%.
 - **Open water:** each swimmer has a lane, a height at which no words run. So an
   animal is whole, or it passes behind a part that you can see: the bench, the
   editor, the gauge, a swell or a rock. The style sheet sets the lanes
   (`--lane-1`, `--lane-2` and so on) for each zone and window size.
 - **Between two sections** the page keeps water for them (`--foot`). The turtle
   and a school pass below First dive, the manta below the command list, the
-  lanternfish below the module table and the evidence. The anglerfish has the
-  water between the last words and the rocks (`--open-water`). Without motion
-  or script nothing swims, and the sections close up.
+  lanternfish below the module table and the evidence. Without motion or script
+  nothing swims, and the sections close up.
 - **Jellyfish** rise. From 1440 px they have the margin beside the text and the
   whole height of their zone. In narrower windows they rise in the open water
   below their section.
@@ -128,7 +156,24 @@ its zone first comes into view.
   them while they are read. `initGrounds` lays one plate behind each block of
   words in the upper zones. The style sheet does it for the step list and for
   the zones that pin.
-- `--life` draws all animals smaller on small screens.
+
+## The last screen
+
+The sea floor at night, one scene from back to front:
+
+1. Snow, a few Flame sparks and the far rocks.
+2. SCUBADIVE in Flame over the full width, with lines from the feet of its letters.
+   The scroll makes them longer.
+3. The anglerfish. It swims between the letters and the divers.
+4. Six divers with lit masks, one for each project. Each head follows the pointer, and
+   each diver is a link. This project is marked.
+5. The near rocks. They cover the lower bodies of the divers. On a phone the crew has
+   two rows, and the first one stands on a ledge of its own.
+6. The names of the projects, then the small footer.
+
+`--between` gives the scene the height of the window, so that name, divers and footer
+are one picture. The gauge at the right edge keeps its own water. The crew is only on
+the home page. The other pages end on the same rocks.
 
 ## The sections
 
@@ -167,28 +212,38 @@ its zone first comes into view.
   focus during playback. Suspend the clock offscreen or when hidden. Play is
   always available.
 - Hover takes 140 ms. Scroll scenes follow the scroll and never take it over.
-- **Pause motion** in the header stops everything that loops: surf, light,
-  bubbles, animals, snow, thermocline and the bench. The choice is kept in
-  `scubadive-motion` and applied before the first paint. The bench keeps its own
-  Play and Pause, so the demo can also play while the water rests.
+- **Pause motion** in the header stops everything that loops: surf, boat, light,
+  bubbles, animals, snow, thermocline and the bench. What follows the scroll goes
+  on. The choice is kept in `scubadive-motion` and applied before the first paint.
+  The bench keeps its own Play and Pause, so the demo can also play while the water
+  rests.
 - All loops are decorative, sit behind the content and take no pointer events.
-  Animals pause offscreen. Only transform and opacity animate.
-- With reduced motion there are no loops, bubbles, animals, holds or reveals.
-  The light and the water stay as a still picture, and scrolling still selects
-  each frame of the walkthrough. Without JavaScript all text and every section
-  are there.
-- The gauge, the sonar and the ascent warning are hidden from assistive
-  technology.
+  Animals pause offscreen. What moves on its own moves by transform, by opacity or
+  from one picture of a strip to the next.
+- With reduced motion there are no loops, bubbles, animals, holds or reveals, and
+  the first screen is a still print. The light and the water stay as a still
+  picture, and scrolling still selects each frame of the walkthrough. Without
+  JavaScript all text and every section are there, with still prints of the sun and
+  the crew.
+- In high contrast mode the prints go away.
+- The pictures, the gauge, the sonar and the ascent warning are hidden from
+  assistive technology, and the pointer goes through them.
 
 ## Pictures and film
 
-- **Site card:** `site/assets/og-card.png` (1200x630) shows the title and the
-  bench. `tools/render_og_card.py` renders it from `tools/og_card.html` with
-  Playwright. Render it again after a change to the style sheet, the editor or
-  the turtle.
+- **Prints:** `tools/prints.js` draws the boat, the still sun, the rocks, every
+  animal and the light of the film. `tools/render_prints.py` runs it in Chromium
+  through Playwright and writes one small PNG for each, with one pixel for each cell.
+  Those of the site are in `site/assets/prints`. Run it again after a change to
+  `prints.js` or to the drawings in `tools/rocks`.
+- **Rocks:** three layers that repeat every 640 cells. The nearer the layer, the
+  denser its dots. The far layers rise behind the near one as the floor comes in.
+- **Site card:** `site/assets/og-card.png` (1200x630) is the first screen: the sun,
+  the boat, the title and the bench. `tools/render_og_card.py` renders it from
+  `tools/og_card.html` with the scripts of the site. Render it again after a change
+  to the style sheet, the scripts, the prints or the editor.
 - **README header:** `docs/brand/github-header.png` comes from the design
   system.
 - **Film:** `tools/export_walkthrough.py` writes the four beats as a 1280x720
-  HyperFrames composition.
-- **Rocks:** `floor-far.svg`, `floor-mid.svg` and `floor-near.svg` repeat every
-  1920 px.
+  HyperFrames composition in one file. Each shot is deeper than the one before, with
+  fewer dots of light and the animals of that depth.
