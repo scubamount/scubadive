@@ -1,10 +1,10 @@
+<a href="https://scubamount.github.io/scubadive/"><img src="docs/brand/github-header.png" width="1280" height="320" alt="Scubadive. Give your AI a desktop."></a>
+
 # Scubadive
 
 **Give your AI a desktop.** Connect your own model to the mouse, keyboard
 and screen through Python. For apps without an API, your model can propose
 commands using the same menus and dialogs you use.
-
-![Scubadive highlights Export in a simulated report editor.](site/assets/og-card.png)
 
 [Project site](https://scubamount.github.io/scubadive/) · [Command language](llm-wiki/command-language.md) · [Python and HTTP examples](llm-wiki/recipes.md)
 
@@ -55,11 +55,15 @@ at the desktop origin.
 
 ## Try the export walkthrough
 
+![Scubadive highlights Export in a simulated report editor.](site/assets/og-card.png)
+
 Open [the local site](site/dist/index.html) in a browser. The desktop cycles
 through an export, a guide to the chart tool and a test of the Cancel button.
 Choose **Pause** to inspect a step. With reduced motion enabled, choose **Play**
 to start. Select **Watch it work** and scroll to follow the export from the
-File menu to Documents. The examples do not access your files or call a model.
+File menu to Documents. **Pause motion** in the page header stops everything
+that loops around the content. The examples do not access your files or call a
+model.
 
 From a checkout with Python 3.11 or newer, run the same input commands:
 

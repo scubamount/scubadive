@@ -1,142 +1,172 @@
-# Design direction: a dive down the page
+# Design: a night dive down the page
 
-Direction for the project site under `site/`, built by `tools/build_site.py`.
-The headline is “Give your AI a desktop.” The illustration answers why:
-export a report, find a tool without clicking, or test that Cancel works.
-The site replays Python memory events against an illustrated editor. Its
-Documents folder is part of the example. No model runs in the browser.
+This is the design of the project site under `site/`, built by
+`tools/build_site.py`. The headline is “Give your AI a desktop.” The
+illustration answers why: export a report, find a tool without clicking, or
+test that Cancel works. The site replays Python memory events against an
+illustrated editor. Its Documents folder is part of the example. No model
+runs in the browser.
 
 ## Reading
 
-Reading this as: open-source systems project page for engineers and
-design-minded developers, told as a single descent from the surface to the
-sea floor, dial ENERGY 4 / RHYTHM 3 / MOTION 3.
+An open-source systems project page for engineers and design-minded
+developers, told as one descent from the surface to the sea floor.
 
-## Identity and personality
+- **Mood:** calm, dark and exact, like a dive computer at night.
+- **One idea per screen:** the first screen pairs one large title with a
+  working bench. Each later section is one depth zone.
+- **You travel through it:** depth is told by light, line, density and life.
+  The ground never changes colour.
 
-- **Mood:** calm, cool and exact, like a dive computer. Technical without
-  terminal costume.
-- **Audience:** engineers who want to read the contract and run it locally.
-- **One idea per screen:** the hero pairs one oversized title with a working
-  dive-computer bench. Each later section is one depth zone in a single water
-  column. The page goes from sunlit shallows to dark water at the
-  thermocline and ends on the sea floor.
+## Design system
 
-## Palette (water column + 1 accent + 1 signal)
+The site uses Flame Carbon 1.0.1 from
+[Scuba Labs](https://github.com/scubamount/scuba-labs), commit
+`2dabed08d885f52d3b30832715660377ec4f84fd`. [`flame-carbon.json`](flame-carbon.json)
+lists every file that comes from it, with its SHA-256: the tokens, two
+typefaces with their licenses, the marks and the README header. Those copies
+are not edited here. `site/assets/tokens.css` holds the values, and
+`site/assets/site.css` uses them by name.
 
-- **Water column (light):** nine stops. The shallows run from the sunlit
-  surface `#EAF8F5` through `#CBECE9` to `#B0DFDD`. The thermocline at the
-  top of Get started drops to `#155E6D`, then the water darkens through
-  `#124F60`, `#0F4153`, `#0C3445` and `#09283A` to `#071D2A`. The floor is
-  `#04131C`. Each section is a gradient from its zone's top stop to its
-  bottom stop, so there are no bands.
-- **Water column (dark):** a night dive, from a moonlit `#0E3140` to
-  `#050E14` and a `#03090D` floor.
-- **Text:** abyss navy `#082029` (muted `#23444D`) in the shallows, foam
-  `#F2FAF9` (muted `#CFE7E6`) below the thermocline.
-- **Accent that loses its red:** red is the first colour water absorbs. The
-  accent is marker-buoy orange `#983007` in the shallows (`#FF6A2B` at
-  night), amber `#FFD3A3` below the thermocline, and the blue-green of
-  bioluminescence `#A8F6EA` in the logbook and on the sea floor.
-- **Signal:** `#0A5A62` in the shallows, `#A8F6EA` in dark water. Readouts
-  only: depth values, step counters, command syntax and measured figures.
-- **Bezel:** the bench and code slabs are always dark (`#0A1B23`) with the
-  orange accent, at every depth, like an instrument held up to the light.
-- Text pairs meet WCAG AA on the stops they sit on. The lowest pairs are
-  orange `#983007` on `#B0DFDD` (5.2:1) and amber `#FFD3A3` on `#155E6D`
-  (5.3:1).
+## Colour
 
-## Typography
+| Role | Token | Use |
+|---|---|---|
+| Canvas | `#080B0D` | One ground from the first pixel to the last, footer included |
+| Surface, tile | `#22282D`, `#282D32` | Real parts only: the bench, code slabs, limit and figure cards |
+| Text | `#FFFFFF`, `#CAD0D3` | Type, and data in the drawings |
+| Divider, rule | `#8E9194`, `#525456` | The line around a part, and the line between rows |
+| Flame | `#FF7839` | The second line of the title, the main action, the selected or current part, and living light |
 
-- **Instrument Sans (display, body and UI):** one variable family. Titles at
-  700 with tight tracking carry the voice; body at 400 to 600. Tracking stops
-  at -0.04em, with a little word spacing added back, so words never run
-  together at display size.
-- **IBM Plex Mono (commands and readouts):** commands, depth tags, gauge
-  values and table headers. Never used for headings or for sentences.
+- White is data. Flame is where you are: the current step, stage, row, card
+  or depth.
+- From 25 m down, the only Flame in the water is alive: the lure of the
+  anglerfish and a few sparks near the floor.
+- The drawings use flat steps mixed from the tokens (`--carbon-1`,
+  `--carbon-2`, `--paper-2`, `--ember`, `--light-1` to `--light-3`). There are
+  no gradients, no glow, no blur, no shadows and no round corners. Circles
+  occur only in drawings.
+- Text that waits for its turn is `#8E9194`, 6.2:1 on canvas. No text is below
+  4.5:1.
 
-## Composition and motif
+## Type
 
-- **Identity motif:** depth. Every home section carries a depth tag (`00 m`
-  to `40 m`) and a `data-depth` attribute. The tag's sonar dot pings once
-  when its section comes into view.
-- **Dive computer:** on wide screens a fixed gauge on the right reads the
-  depth at the middle of the viewport, with pressure in atmospheres
-  (`1 + depth / 10`). Scroll up fast and it flashes “Ascend slowly”. On
-  narrower screens it is a 4 px depth bar along the right edge.
-- **Hero (surface):** title and actions on the left, the bench on the right.
-  Light rays sway down from the surface. The waterline under the hero
-  swells.
-- **Walkthrough (05 m, safety stop):** keep the simulated editor in view
-  while four beats follow File, PDF, Save and Documents. Sonar rings drift
-  behind the editor, not behind the text. The same four frames drive the
-  HyperFrames export.
-- **Get started (10 m):** the thermocline. A left rail of steps and dark
-  code slabs with copy buttons.
-- **Command language (18 m):** a grid of limit readouts beside a tabbed
-  command reference.
-- **Inside (25 m):** the request loop drawn as a dashed dive profile, then the
-  module table with a bar for each module's line count. Marine snow starts
-  here.
-- **Evidence (32 m):** identity ledger on the left, measured figures as
-  readout cards on the right. Denser marine snow.
-- **Logbook (40 m):** the wiki index grouped by guides, topics and references,
-  with a faint bioluminescent glow. Pages go by their own headings, not their
-  file names.
-- **Footer (sea floor):** a ridge of sand and rock rises into the logbook.
-  “Ascend to the surface” returns to the top, which sets off the gauge's
-  ascent warning.
-- **Bubbles:** a few bubbles rise through each zone, fewer as the water gets
-  deeper. The script adds them, so no-JavaScript and reduced-motion visitors
-  get none.
-- **Sea life:** each zone has its own animals, drawn by the script and
-  swimming behind the content. A school of small fish at the surface, reef
-  fish in the shallows, a sea turtle at the thermocline, a darker mid-water
-  school, then jellyfish, lanternfish with glowing photophores and an
-  anglerfish with a lit lure at the logbook. Layers pause offscreen. No
-  JavaScript or reduced motion means no animals.
-- **Arrival:** each section announces itself. The depth tag pings, its rule
-  draws in and its depth counts up from the zone above. The gauge reads the
-  tags' own depths and names each zone beside the instrument for a moment
-  as you cross into it.
-- **Scroll reveal:** below the top, headings and text rise in as you reach
-  them, lists and steps arrive one after another, the module bars fill and
-  the evidence figures count up. Without the script or with reduced motion,
-  everything shows at once.
+- **Host Grotesk** for display and prose. Display type is uppercase at weight
+  750 with -0.045em tracking. `open_pairs()` in the generator gives the pairs
+  that would touch, such as K T and L A, a little more room.
+- Every section head has two lines. The bar in the generator's text marks the
+  break, for example `One command|per line.`
+- **Martian Mono** for commands, readouts and short labels, 13 px. It is never
+  used for sentences.
+- Neither typeface has box-drawing characters. A text diagram keeps the
+  reader's system mono.
 
-## Dials and motion reasons
+## The water
 
-- **ENERGY 4:** oversized title, dark bench and a full descent from light to
-  dark water carry the page. Accent stays rare.
-- **RHYTHM 3:** each zone has its own layout (split hero, scroll story, step
-  rail, readout grid, profile and table, ledger, index).
-- **MOTION 2:** the three scenarios loop on load. Keep each action in view
-  for 2.4 seconds and each outcome for 3.2 seconds. The format menu appears
-  for 720 ms. Pause when visitors step, select a tab or reset. Never move
-  keyboard focus during playback. Suspend the clock offscreen or when hidden.
-  Reduced motion disables automatic playback, drift, transitions and smooth
-  scrolling. Scrolling still selects each frame. Play is always available.
-- **MOTION 3, atmosphere:** rays, swell, bubbles, sea life, marine snow and
-  glow are slow loops behind the content, with no pointer events. Reduced
-  motion stops all of them and the script adds no bubbles or animals. The gauge, sonar and
-  ascent warning are hidden from assistive technology.
+- **Header:** calm air with a low flat sun on wide screens.
+- **Waterline (0 m):** three swells roll at different speeds. Each is a plate
+  with an edge: grey, white and, in front, Flame. This is the strongest line on
+  the page. Under it, flat lenses of light move on a plane in perspective.
+- **Light:** one fan of shafts from a sun above the top-left corner, in page
+  coordinates: 5 broad, 11 main and 11 fine shafts that swing with the swells.
+  Each zone above 25 m draws its own slice of the same fan, so the shafts line
+  up across sections. A shaft is a flat plate with hard edges. It is whole at
+  0 m and breaks up on the way down: long pieces at 5 m, short pieces at 10 m,
+  the last flecks at 18 m, nothing from 25 m. `BREAKUP` in `site.js` holds the
+  numbers.
+- **One Flame shaft:** one of the main shafts is narrow and Flame. It is the
+  light that you follow down. It breaks up the same way and passes behind the
+  words.
+- **Thermocline (10 m):** seven swells lie closer and closer together and slide
+  against each other. One is Flame. The stack closes as it scrolls in.
+- **Marine snow (from 25 m):** three layers of flat flecks, far to near, fall at
+  their own pace. Each zone lays one more copy of the tiles over the last, so
+  the snow gets denser with depth.
+- **Sea floor:** three layers of rock, drawn as cut stone with a lit top, front
+  faces and a hatched side. The far layers rise behind the near one as the
+  floor comes in.
+- **Bubbles:** 38 rings, fewer with depth.
 
-## Rule reasons
+## The animals
 
-- **Color:** pulled from water at depth, a marker buoy and a dive computer's
-  readout, with a full dark mode.
-- **Layout:** built from what each section contains: a real interactive bench,
-  a real grammar, real module inventory, real evidence, real commands.
-- **Typography:** two faces with distinct jobs.
-- **Spacing:** a 4 px base scale with section gaps that vary by density.
-- **Cards:** the bench, code slabs, limit readouts and evidence figures are
-  bordered; everything else sits on open water with rules and whitespace.
-- **Icons:** the reticle identifies Scubadive. Tool and folder icons locate
-  the controls referenced in the instructions.
-- **Radius:** 10 px on controls and slabs, 18 px on the bench, 999 px only on
-  the theme switch and the gauge.
-- **Shadow:** only under the bench, the walkthrough editor and the gauge, to
-  lift the instruments off the water.
-- **Social card:** `site/assets/og-card.png` is rendered from
-  `tools/og_card.html` with `tools/render_og_card.py` (Playwright). Re-render
-  it after a palette change.
+The script draws them as flat plates. Each part has a class that says what it
+is: `plate`, `shade`, `hollow`, `edge`, `line`, `hatch`, `white`. The style
+sheet gives the colours. An edge is 1.2 to 1.6 px at every size.
+
+| Depth | Animals |
+|---|---|
+| 0 m | Three schools of small fish |
+| 5 m | A Flame clownfish with a white band, a carbon reef fish, two tangs, a school |
+| 10 m | A sea turtle, 190 px, and a dark school |
+| 18 m | A manta, 260 px, and a dark school |
+| 25 m | Three jellyfish, 50 to 100 px, and lanternfish with white lights |
+| 32 m | Two schools of lanternfish and a jellyfish |
+| 40 m | An anglerfish, 230 px, with a lit Flame lure and thin rings, and two schools |
+
+They swim behind the content. Words keep a ground of canvas, so nothing
+crosses text while it is read: `initGrounds` lays a small plate behind each
+piece of text in the upper zones, and the style sheet does it in the zones that
+pin. The anglerfish keeps to the open water between the last words and the rock
+(`--open-water`), so its light stays in sight. `--life` draws all animals
+smaller on small screens.
+
+## The sections
+
+- **Depth tags:** every home section has a tag (`00 m` to `40 m`) and a
+  `data-depth` attribute. When a section comes in, the square on its tag pings,
+  its rule draws in and its depth counts up from the zone above.
+- **Gauge:** from 1380 px a fixed instrument at the right edge shows the depth,
+  a scale from 0 to 40 m and the pressure (`1 + depth / 10`). It reads the depth
+  at a line 32% from the top of the window. It names each zone for a moment.
+  Scroll up fast and it says “Ascend slowly”. Narrower screens get a 4 px bar.
+- **Bench:** one surface panel with one line around it. The editor inside is a
+  small poster of the palette: white and grey paper, carbon sea, Flame sun,
+  black whale tail, Flame selection with black text. It is always labelled
+  “Simulated desktop”.
+- **Walkthrough (5 m):** the editor stays in view while four beats follow File,
+  PDF, Save and Documents. Sonar rings with bearings drift behind it. The same
+  four frames drive the HyperFrames export.
+- **Get started (10 m):** a rail of steps and two code slabs with copy buttons.
+- **Command language (18 m):** limit readouts beside a tabbed command list.
+- **Inside (25 m):** the request loop as a dive profile, then a bar for the
+  length of each module.
+- **Evidence (32 m):** the identity ledger and four counted figures.
+- **Logbook (40 m):** the wiki index. Pages go by their own headings.
+- **Holds:** the last four sections pin in mid-screen for 1.1, 1.3, 1.5 and 1.0
+  window heights while the scroll plays their content. A part pins only when it
+  fits in the window height minus 48 px, from 700 px width. Keep the type sizes
+  of these sections in step with that limit.
+
+## Motion
+
+- The three scenarios of the bench loop on load. Keep each action in view for
+  2.4 seconds and each outcome for 3.2 seconds. The format menu shows for
+  720 ms. Pause when visitors step, select a tab or reset. Never move keyboard
+  focus during playback. Suspend the clock offscreen or when hidden. Play is
+  always available.
+- Hover takes 140 ms. Scroll scenes follow the scroll and never take it over.
+- **Pause motion** in the header stops everything that loops: surf, light,
+  bubbles, animals, snow and thermocline. The choice is kept in
+  `scubadive-motion` and applied before the first paint. The bench keeps its
+  own Pause.
+- All loops are decorative, sit behind the content and take no pointer events.
+  Animals pause offscreen. Only transform and opacity animate.
+- With reduced motion there are no loops, bubbles, animals, holds or reveals.
+  The light and the water stay as a still picture, and scrolling still selects
+  each frame of the walkthrough. Without JavaScript all text and every section
+  are there.
+- The gauge, the sonar and the ascent warning are hidden from assistive
+  technology.
+
+## Pictures and film
+
+- **Site card:** `site/assets/og-card.png` (1200x630) shows the title and the
+  bench. `tools/render_og_card.py` renders it from `tools/og_card.html` with
+  Playwright. Render it again after a change to the style sheet, the editor or
+  the turtle.
+- **README header:** `docs/brand/github-header.png` comes from the design
+  system.
+- **Film:** `tools/export_walkthrough.py` writes the four beats as a 1280x720
+  HyperFrames composition.
+- **Rocks:** `floor-far.svg`, `floor-mid.svg` and `floor-near.svg` repeat every
+  1920 px.
