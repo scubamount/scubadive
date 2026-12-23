@@ -1,7 +1,7 @@
 {
-  "design": "Scuba Labs / Flame Carbon 1.0.1",
+  "design": "Scuba Labs / Flame Carbon 1.1.0",
   "source": "https://github.com/scubamount/scuba-labs",
-  "commit": "2dabed08d885f52d3b30832715660377ec4f84fd",
+  "commit": "5c8248ecf33b022800a0790b3d5f27b299bb5887",
   "project": "scubadive",
   "files": {
     "site/assets/tokens.css": "tokens.css",
@@ -16,7 +16,7 @@
     "docs/brand/github-header.png": "templates/scubadive/github-header.png"
   },
   "sha256": {
-    "site/assets/tokens.css": "f65cd9770266ca194cd802922ad61b2ef9c1d9b4adc1791205da4ba3c0acc630",
+    "site/assets/tokens.css": "0426424b9f752480c7eca3d5dec036b7dde65e6b6115bb6654375934fd65bc6e",
     "site/assets/fonts/host-grotesk.woff2": "ce9c9db8a488852eb7e4a52f51fd8ce0c93ef61a8d3bfa054b509ec92958dcfe",
     "site/assets/fonts/martian-mono.woff2": "d0be3a78a854bcea53a9dc26b6620ba322eaa515ccbd92bb4b6ec20a3c91b291",
     "site/assets/fonts/HostGrotesk-OFL.txt": "552a7a934f1051e2375c395a77958cc25cc02bba1a66a0186c1e6f019f979d4e",
@@ -25,6 +25,6 @@
     "site/assets/favicon-32.png": "3ded06e7572c2362b5ff10fb68f3e1818cf306b59444f42e98f51d246f9da468",
     "site/assets/touch-icon.png": "f16f9e65c537c1a41f4443337033977b6d390544091e71a814638590bb7728ab",
     "docs/brand/badge-dark.svg": "83a8f702e2e84a942e7e6cfba3dc3319ce2209416a6bcf2b14f56993934a1f84",
-    "docs/brand/github-header.png": "fb7e723ebc5b5a0d1ed7c183e3f3a41bf414f4081d2d3eefed77b7e2c3c045a9"
+    "docs/brand/github-header.png": "9da823f162d927e8a2c8173d60412e6a9d654b8a552729a5717bfd6b81d13cdb"
   }
 }

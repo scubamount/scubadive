@@ -20,9 +20,9 @@ developers, told as one descent from the surface to the sea floor.
 
 ## Design system
 
-The site uses Flame Carbon 1.0.1 from
+The site uses Flame Carbon 1.1.0 from
 [Scuba Labs](https://github.com/scubamount/scuba-labs), commit
-`2dabed08d885f52d3b30832715660377ec4f84fd`. [`flame-carbon.json`](flame-carbon.json)
+`5c8248ecf33b022800a0790b3d5f27b299bb5887`. [`flame-carbon.json`](flame-carbon.json)
 lists every file that comes from it, with its SHA-256: the tokens, two
 typefaces with their licenses, the marks and the README header. Those copies
 are not edited here. `site/assets/tokens.css` holds the values, and
@@ -43,9 +43,9 @@ are not edited here. `site/assets/tokens.css` holds the values, and
 - From 25 m down, the only Flame in the water is alive: the lure of the
   anglerfish and a few sparks near the floor.
 - The drawings use flat steps mixed from the tokens (`--carbon-1`,
-  `--carbon-2`, `--paper-2`, `--ember`, `--light-1` to `--light-3`). There are
-  no gradients, no glow, no blur, no shadows and no round corners. Circles
-  occur only in drawings.
+  `--carbon-2`, `--paper-2`, `--ember`), and the light is a thin film of white.
+  There are no gradients, no glow, no blur, no shadows and no round corners.
+  Circles occur only in drawings.
 - Text that waits for its turn is `#8E9194`, 6.2:1 on canvas. No text is below
   4.5:1.
 
@@ -71,20 +71,24 @@ are not edited here. `site/assets/tokens.css` holds the values, and
   coordinates: 5 broad, 11 main and 11 fine shafts that swing with the swells.
   Each zone above 25 m draws its own slice of the same fan, so the shafts line
   up across sections. A shaft is a flat plate with hard edges. It is whole at
-  0 m and breaks up on the way down: long pieces at 5 m, short pieces at 10 m,
-  the last flecks at 18 m, nothing from 25 m. `BREAKUP` in `site.js` holds the
-  numbers.
+  0 m. On the way down it frays into long blades (5 m), then into needles
+  (10 m), then into the last glints (18 m). Nothing is left at 25 m. The pieces
+  get dimmer in steps. A blade that joins a shaft runs out in a point. A loose piece is a slim kite, at least 15 times as long as it is
+  wide. `FAN` and `BREAKUP` in `site.js` hold the numbers. A window under
+  700 px sees only the steep end of the fan, so it gets a few more steep shafts.
 - **One Flame shaft:** one of the main shafts is narrow and Flame. It is the
   light that you follow down. It breaks up the same way and passes behind the
-  words.
+  words. The pale shafts pass over them as a film.
 - **Thermocline (10 m):** seven swells lie closer and closer together and slide
-  against each other. One is Flame. The stack closes as it scrolls in.
-- **Marine snow (from 25 m):** three layers of flat flecks, far to near, fall at
-  their own pace. Each zone lays one more copy of the tiles over the last, so
-  the snow gets denser with depth.
+  against each other. One is Flame. The stack closes as it scrolls in. In a tall
+  window there is more room between the stack and the heading.
+- **Marine snow (from 25 m):** three layers of grey chips, short fibres and
+  small broken plates, in loose drifts. They fall at their own pace, far to
+  near. Each zone lays one more copy of the tiles over the last, so the snow
+  gets denser with depth. The snow is never white: that belongs to the animals.
 - **Sea floor:** three layers of rock, drawn as cut stone with a lit top, front
   faces and a hatched side. The far layers rise behind the near one as the
-  floor comes in.
+  floor comes in. They stay low enough for the anglerfish to pass above them.
 - **Bubbles:** 38 rings, fewer with depth.
 
 ## The animals
@@ -103,12 +107,28 @@ sheet gives the colours. An edge is 1.2 to 1.6 px at every size.
 | 32 m | Two schools of lanternfish and a jellyfish |
 | 40 m | An anglerfish, 230 px, with a lit Flame lure and thin rings, and two schools |
 
-They swim behind the content. Words keep a ground of canvas, so nothing
-crosses text while it is read: `initGrounds` lays a small plate behind each
-piece of text in the upper zones, and the style sheet does it in the zones that
-pin. The anglerfish keeps to the open water between the last words and the rock
-(`--open-water`), so its light stays in sight. `--life` draws all animals
-smaller on small screens.
+`SEA` in `site.js` says what lives in each zone, and where each animal is when
+its zone first comes into view.
+
+- **Open water:** each swimmer has a lane, a height at which no words run. So an
+  animal is whole, or it passes behind a part that you can see: the bench, the
+  editor, the gauge, a swell or a rock. The style sheet sets the lanes
+  (`--lane-1`, `--lane-2` and so on) for each zone and window size.
+- **Between two sections** the page keeps water for them (`--foot`). The turtle
+  and a school pass below Get started, the manta below the command list, the
+  lanternfish below the module table and the evidence. The anglerfish has the
+  water between the last words and the rocks (`--open-water`). Without motion
+  or script nothing swims, and the sections close up.
+- **Jellyfish** rise. From 1440 px they have the margin beside the text and the
+  whole height of their zone. In narrower windows they rise in the open water
+  below their section.
+- **Schools** are long, flat streams. `stream()` keeps a good length between two
+  fish, and a school bobs as one wave, so no two outlines cross.
+- **Grounds:** words lie on canvas, so no bubble, no snow and no Flame crosses
+  them while they are read. `initGrounds` lays one plate behind each block of
+  words in the upper zones. The style sheet does it for the step list and for
+  the zones that pin.
+- `--life` draws all animals smaller on small screens.
 
 ## The sections
 
@@ -122,10 +142,12 @@ smaller on small screens.
 - **Bench:** one surface panel with one line around it. The editor inside is a
   small poster of the palette: white and grey paper, carbon sea, Flame sun,
   black whale tail, Flame selection with black text. It is always labelled
-  “Simulated desktop”.
+  “Simulated desktop”. The read-out keeps one height through all steps, so the
+  first screen stands still while the demo plays.
 - **Walkthrough (5 m):** the editor stays in view while four beats follow File,
-  PDF, Save and Documents. Sonar rings with bearings drift behind it. The same
-  four frames drive the HyperFrames export.
+  PDF, Save and Documents. Sonar rings with bearings drift behind it, and the
+  fish swim between the rings and the editor. The same four frames drive the
+  HyperFrames export.
 - **Get started (10 m):** a rail of steps and two code slabs with copy buttons.
 - **Command language (18 m):** limit readouts beside a tabbed command list.
 - **Inside (25 m):** the request loop as a dive profile, then a bar for the
@@ -146,9 +168,9 @@ smaller on small screens.
   always available.
 - Hover takes 140 ms. Scroll scenes follow the scroll and never take it over.
 - **Pause motion** in the header stops everything that loops: surf, light,
-  bubbles, animals, snow and thermocline. The choice is kept in
-  `scubadive-motion` and applied before the first paint. The bench keeps its
-  own Pause.
+  bubbles, animals, snow, thermocline and the bench. The choice is kept in
+  `scubadive-motion` and applied before the first paint. The bench keeps its own
+  Play and Pause, so the demo can also play while the water rests.
 - All loops are decorative, sit behind the content and take no pointer events.
   Animals pause offscreen. Only transform and opacity animate.
 - With reduced motion there are no loops, bubbles, animals, holds or reveals.

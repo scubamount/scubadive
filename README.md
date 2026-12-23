@@ -62,7 +62,7 @@ through an export, a guide to the chart tool and a test of the Cancel button.
 Choose **Pause** to inspect a step. With reduced motion enabled, choose **Play**
 to start. Select **Watch it work** and scroll to follow the export from the
 File menu to Documents. **Pause motion** in the page header stops everything
-that loops around the content. The examples do not access your files or call a
+that loops, the demo too. The examples do not access your files or call a
 model.
 
 From a checkout with Python 3.11 or newer, run the same input commands:
