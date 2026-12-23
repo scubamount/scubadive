@@ -628,25 +628,27 @@
   /* The light: one fan of shafts from a sun above the top-left corner, in
      page coordinates. Every zone above the inside section draws its own slice
      of the same fan, so the shafts line up across section edges. A shaft is a
-     flat plate with hard edges. It is whole at the surface and breaks up on
-     the way down: long pieces, then short ones, then the last flecks. One
-     narrow shaft is Flame. The rays stay (still) when reduced motion is
-     requested. */
+     flat plate with hard edges. It is whole at the surface. On the way down it
+     frays into long blades, then into needles, then into the last glints, and
+     the pieces get dimmer in steps. One narrow shaft is Flame. The rays stay
+     (still) when reduced motion is requested. */
 
-  /* Direction in degrees from straight up, and half of the width in degrees. */
+  /* tone: how much white lies over the canvas. shafts: the direction in degrees
+     from straight up, and half of the width in degrees. A narrow window sees
+     only the steep end of the fan, so it gets the extra steep ones too. */
   const FAN = {
-    soft: [[112, 2.3], [127, 1.8], [141, 2.5], [156, 2], [170, 2.2]],
-    main: [[105.8, 0.8], [115, 0.5], [123, 1], [132.8, 0.4], [139.5, 0.8], [148, 0.5], [153.8, 0.85], [161.2, 0.4], [166.2, 0.65], [171.2, 0.4], [175.5, 0.5]],
-    fine: [[110, 0.22], [119.8, 0.18], [128.5, 0.3], [137.8, 0.15], [144.8, 0.26], [151.8, 0.15], [157.8, 0.26], [163.8, 0.15], [168.5, 0.22], [173.2, 0.15], [177.8, 0.15]],
+    soft: { tone: 0.044, shafts: [[112, 2.3], [127, 1.8], [141, 2.5], [156, 2], [170, 2.2]], steep: [[176.3, 1.2], [178.8, 0.7]] },
+    main: { tone: 0.076, shafts: [[105.8, 0.8], [115, 0.5], [123, 1], [132.8, 0.4], [139.5, 0.8], [148, 0.5], [153.8, 0.85], [161.2, 0.4], [166.2, 0.65], [171.2, 0.4], [175.5, 0.5]], steep: [[173.4, 0.4], [177.2, 0.35]] },
+    fine: { tone: 0.104, shafts: [[110, 0.22], [119.8, 0.18], [128.5, 0.3], [137.8, 0.15], [144.8, 0.26], [151.8, 0.15], [157.8, 0.26], [163.8, 0.15], [168.5, 0.22], [173.2, 0.15], [177.8, 0.15]], steep: [] },
   };
 
-  /* What is left of the light between two depths: the widest sliver, then the
-     length of a piece, the gap below it and the share of pieces that remain,
-     each from the top of the zone to its bottom. */
+  /* What is left of the light between two depths: the width of a piece, then
+     its length, the gap below it, the share of pieces that remain and their
+     share of the tone, each from the top of the zone to its bottom. */
   const BREAKUP = [
-    { sliver: 62, piece: [430, 280], gap: [50, 140], left: [1, 0.9] },
-    { sliver: 26, piece: [180, 84], gap: [90, 190], left: [0.7, 0.44] },
-    { sliver: 11, piece: [52, 14], gap: [130, 340], left: [0.5, 0.16] },
+    { wide: 58, long: [1300, 620], gap: [40, 200], left: [1, 0.8], dim: [1, 0.8] },
+    { wide: 30, long: [420, 200], gap: [120, 260], left: [0.72, 0.42], dim: [0.8, 0.6] },
+    { wide: 14, long: [120, 44], gap: [150, 360], left: [0.5, 0.14], dim: [0.6, 0.5] },
   ];
 
   function noise(...keys) {
@@ -656,26 +658,38 @@
     return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
   }
 
-  /* One shaft as pieces: [from angle, to angle, top, bottom], in page pixels.
-     The thermocline covers the first part of its zone, so the light goes on
-     below it. */
+  /* Where a shaft stands at a height of the page. */
+  const across = (sun, angle, y) => sun.x + (y - sun.y) * Math.tan(((180 - angle) * Math.PI) / 180);
+
+  /* One shaft as pieces, in page pixels: { from, to } are its edges as angles,
+     { top, bottom } its ends, tip the angle of its points, joined says that it
+     carries on from the shaft above, so its top is not a point. The
+     thermocline covers the first part of its zone, so the light goes on below
+     it. A narrow window sees few shafts, so they break into finer pieces. */
   function breakShaft(id, angle, half, sun, edges, cline) {
-    const spread = y => (y - sun.y) * (Math.tan(((180 - angle + half) * Math.PI) / 180) - Math.tan(((180 - angle - half) * Math.PI) / 180));
-    const pieces = [[angle - half, angle + half, sun.y + 40, edges[0]]];
+    const grain = Math.max(0.4, Math.min(1, innerWidth / 1280));
+    const width = (from, to, y) => across(sun, from, y) - across(sun, to, y);
+    const pieces = [{ from: angle - half, to: angle + half, top: sun.y + 40, bottom: edges[0], whole: true, dim: 1 }];
     BREAKUP.forEach((zone, band) => {
-      const top = edges[band] + (band === 1 ? cline : 0), bottom = edges[band + 1] + (band ? 0 : 40);
-      const slivers = Math.max(1, Math.min(48, Math.round(spread((top + bottom) / 2) / zone.sliver)));
-      for (let i = 0; i < slivers; i += 1) {
-        const from = angle - half + (2 * half * i) / slivers;
-        const to = from + (2 * half) / slivers;
-        /* The first pieces carry on from the shaft above, so it frays. */
-        let y = band ? top + noise(id, band, i, 0) * 260 : top;
-        for (let n = 1; y < bottom; n += 1) {
-          const t = (y - top) / (bottom - top);
-          const at = ([a, b]) => a + (b - a) * t;
-          const length = at(zone.piece) * (0.45 + noise(id, band, i, n) * 1.1);
-          if (noise(id, band, i, n, 7) < at(zone.left)) pieces.push([from, to, y, Math.min(bottom, y + length)]);
-          y += length + at(zone.gap) * (0.4 + noise(id, band, i, n, 3) * 1.2);
+      const top = edges[band] + (band === 1 ? cline : 0), bottom = edges[band + 1];
+      /* The needles of 10 m may reach into the next zone. The blades end at the
+         thermocline, and the glints where the dark begins. */
+      const end = band === 1 ? Infinity : bottom;
+      const count = Math.max(1, Math.min(48, Math.round(width(angle - half, angle + half, (top + bottom) / 2) / (zone.wide * grain))));
+      const edge = i => (i % count ? i + (noise(id, band, i, 5) - 0.5) * 0.8 : i) / count;
+      for (let i = 0; i < count; i += 1) {
+        const from = angle - half + 2 * half * edge(i), to = angle - half + 2 * half * edge(i + 1);
+        let y = band ? top + noise(id, band, i, 0) * zone.long[0] : top;
+        for (let n = 1; y < bottom - 20; n += 1) {
+          const t = (y - top) / (bottom - top), at = ([a, b]) => a + (b - a) * t;
+          const long = Math.min(at(zone.long) * (0.45 + noise(id, band, i, n) * 1.1), end - y);
+          if (noise(id, band, i, n, 7) < at(zone.left)) {
+            const joined = !band && n === 1, tip = from + (to - from) * (0.3 + noise(id, band, i, n, 9) * 0.4);
+            /* A loose piece stays at least 15 times as long as it is wide. */
+            const slim = joined ? 1 : Math.min(1, long / 15 / width(from, to, y + long / 3));
+            pieces.push({ from: tip + (from - tip) * slim, to: tip + (to - tip) * slim, tip, top: y, bottom: y + long, joined, dim: Math.round(at(zone.dim) * 10) / 10 });
+          }
+          y += long + at(zone.gap) * (0.4 + noise(id, band, i, n, 3) * 1.2);
         }
       }
     });
@@ -685,29 +699,32 @@
   function initRays() {
     const zones = $all("[data-depth]").filter(zone => Number(zone.dataset.depth) < 25);
     if (!zones.length) return;
-    const layers = zones.map(zone => {
-      const layer = document.createElement("div");
-      layer.className = "rays";
-      layer.setAttribute("aria-hidden", "true");
-      layer.innerHTML = Object.keys(FAN).map(set => `<i class="${set}"><svg focusable="false"><path/></svg></i>`).join("");
-      zone.prepend(layer);
-      return layer;
+    const layer = (name, parts) => zones.map(zone => {
+      const el = document.createElement("div");
+      el.className = name;
+      el.setAttribute("aria-hidden", "true");
+      el.innerHTML = parts;
+      zone.prepend(el);
+      return el;
     });
+    const rays = layer("rays", Object.keys(FAN).map(set => `<i class="${set}"></i>`).join(""));
     const surface = document.createElement("div");
     surface.className = "undersurface";
     surface.setAttribute("aria-hidden", "true");
     surface.innerHTML = '<div class="plane"><i></i><i></i></div>';
     zones[0].prepend(surface);
-    const guides = zones.map(zone => {
-      const layer = document.createElement("div");
-      layer.className = "guide-light";
-      layer.setAttribute("aria-hidden", "true");
-      layer.innerHTML = '<i><svg focusable="false"><path/></svg></i>';
-      zone.prepend(layer);
-      return layer;
-    });
+    const guides = layer("guide-light", "<i></i>");
     const floor = $("#inside") || zones.at(-1).nextElementSibling;
+    const token = name => getComputedStyle(root).getPropertyValue(name).trim();
     let drawn = "";
+
+    /* A set is one picture that the browser only has to turn. */
+    function paint(el, paths) {
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${paths}</svg>`;
+      el.style.backgroundImage = paths ? `url("data:image/svg+xml,${encodeURIComponent(svg)}")` : "none";
+    }
+
     function place() {
       const pageTop = zone => Math.round(zone.getBoundingClientRect().top + scrollY);
       const tops = zones.map(pageTop);
@@ -717,38 +734,44 @@
       drawn = key;
       const cline = ($(".thermocline")?.offsetHeight || 0) * 0.74;
       const sun = { x: Math.round(-innerWidth * 0.12), y: Math.round(-innerHeight * 0.5) };
-      const across = (angle, y) => sun.x + (y - sun.y) * Math.tan(((180 - angle) * Math.PI) / 180);
       /* The Flame shaft is the main one that stays on the screen longest. */
-      const guide = FAN.main.find(([angle]) => across(angle, edges.at(-1)) < innerWidth * 0.96) || FAN.main.at(-1);
-      const pieces = {};
-      Object.entries(FAN).forEach(([set, shafts], s) => {
-        pieces[set] = shafts.filter(shaft => shaft !== guide).flatMap(([angle, half], i) => breakShaft(s * 20 + i, angle, half, sun, edges, cline));
+      const guide = FAN.main.shafts.find(([angle]) => across(sun, angle, edges.at(-1)) < innerWidth * 0.96) || FAN.main.shafts.at(-1);
+      const pieces = Object.entries(FAN).map(([set, { shafts, steep }], s) => {
+        const fan = innerWidth < 700 ? [...shafts, ...steep] : shafts;
+        return [set, fan.filter(shaft => shaft !== guide).flatMap(([angle, half], i) => breakShaft(s * 20 + i, angle, half, sun, edges, cline))];
       });
-      pieces.guide = breakShaft(99, guide[0], 0.001, sun, edges, cline);
-      layers.forEach((layer, n) => {
+      const flame = breakShaft(99, guide[0], 0.001, sun, edges, cline);
+      /* The Flame shaft keeps a width in pixels and only doubles on its way
+         down: 3 to 6 on a wide screen, 2 to 4 on a phone. */
+      const thin = y => Math.min(1.5, 0.85 + innerWidth / 2000) * (1 + y / edges.at(-1));
+      const white = token("--sc-text"), accent = token("--sc-accent");
+
+      zones.forEach((zone, n) => {
         const top = tops[n], bottom = edges[n];
-        [layer, guides[n]].forEach(el => {
+        [rays[n], guides[n]].forEach(el => {
           el.style.setProperty("--sun-x", `${sun.x}px`);
           el.style.setProperty("--sun-y", `${sun.y - top}px`);
         });
         /* Each set sits in a box that is 240 px wider and 120 px higher. */
-        const point = (angle, y) => `${(across(angle, y) + 240).toFixed(1)} ${(y - top + 120).toFixed(1)}`;
-        const path = set => pieces[set]
-          .filter(([from, to, a, b]) => b > top - 120 && a < bottom + 120 && across(to, b) > -240 && across(to, a) < innerWidth + 240)
-          .map(([from, to, a, b]) => {
-            const y0 = Math.max(a, top - 120), y1 = Math.min(b, bottom + 120);
-            return `M${point(to, y0)}L${point(from, y0)} ${point(from, y1)} ${point(to, y1)}Z`;
-          }).join("");
-        Object.keys(FAN).forEach(set => $(`.${set} path`, layer).setAttribute("d", path(set)));
-        /* The Flame shaft keeps a width in pixels and only doubles on its way
-           down: 3 to 6 on a wide screen, 2 to 4 on a phone. */
-        const thin = Math.min(1.5, 0.85 + innerWidth / 2000);
-        $("path", guides[n]).setAttribute("d", pieces.guide.filter(([, , a, b]) => b > top - 120 && a < bottom + 120).map(([angle, , a, b]) => {
-          const y0 = Math.max(a, top - 120), y1 = Math.min(b, bottom + 120);
-          const at = y => [across(angle, y) + 240, thin * (1 + y / edges.at(-1)), y - top + 120];
-          const [x0, w0, v0] = at(y0), [x1, w1, v1] = at(y1);
-          return `M${(x0 - w0).toFixed(1)} ${v0.toFixed(1)}L${(x0 + w0).toFixed(1)} ${v0.toFixed(1)} ${(x1 + w1).toFixed(1)} ${v1.toFixed(1)} ${(x1 - w1).toFixed(1)} ${v1.toFixed(1)}Z`;
-        }).join(""));
+        const point = (x, y) => `${(x + 240).toFixed(1)} ${(y - top + 120).toFixed(1)}`;
+        const seen = list => list.filter(q => q.bottom > top - 120 && q.top < bottom + 120 && across(sun, q.to, q.bottom) > -240 && across(sun, q.to, q.top) < innerWidth + 240);
+        /* The outline of a piece. A whole shaft has square ends. A blade that
+           joins it runs out in a point over half of its length, and a loose
+           piece is a kite, widest at a third of the way down. */
+        const outline = (q, left, right, middle) => {
+          const at = share => q.top + (q.bottom - q.top) * share;
+          const ends = q.whole ? [[left, 0], [right, 0], [right, 1], [left, 1]]
+            : q.joined ? [[left, 0], [right, 0], [right, 0.5], [middle, 1], [left, 0.5]]
+            : [[middle, 0], [right, 0.34], [middle, 1], [left, 0.34]];
+          return `M${ends.map(([x, share]) => point(x(at(share)), at(share))).join("L")}Z`;
+        };
+        pieces.forEach(([set, list]) => {
+          const steps = new Map();
+          seen(list).forEach(q => steps.set(q.dim, (steps.get(q.dim) || "") + outline(q, ...[q.from, q.to, q.tip].map(angle => y => across(sun, angle, y)))));
+          paint($(`.${set}`, rays[n]), [...steps].map(([dim, d]) => `<path fill="${white}" fill-opacity="${(FAN[set].tone * dim).toFixed(4)}" d="${d}"/>`).join(""));
+        });
+        const d = seen(flame).map(q => outline(q, ...[-1, 1, 0].map(side => y => across(sun, guide[0], y) + side * Math.min(thin(y), (q.bottom - q.top) / 30)))).join("");
+        paint($("i", guides[n]), d && `<path fill="${accent}" d="${d}"/>`);
       });
     }
     let frame;
