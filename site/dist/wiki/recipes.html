@@ -14,43 +14,48 @@
   <meta property="og:image" content="https://scubamount.github.io/scubadive/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Give your AI a desktop. Scubadive highlights Export in an illustrated report editor.">
+  <meta property="og:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Recipes | Scubadive wiki">
   <meta name="twitter:description" content="Copy-paste usage recipes for CLI, Python, HTTP, and models.">
   <meta name="twitter:image" content="https://scubamount.github.io/scubadive/assets/og-card.png">
-  <meta name="twitter:image:alt" content="Give your AI a desktop. Scubadive highlights Export in an illustrated report editor.">
+  <meta name="twitter:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
+  <meta name="theme-color" content="#080B0D">
+  <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-  <link rel="preload" href="../assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <script>
-    try {
-      const pref = localStorage.getItem("scubadive-theme");
-      if (pref === "night" || (!pref && matchMedia("(prefers-color-scheme: dark)").matches))
-        document.documentElement.dataset.theme = "night";
-    } catch { /* The theme switch also works without storage. */ }
-  </script>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="../assets/touch-icon.png">
+  <link rel="preload" href="../assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/tokens.css">
   <link rel="stylesheet" href="../assets/site.css">
+  <script>
+    /* After the style sheets: with a script here, Safari too waits for them before it runs site.js. */
+    try {
+      if (localStorage.getItem("scubadive-motion") === "paused")
+        document.documentElement.dataset.motion = "paused";
+    } catch { /* The motion button also works without storage. */ }
+  </script>
 </head>
 <body class="">
 <a class="skip-link" href="#main">Skip to main content</a>
 
 <header class="site-header" id="top">
   <div class="container">
-    <a class="wordmark" href="../index.html" aria-label="Scubadive home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M4 10V4h6M22 4h6v6M28 22v6h-6M10 28H4v-6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8v16M8 16h16" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="12.5" y="12.5" width="7" height="7" fill="#FF6B45"/></svg><span>Scubadive</span></a>
+    <a class="wordmark" href="../index.html" aria-label="Scubadive home"><svg viewBox="3 15 58 35" width="46" height="28" aria-hidden="true"><path d="M7 15h50l4 4v21l-8 10H40l-8-8-8 8H11L3 40V19z" fill="#FF7839"/><path d="M12 24l7 7-7 7" fill="none" stroke="#080B0D" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter"/><g transform="translate(29 19) scale(.76)"><path d="M8 4v23l6-6 5 8 4-3-5-7 9-3z" fill="none" stroke="#080B0D" stroke-width="3.1" stroke-linecap="square" stroke-linejoin="miter"/></g></svg><span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
       <a href="../index.html#run">Run</a>
       <a href="../index.html#language">Language</a>
-      <a href="../index.html#inside">Inside</a>
+      <a href="../index.html#inside">Loop</a>
       <a href="../index.html#evidence">Evidence</a>
       <a href="../index.html#wiki">Wiki</a>
       <a href="https://github.com/scubamount/scubadive" target="_blank" rel="noopener">GitHub</a>
     </nav>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
+    <button class="motion-toggle" id="motion-toggle" type="button"><span class="to-pause">Pause motion</span><span class="to-play">Play motion</span></button>
   </div>
 </header>
 <main id="main">
 <div class="container wiki-layout">
-  <nav class="wiki-sidebar" aria-label="Documentation"><h2>Guides</h2><ul><li><a href="overview.html">Overview<span class="page-desc">What the project is, how it is laid out, and how to run it.</span></a></li><li><a href="agent-guide.html">Agent guide<span class="page-desc">How an LLM/agent should read this wiki and use the package.</span></a></li><li><a href="architecture.html">Architecture<span class="page-desc">Module map, data flow, and the session loop.</span></a></li><li><a href="command-language.html">Command language<span class="page-desc">The line-based desktop command language and its semantics.</span></a></li></ul><h2>Topics</h2><ul><li><a href="models.html">Models<span class="page-desc">User-supplied model providers and how to configure or add one.</span></a></li><li><a href="platforms.html">Platforms and evidence<span class="page-desc">Platform backends, capabilities, and platform dependencies.</span></a></li><li><a href="recipes.html" aria-current="page">Recipes<span class="page-desc">Copy-paste usage recipes for CLI, Python, HTTP, and models.</span></a></li><li><a href="glossary.html">Glossary<span class="page-desc">Terms used across the codebase and findings.</span></a></li></ul><h2>Reference</h2><ul><li><a href="reference-cli.html">CLI<span class="page-desc">CLI command and option reference (from scubadive.cli).</span></a></li><li><a href="reference-config.html">Configuration<span class="page-desc">Config / ModelSpec fields and defaults.</span></a></li><li><a href="reference-events.html">Wire events<span class="page-desc">Scubadive v1 event vocabulary and limits.</span></a></li><li><a href="reference-errors.html">Error strings<span class="page-desc">User-facing error strings with source locations.</span></a></li><li><a href="reference-schema.html">Task store schema<span class="page-desc">SQLite schema and TaskRecord fields.</span></a></li><li><a href="reference-tests.html">Tests<span class="page-desc">Test inventory grouped by test module.</span></a></li><li><a href="reference-symbols.html">Symbols<span class="page-desc">Module, class, and function index with docstrings.</span></a></li></ul><h2>Documents</h2><ul><li><a href="../docs/protocol.html">Protocol contract<span class="page-desc">docs/PROTOCOL.md</span></a></li><li><a href="../docs/architecture.html">Architecture<span class="page-desc">docs/ARCHITECTURE.md</span></a></li><li><a href="../findings.html">Reverse-engineering findings<span class="page-desc">FINDINGS.md</span></a></li></ul><h2>Site</h2><ul><li><a href="../index.html">Home<span class="page-desc">Overview, desktop demos, and source facts</span></a></li></ul></nav>
+  <nav class="wiki-sidebar" aria-label="Documentation"><h2>Guides</h2><ul><li><a href="overview.html">Overview<span class="page-desc">What the project is, how it is laid out, and how to run it.</span></a></li><li><a href="agent-guide.html">Agent guide<span class="page-desc">How an LLM/agent should read this wiki and use the package.</span></a></li><li><a href="architecture.html">Architecture<span class="page-desc">Module map, data flow, and the session loop.</span></a></li><li><a href="command-language.html">Command language<span class="page-desc">The line-based desktop command language and its semantics.</span></a></li></ul><h2>Topics</h2><ul><li><a href="models.html">Models<span class="page-desc">User-supplied model providers and how to configure or add one.</span></a></li><li><a href="platforms.html">Platforms and evidence<span class="page-desc">What each platform needs, and what has been tested on it.</span></a></li><li><a href="recipes.html" aria-current="page">Recipes<span class="page-desc">Copy-paste usage recipes for CLI, Python, HTTP, and models.</span></a></li><li><a href="glossary.html">Glossary<span class="page-desc">Terms used across the codebase and findings.</span></a></li></ul><h2>Reference</h2><ul><li><a href="reference-cli.html">CLI<span class="page-desc">CLI command and option reference (from scubadive.cli).</span></a></li><li><a href="reference-config.html">Configuration<span class="page-desc">Config / ModelSpec fields and defaults.</span></a></li><li><a href="reference-events.html">Wire events<span class="page-desc">Scubadive v1 event vocabulary and limits.</span></a></li><li><a href="reference-errors.html">Error strings<span class="page-desc">User-facing error strings with source locations.</span></a></li><li><a href="reference-schema.html">Task store schema<span class="page-desc">SQLite schema and TaskRecord fields.</span></a></li><li><a href="reference-tests.html">Tests<span class="page-desc">Test inventory grouped by test module.</span></a></li><li><a href="reference-symbols.html">Symbols<span class="page-desc">Module, class, and function index with docstrings.</span></a></li></ul><h2>Documents</h2><ul><li><a href="../docs/protocol.html">Protocol contract<span class="page-desc">docs/PROTOCOL.md</span></a></li><li><a href="../docs/architecture.html">Architecture<span class="page-desc">docs/ARCHITECTURE.md</span></a></li><li><a href="../findings.html">Reverse-engineering findings<span class="page-desc">FINDINGS.md</span></a></li></ul><h2>Site</h2><ul><li><a href="../index.html">Home<span class="page-desc">Overview, desktop demos, and source facts</span></a></li></ul></nav>
   <article class="wiki-article">
     <p class="wiki-back"><a href="../index.html#wiki">Back to the wiki index</a></p>
     <h1 id="recipes">Recipes</h1>
@@ -63,9 +68,9 @@ python3 -m scubadive replay two-clicks.jsonl</code></pre>
 <pre><code class="language-sh">python3 -m scubadive --config examples/config.toml models
 python3 -m scubadive --config examples/config.toml run --model echo &quot;rehearse&quot;
 python3 -m scubadive prompt --width 1920 --height 1080</code></pre>
-<p>The example <code>echo</code> always returns the same commands. For a real request, configure your own server and select <code>--model local</code> instead. See <a href="models.html">model transports</a> for what leaves the process. With no prompt, <code>run</code> reads one request per line. Enter <code>:quit</code> to stop. <code>--steps N</code> sets a decision limit, not a success criterion. A failed step makes the turn fail even if the model corrects it later.</p>
-<h3 id="changes-for-existing-callers">Changes for existing callers</h3>
-<ul><li><code>exec</code>, <code>run</code> and <code>Session</code> now rehearse in memory by default. A platform setting alone never authorizes native input. Missing explicit config files are errors. With no configured models, use <code>run --model echo</code> for the demo.</li><li><code>run --live</code> requires an interactive terminal. Check the exact action and current target before typing <code>y</code>. A proposal must be one command. Holds, button-down, timed key presses, confirmation timers, sleep and wait are not accepted. A supplied executor must have no pending confirmation. If an input is held, only <code>release</code> or <code>hangup</code> can pass review. <code>echo</code> cannot use <code>--live</code> or <code>--vision</code>. <code>exec --live</code> is for trusted literal commands only. It does not ask again.</li><li><code>run --vision</code> shares a full display <strong>before</strong> review. Close sensitive windows first. Live review compares the pointer and display size before dispatch. With vision it also compares the captured PNG. A clock or visible review terminal can cause a conservative rejection. Without vision it cannot detect another window at the same coordinates. Neither check locks focus.</li><li>To migrate Python code, pass <code>live=True</code> and a <code>review(command)</code> callback that returns <code>True</code> only on approval. <code>vision=True</code> enables capture. A caller-supplied <code>send(image=...)</code> is itself a request to share that PNG. The low-level <code>DesktopExecutor</code> sends directly to its supplied platform.</li><li>On failure, inspect <code>session.last_error</code> even when the result list is empty. CLI failures exit nonzero. <code>stop</code> and <code>hangup</code> skip the rest of the batch. Call <code>close()</code> to cancel remaining commands and gesture steps. A call already inside the adapter can finish. The executor still attempts to release held keys and buttons. Callers own stores they supply.</li></ul>
+<p>The example <code>echo</code> always returns the same commands. For a real request, configure your own server and select <code>--model local</code> instead. See <a href="models.html">model transports</a> for what leaves the process. With no prompt, <code>run</code> reads one request per line. Enter <code>:quit</code> to stop. <code>--steps N</code> sets the maximum number of decisions. A failed step makes the turn fail even if the model corrects it later.</p>
+<h3 id="live-input-and-capture">Live input and capture</h3>
+<ul><li><code>exec</code>, <code>run</code> and <code>Session</code> rehearse in memory by default. A platform setting alone never authorizes native input. Missing explicit config files are errors. With no configured models, use <code>run --model echo</code> for the demo.</li><li><code>run --live</code> requires an interactive terminal. Check the exact action and current target before typing <code>y</code>. A proposal must be one command. Holds, button-down, timed key presses, confirmation timers, sleep and wait are not accepted. A supplied executor must have no pending confirmation. If an input is held, only <code>release</code> or <code>hangup</code> can pass review. <code>echo</code> cannot use <code>--live</code> or <code>--vision</code>. <code>exec --live</code> is for trusted literal commands only. It does not ask again.</li><li><code>run --vision</code> shares a full display <strong>before</strong> review. Close sensitive windows first. Live review compares the pointer and display size before dispatch. With vision it also compares the captured PNG. A clock or visible review terminal can cause a conservative rejection. Without vision it cannot detect another window at the same coordinates. Neither check locks focus.</li><li>In Python, pass <code>live=True</code> and a <code>review(command)</code> callback that returns <code>True</code> only on approval. <code>vision=True</code> enables capture. A caller-supplied <code>send(image=...)</code> is itself a request to share that PNG. The low-level <code>DesktopExecutor</code> sends directly to its supplied platform.</li><li>On failure, inspect <code>session.last_error</code> even when the result list is empty. CLI failures exit nonzero. <code>stop</code> and <code>hangup</code> skip the rest of the batch. Call <code>close()</code> to cancel remaining commands and gesture steps. A call already inside the adapter can finish. The executor still attempts to release held keys and buttons. Callers own stores they supply.</li></ul>
 <h2 id="python-embedding">Python embedding</h2>
 <pre><code class="language-python">from contextlib import closing
 from scubadive import MemoryPlatform, ModelSpec, Session
@@ -83,7 +88,7 @@ with closing(Session(script, platform=screen)) as session:
 <h2 id="reading-a-record">Reading a record</h2>
 <p>Each JSON line describes a proposed action by category. The <code>decision</code> says whether Scubadive permitted, rejected or skipped it. The <code>effect</code> distinguishes a local operation, dismissal, dispatch, failure, rejection or skip. <code>reason</code> is a fixed code, never the raw error. <code>evidence</code> separates simulated actions from observed, mismatched or unverified input. <code>none</code> means no such evidence.</p>
 <p>If an action is interrupted, earlier results stay in the record. The attempted action has <code>effect=failed</code> and <code>reason=interrupted</code>. It might already have changed the app. Check the app before retrying. A final <code>release</code> row with <code>reason=cleanup_error</code> means a key or button may still be down.</p>
-<p>A record is a summary, not a screenshot, a restorable session or proof of origin. <code>replay</code> only displays validated rows. It does not load a config or run commands.</p>
+<p>A record is a summary. It holds no screenshots, cannot restore a session and does not prove where it came from. <code>replay</code> only displays validated rows. It does not load a config or run commands.</p>
 <h2 id="http-engine">HTTP engine</h2>
 <p>Start the loopback server with the offline configuration:</p>
 <pre><code class="language-sh">python3 -m scubadive --config examples/config.toml serve</code></pre>
@@ -161,14 +166,16 @@ python3 tools/build_site.py --check</code></pre>
   </article>
 </div></main>
 
+<div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>
 <footer class="site-footer">
   <div class="container">
-    <p>Scubadive is a clean-room Python desktop agent. MIT licensed.</p>
+    <p>Scubadive lets your AI model use your desktop. Open source, MIT licensed.</p>
     <nav aria-label="Footer">
       <a href="https://github.com/scubamount/scubadive" target="_blank" rel="noopener">Repository</a>
       <a href="../docs/protocol.html">Protocol</a>
       <a href="../findings.html">Findings</a>
       <a href="../index.html#wiki">Wiki</a>
+      <a href="https://scubalabs.pages.dev/" target="_blank" rel="noopener">Part of Scuba Labs</a>
       <a class="ascend" href="#top">Ascend to the surface ↑</a>
     </nav>
   </div>

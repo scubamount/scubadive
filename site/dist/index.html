@@ -4,76 +4,86 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scubadive: Give your AI a desktop.</title>
-  <meta name="description" content="Use your own model to control desktop apps. Watch a simulated PDF export, get visual guidance or test a dialog. Then try the Python commands locally.">
+  <meta name="description" content="Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.">
   <link rel="canonical" href="https://scubamount.github.io/scubadive/">
   <meta property="og:title" content="Scubadive: Give your AI a desktop.">
-  <meta property="og:description" content="Use your own model to control desktop apps. Watch a simulated PDF export, get visual guidance or test a dialog. Then try the Python commands locally.">
+  <meta property="og:description" content="Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://scubamount.github.io/scubadive/">
   <meta property="og:site_name" content="Scubadive">
   <meta property="og:image" content="https://scubamount.github.io/scubadive/assets/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Give your AI a desktop. Scubadive highlights Export in an illustrated report editor.">
+  <meta property="og:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Scubadive: Give your AI a desktop.">
-  <meta name="twitter:description" content="Use your own model to control desktop apps. Watch a simulated PDF export, get visual guidance or test a dialog. Then try the Python commands locally.">
+  <meta name="twitter:description" content="Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.">
   <meta name="twitter:image" content="https://scubamount.github.io/scubadive/assets/og-card.png">
-  <meta name="twitter:image:alt" content="Give your AI a desktop. Scubadive highlights Export in an illustrated report editor.">
+  <meta name="twitter:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
+  <meta name="theme-color" content="#080B0D">
+  <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
-  <script>
-    try {
-      const pref = localStorage.getItem("scubadive-theme");
-      if (pref === "night" || (!pref && matchMedia("(prefers-color-scheme: dark)").matches))
-        document.documentElement.dataset.theme = "night";
-    } catch { /* The theme switch also works without storage. */ }
-  </script>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/touch-icon.png">
+  <link rel="preload" href="assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/crew.css">
+  <link rel="stylesheet" href="assets/scene.css">
   <link rel="stylesheet" href="assets/site.css">
+  <script>
+    /* After the style sheets: with a script here, Safari too waits for them before it runs site.js. */
+    try {
+      if (localStorage.getItem("scubadive-motion") === "paused")
+        document.documentElement.dataset.motion = "paused";
+    } catch { /* The motion button also works without storage. */ }
+  </script>
 </head>
 <body class="home">
 <a class="skip-link" href="#main">Skip to main content</a>
 
-<header class="site-header" id="top">
+<header class="site-header sc-start" id="top">
+  <div class="sky" aria-hidden="true"><div class="sun"></div></div>
+  <div class="surf" aria-hidden="true"><i class="back"></i><i class="mid"></i></div>
+  <div class="boat" aria-hidden="true"><div class="rig"><svg class="line" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100 55.56 0 100 100"/></svg><i style="--x:0.0556;--t:0.100"><svg viewBox="0 0 8 8"><path class="w" d="M0 0h8v8h-8z"/><path class="s" d="M2.4 2.4h3.2v3.2h-3.2z"/></svg></i><i style="--x:0.1667;--t:0.300"><svg viewBox="0 0 8 8"><path class="s" d="M0 0h8v1.6h-8zM0 6.4h8v1.6h-8z"/><path class="w" d="M0 1.6h8v1.6h-8zM0 4.8h8v1.6h-8z"/><path class="f" d="M0 3.2h8v1.6h-8z"/></svg></i><i style="--x:0.2778;--t:0.500"><svg viewBox="0 0 8 8"><path class="f" d="M0 0h4v4h-4zM4 4h4v4h-4z"/><path class="w" d="M4 0h4v4h-4zM0 4h4v4h-4z"/></svg></i><i style="--x:0.3889;--t:0.700"><svg viewBox="0 0 8 8"><path class="f" d="M0 0h8L5.8 4 8 8H0z"/></svg></i><i style="--x:0.5000;--t:0.900"><svg viewBox="0 0 8 8"><path class="w" d="M0 0h4v8h-4z"/><path class="s" d="M4 0h4L5.8 4 8 8H4z"/></svg></i><i style="--x:0.6111;--t:0.875"><svg viewBox="0 0 8 8"><path class="g" d="M0 0h8v2h-8zM0 6h8v2h-8z"/><path class="s" d="M0 2h8v4h-8z"/></svg></i><i style="--x:0.7222;--t:0.625"><svg viewBox="0 0 8 8"><path class="g" d="M0 0h8v8h-8z"/><path class="k" d="M4 1.9a2.1 2.1 0 1 1 0 4.2a2.1 2.1 0 1 1 0-4.2z"/></svg></i><i style="--x:0.8333;--t:0.375"><svg viewBox="0 0 8 8"><path class="w" d="M0 0h8v8h-8z"/><path class="f" d="M0 0h1.20208L4 2.79792 6.79792 0H8v1.20208L5.20208 4 8 6.79792V8h-1.20208L4 5.20208 1.20208 8H0v-1.20208L2.79792 4 0 1.20208z"/></svg></i><i style="--x:0.9444;--t:0.125"><svg viewBox="0 0 8 8"><path class="s" d="M0 0h8v4h-8z"/><path class="f" d="M0 4h8v4h-8z"/></svg></i></div></div>
+  <div class="surf" aria-hidden="true"><i class="front"></i><i class="foam"></i></div>
   <div class="container">
-    <a class="wordmark" href="index.html" aria-label="Scubadive home"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M4 10V4h6M22 4h6v6M28 22v6h-6M10 28H4v-6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8v16M8 16h16" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="12.5" y="12.5" width="7" height="7" fill="#FF6B45"/></svg><span>Scubadive</span></a>
+    <a class="wordmark" href="index.html" aria-label="Scubadive home"><svg viewBox="3 15 58 35" width="46" height="28" aria-hidden="true"><path d="M7 15h50l4 4v21l-8 10H40l-8-8-8 8H11L3 40V19z" fill="#FF7839"/><path d="M12 24l7 7-7 7" fill="none" stroke="#080B0D" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter"/><g transform="translate(29 19) scale(.76)"><path d="M8 4v23l6-6 5 8 4-3-5-7 9-3z" fill="none" stroke="#080B0D" stroke-width="3.1" stroke-linecap="square" stroke-linejoin="miter"/></g></svg><span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
-      <a href="index.html#run">Run</a>
-      <a href="index.html#language">Language</a>
-      <a href="index.html#inside">Inside</a>
-      <a href="index.html#evidence">Evidence</a>
-      <a href="index.html#wiki">Wiki</a>
+      <a href="#run">Run</a>
+      <a href="#language">Language</a>
+      <a href="#inside">Loop</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#wiki">Wiki</a>
       <a href="https://github.com/scubamount/scubadive" target="_blank" rel="noopener">GitHub</a>
     </nav>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Dark mode</button>
+    <button class="motion-toggle" id="motion-toggle" type="button"><span class="to-pause">Pause motion</span><span class="to-play">Play motion</span></button>
   </div>
-  <div class="surf" aria-hidden="true"><i class="back"></i><i class="mid"></i><i class="front"></i><i class="foam"></i></div>
 </header>
 
 <main id="main">
-<div class="depth-gauge" aria-hidden="true"><output>00 m</output><div class="scale"></div><div class="marker"></div><span class="gauge-ata">1.0 ata</span><span class="gauge-alert">Ascend slowly</span></div>
-<section class="hero" data-depth="0">
+<div class="depth-gauge" aria-hidden="true"><output>00 m</output><div class="scale"><svg viewBox="0 0 16 40" preserveAspectRatio="none"><path d="M7 2h9M7 4h9M7 6h9M7 8h9M7 12h9M7 14h9M7 16h9M7 18h9M7 22h9M7 24h9M7 26h9M7 28h9M7 32h9M7 34h9M7 36h9M7 38h9"/><path class="long" d="M0 0h16M0 10h16M0 20h16M0 30h16M0 40h16"/></svg><b style="top:0%">0</b><b style="top:25%">10</b><b style="top:50%">20</b><b style="top:75%">30</b><b style="top:100%">40</b></div><div class="marker"></div><span class="gauge-ata">1.0 ata</span><span class="gauge-alert">Ascend slowly</span></div>
+<section class="hero sc-start" data-depth="0">
   <div class="container hero-grid">
     <div class="hero-copy">
-      <p class="depth-tag"><span class="depth-value">00 m</span><span>Surface / open-source computer use</span></p>
-      <h1>Give your AI <br>a desktop<span class="mark">.</span></h1>
-      <p>Scubadive lets your own AI model see your screen, operate applications and perform tasks using your mouse and keyboard.</p>
-      <p class="tagline"><span>Run locally.</span><span>Choose your model.</span><span>Stay in control.</span></p>
+      <p class="depth-tag"><span class="depth-value">00 m</span><span>Surface</span></p>
+      <h1>Give your AI <br><span class="mark">a des<span class="sc-open">k</span>top.</span></h1>
+      <p>Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source and written in Python.</p>
+      <p class="tagline"><span>Use a local model, and approve each command.</span></p>
       <div class="hero-actions">
-        <a class="btn" href="#walkthrough"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 0 13 7 1 14Z" fill="currentColor"/></svg>Watch it work</a>
-        <a class="btn btn--quiet" href="#run">Get started</a>
+        <a class="btn btn--accent" href="#walkthrough"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 0 13 7 1 14Z" fill="currentColor"/></svg>Watch it work</a>
+        <a class="btn btn--quiet" href="#run">Run it yourself</a>
       </div>
     </div>
     <section class="bench" id="bench" aria-label="Simulated desktop">
-      <div class="scenario-tabs" role="tablist" aria-label="Desktop scenarios"><button type="button" role="tab" id="tab-automation" data-scenario="automation" aria-controls="panel-bench" aria-selected="true" tabindex="0">Automation</button><button type="button" role="tab" id="tab-guide" data-scenario="guide" aria-controls="panel-bench" aria-selected="false" tabindex="-1">Visual assistance</button><button type="button" role="tab" id="tab-testing" data-scenario="testing" aria-controls="panel-bench" aria-selected="false" tabindex="-1">Software testing</button></div>
+      <div class="scenario-tabs" role="tablist" aria-label="Desktop scenarios"><button type="button" role="tab" id="tab-automation" data-scenario="automation" aria-controls="panel-bench" aria-selected="true" tabindex="0">Export a PDF</button><button type="button" role="tab" id="tab-guide" data-scenario="guide" aria-controls="panel-bench" aria-selected="false" tabindex="-1">Find a button</button><button type="button" role="tab" id="tab-testing" data-scenario="testing" aria-controls="panel-bench" aria-selected="false" tabindex="-1">Test a dialog</button></div>
       <div class="scenario-panel" id="panel-bench" role="tabpanel" aria-labelledby="tab-automation">
         <p id="request">Export this report as a PDF and save it to Documents.</p>
         <div class="viewport" data-view="file" id="demo-viewport">
           <svg class="desktop" viewBox="0 0 600 350" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
     <pattern id="contours" width="600" height="350" patternUnits="userSpaceOnUse">
-      <rect width="600" height="350" fill="var(--desk, #211e19)"/>
-      <g fill="none" stroke="var(--isobath, #464035)" stroke-width="1.2">
+      <rect width="600" height="350" fill="var(--sc-canvas)"/>
+      <g fill="none" stroke="var(--sc-surface)" stroke-width="1.4">
         <path id="coast" d="M-20 268Q75 236 98 158T237 70Q323 60 350 0T630 -57"/>
         <use href="#coast" y="-38"/><use href="#coast" y="-68"/><use href="#coast" y="-92"/>
         <use href="#coast" y="-116"/><use href="#coast" y="-138"/><use href="#coast" y="-161"/>
@@ -85,83 +95,81 @@
     </pattern>
     <clipPath id="panorama"><rect width="379" height="102"/></clipPath>
     <g id="reef" clip-path="url(#panorama)">
-      <rect width="379" height="102" fill="var(--sky, #ffcf97)"/>
-      <circle cx="261" cy="45" r="36" fill="var(--sun, #e8552f)"/>
-      <path fill="var(--cloud, #fff0c8)" d="M0 14h61l14 3H0zm115 20h74l-9 3h-78zm170-12h63l16 3h-82zM58 27h72l-8 2H41z"/>
-      <path d="M0 29l23-7 37 14 23-6 43 20 16-4 42 12H0zm379-12-30 6-22 18-15-2-39 19h106z" fill="var(--hill, #b57853)"/>
-      <path d="M0 35l26 2 14 7 22-2 16 8 25-3 35 12H0zm379-4-22 10-8-1-18 10-10-2-21 10h79z" fill="#405854"/>
-      <path fill="var(--surf, #408781)" d="M0 55h379v47H0z"/>
-      <path d="M215 56h87l-40 3 31 1-47 3 24 2-31 3 35 2-55 2 24-4-10-4 17-3z" fill="var(--reflection, #ffe4a5)"/>
-      <path d="M0 62q60-5 86 0t89 1l74 9 76-8 54 2v37H0z" fill="#24625f"/>
-      <path d="M0 66l34-2 26 5 80 2 54 7 88-3 54-5 43 2v31H0z" fill="#163d40"/>
-      <path d="M6 60h46m37 0h29m-7 6h43m152-5h42m-73 6h38M35 75h43m129 7h45m-140 4h35m136-6h61m-180 13h80m-37-20h25m-43-11h32" stroke="var(--foam, #abd3b5)" stroke-width="1.6"/>
-      <path d="M0 70l34 9 11-1 35 16 37 8H0zm379 2-30 4-8 10-28 4-19 12h85z" fill="#102c30"/>
-      <path d="M165 67q-3-15-11-19-24-4-32-21 10 7 29 6 14 0 22 11 4-10 17-12 17-2 24-10-2 18-24 25-11 6-12 20z" fill="#182e30"/>
-      <path d="M132 36q18 4 24 3t15 10m6-2q8-10 17-10" stroke="#568780" stroke-width="2" fill="none"/>
-      <path d="M134 68l19-3 6-5 5 5 7-2 12 2 7-5 5 5 15 3z" fill="#fff1ca"/>
-      <path d="M66 12q6-2 10 3 2-5 9-6m5 11q4-1 7 2 2-4 6-4m100-7q4-1 6 2 1-3 6-4" stroke="#292521" stroke-width="1.6" fill="none"/>
+      <rect width="379" height="102" fill="var(--sc-muted)"/>
+      <circle cx="261" cy="45" r="36" fill="var(--sc-accent)"/>
+      <path fill="var(--sc-text)" d="M0 14h61l14 3H0zm115 20h74l-9 3h-78zm170-12h63l16 3h-82zM58 27h72l-8 2H41z"/>
+      <path d="M0 29l23-7 37 14 23-6 43 20 16-4 42 12H0zm379-12-30 6-22 18-15-2-39 19h106z" fill="var(--sc-divider)"/>
+      <path d="M0 35l26 2 14 7 22-2 16 8 25-3 35 12H0zm379-4-22 10-8-1-18 10-10-2-21 10h79z" fill="var(--sc-rule)"/>
+      <path fill="var(--sc-tile)" d="M0 55h379v47H0z"/>
+      <path d="M215 56h87l-40 3 31 1-47 3 24 2-31 3 35 2-55 2 24-4-10-4 17-3z" fill="var(--sc-accent)"/>
+      <path d="M0 62q60-5 86 0t89 1l74 9 76-8 54 2v37H0z" fill="var(--sc-surface)"/>
+      <path d="M0 66l34-2 26 5 80 2 54 7 88-3 54-5 43 2v31H0z" fill="var(--carbon-2)"/>
+      <path d="M6 60h46m37 0h29m-7 6h43m152-5h42m-73 6h38M35 75h43m129 7h45m-140 4h35m136-6h61m-180 13h80m-37-20h25m-43-11h32" fill="none" stroke="var(--sc-divider)" stroke-width="1.6"/>
+      <path d="M0 70l34 9 11-1 35 16 37 8H0zm379 2-30 4-8 10-28 4-19 12h85z" fill="var(--sc-canvas)"/>
+      <path d="M165 67q-3-15-11-19-24-4-32-21 10 7 29 6 14 0 22 11 4-10 17-12 17-2 24-10-2 18-24 25-11 6-12 20z" fill="var(--sc-canvas)"/>
+      <path d="M132 36q18 4 24 3t15 10m6-2q8-10 17-10" stroke="var(--sc-divider)" stroke-width="1.6" fill="none"/>
+      <path d="M134 68l19-3 6-5 5 5 7-2 12 2 7-5 5 5 15 3z" fill="var(--sc-text)"/>
+      <path d="M66 12q6-2 10 3 2-5 9-6m5 11q4-1 7 2 2-4 6-4m100-7q4-1 6 2 1-3 6-4" stroke="var(--sc-canvas)" stroke-width="1.6" fill="none"/>
     </g>
-    <g id="folder"><path d="M0 3Q0 0 3 0h14l5 5h21q3 0 3 3v26H0Z" fill="#c88d4e"/><rect y="9" width="46" height="26" rx="3" fill="#f5c078"/></g>
-    <path id="check" d="m0 6 5 5L16 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="folder"><path d="M0 0h16l5 5h25v30H0Z" fill="var(--sc-rule)"/><path d="M0 10h46v25H0z" fill="var(--sc-divider)"/></g>
+    <path id="check" d="m0 6 5 5L16 0" fill="none" stroke="currentColor" stroke-width="3"/>
   </defs>
   <rect width="600" height="350" fill="url(#contours)"/>
-  <path d="M12 32V12h20m536 0h20v20m0 286v20h-20m-536 0H12v-20" stroke="#ff7148" stroke-width="2.5" fill="none"/>
+  <path d="M12 32V12h20m536 0h20v20m0 286v20h-20m-536 0H12v-20" stroke="var(--sc-text)" stroke-width="2.5" fill="none"/>
   <use href="#folder" x="529" y="49"/>
-  <text x="550" y="105" text-anchor="middle" fill="#fff7e9" font-size="16">Documents</text>
+  <text x="550" y="105" text-anchor="middle" fill="var(--sc-text)" font-size="16">Documents</text>
   <g class="editor">
-    <rect x="40" y="31" width="450" height="295" rx="9" fill="var(--frame, #d8cdbb)"/>
-    <path d="M40 40q0-9 9-9h432q9 0 9 9v36H40Z" fill="var(--glass, #fcf6e9)"/>
-    <circle cx="58" cy="57" r="5" fill="#c44822"/>
-    <g fill="var(--sheet-ink, #29231c)" font-size="18" font-weight="600"><text x="78" y="64">File</text><text x="130" y="64">Edit</text><text x="184" y="64">View</text></g>
-    <text x="469" y="63" text-anchor="end" fill="var(--sheet-muted, #5a5044)" font-size="16">Reef survey</text>
-    <g fill="none" stroke="var(--sheet-ink, #423a2f)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="40" y="31" width="450" height="295" fill="var(--sc-muted)"/>
+    <path d="M40 31h450v45H40Z" fill="var(--paper-2)"/>
+    <rect x="53" y="52" width="10" height="10" fill="var(--sc-divider)"/>
+    <g fill="var(--sc-canvas)" font-size="18" font-weight="600"><text x="78" y="64">File</text><text x="130" y="64">Edit</text><text x="184" y="64">View</text></g>
+    <text x="469" y="63" text-anchor="end" fill="var(--sc-rule)" font-size="16">Reef survey</text>
+    <g fill="none" stroke="var(--sc-canvas)" stroke-width="2.3">
       <path d="M80 90q16-4 16 8H83m0-13-5 6 6 3m36-4q-16-4-16 8h13m0-13 5 6-6 3M146 85v17m78-17v17m84-17v17M169 86h8a4 4 0 0 1 0 8h-8v-8 16h9a4 4 0 0 0 0-8h-8m31-8h9m-14 16h9m-4 0 6-16"/>
       <path d="M262 101v-8m9 8V85m9 16V90" stroke-width="5"/>
       <path d="M335 87h20m-20 7h14m-14 7h20m23-14h20m-17 7h14m-17 7h20m30-7h12m-6-6v12m14-6h12"/>
     </g>
-    <rect x="60" y="114" width="410" height="212" fill="var(--sheet, #fffaf0)"/>
-    <text x="76" y="155" font-size="38" font-weight="560" class="report-title" fill="var(--sheet-ink, #211d18)">Reef survey</text>
-    <text x="454" y="153" text-anchor="end" class="report-key" fill="var(--ink-line, #8b371e)" font-size="14">FIELD NOTES / 01</text>
+    <rect x="60" y="114" width="410" height="212" fill="var(--sc-text)"/>
+    <text x="76" y="155" font-size="38" class="report-title" fill="var(--sc-canvas)">Reef survey</text>
+    <text x="455" y="153" text-anchor="end" class="report-key" fill="var(--sc-rule)" font-size="12">PAGE 1</text>
     <use href="#reef" x="76" y="167"/>
-    <path d="M76 283h104m-104 10h183m-183 9h170m-170 9h132" fill="none" stroke="var(--isobath, #c5b9a5)" stroke-width="4"/>
-    <path d="M291 309l24-9 16 3 23-14 29 6 20-11 21 8 31-11v34H291Z" fill="var(--chart, #f6d9c2)"/>
-    <path d="M291 309l24-9 16 3 23-14 29 6 20-11 21 8 31-11" fill="none" stroke="var(--ink-line, #ba411e)" stroke-width="2.4"/>
+    <path d="M76 283h104m-104 10h183m-183 9h170m-170 9h132" fill="none" stroke="var(--sc-muted)" stroke-width="4"/>
+    <path d="M291 309l24-9 16 3 23-14 29 6 20-11 21 8 31-11v34H291Z" fill="var(--sc-muted)"/>
+    <path d="M291 309l24-9 16 3 23-14 29 6 20-11 21 8 31-11" fill="none" stroke="var(--sc-canvas)" stroke-width="2.4"/>
   </g>
   <g class="layer file-focus"><path d="M110 43C73 32 50 78 91 78s39-42 5-39" class="ink-line"/></g>
   <g class="layer file-menu" font-size="19">
-    <rect x="68" y="73" width="173" height="151" rx="6" fill="#211b16" opacity=".22"/>
-    <rect x="65" y="69" width="173" height="151" rx="6" fill="var(--sheet, #fffaf0)" stroke="#918473"/>
-    <g fill="var(--sheet-ink, #261e17)"><text x="82" y="97">New</text><text x="82" y="128">Open…</text><text x="82" y="207">Print…</text></g>
-    <g class="export-option"><rect x="71" y="145" width="161" height="36" fill="#b92e0c" rx="4"/><text x="82" y="169" fill="white">Export</text><path d="m212 157 6 6-6 6" fill="none" stroke="white" stroke-width="2"/></g>
-    <g class="formats"><rect x="235" y="144" width="130" height="83" rx="5" fill="var(--sheet, #fffaf0)" stroke="#918473"/><rect x="240" y="149" width="120" height="35" rx="3" fill="#b92e0c"/><text x="255" y="173" fill="white">PDF</text><text x="255" y="211" fill="var(--sheet-ink, #261e17)">Image</text></g>
+    <rect x="65" y="69" width="173" height="151" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/>
+    <g fill="var(--sc-canvas)"><text x="82" y="97">New</text><text x="82" y="128">Open…</text><text x="82" y="207">Print…</text></g>
+    <g class="export-option"><rect x="66" y="144" width="171" height="38" fill="var(--sc-accent)"/><text x="82" y="169" fill="var(--sc-on-accent)" font-weight="600">Export</text><path d="m214 157 6 6-6 6" fill="none" stroke="var(--sc-on-accent)" stroke-width="2.4"/></g>
+    <g class="formats"><rect x="238" y="143" width="130" height="83" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/><rect x="239" y="144" width="128" height="40" fill="var(--sc-accent)"/><text x="255" y="171" fill="var(--sc-on-accent)" font-weight="600">PDF</text><text x="255" y="211" fill="var(--sc-canvas)">Image</text></g>
   </g>
-  <g class="layer save-dialog" fill="var(--sheet-ink, #211d18)" font-size="19">
-    <rect x="40" y="31" width="450" height="295" rx="9" fill="#15110e" opacity=".5"/>
-    <rect x="97" y="72" width="390" height="216" rx="9" fill="var(--sheet, #fffaf0)" stroke="#726854"/>
-    <text x="121" y="109" font-size="25" font-weight="650">Export report</text>
-    <g class="pdf-option"><rect x="396" y="87" width="67" height="30" rx="3" fill="#b92e0c"/><text x="412" y="109" fill="white" font-weight="600">PDF</text></g>
-    <text x="122" y="157">Name</text><rect x="197" y="128" width="264" height="42" rx="3" stroke="var(--ink-line, #a23a1f)" stroke-width="2" fill="var(--glass, white)"/>
-    <text class="filename" x="210" y="156">Reef survey</text><text x="408" y="156" fill="var(--sheet-muted, #706557)">.pdf</text>
+  <g class="layer save-dialog" fill="var(--sc-canvas)" font-size="19">
+    <rect x="40" y="31" width="450" height="295" fill="var(--sc-canvas)" opacity=".6"/>
+    <rect x="97" y="72" width="390" height="216" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/>
+    <text x="121" y="109" font-size="25" font-weight="700" letter-spacing="-.4">Export report</text>
+    <g class="pdf-option"><rect x="396" y="87" width="67" height="30" fill="var(--sc-accent)"/><text x="411" y="109" fill="var(--sc-on-accent)" font-weight="700">PDF</text></g>
+    <text x="122" y="157">Name</text><rect x="197" y="128" width="264" height="42" stroke="var(--sc-accent)" stroke-width="2.6" fill="var(--sc-text)"/>
+    <text class="filename" x="210" y="156">Reef survey</text><text x="408" y="156" fill="var(--sc-rule)">.pdf</text>
     <text x="122" y="206">Save to</text><use href="#folder" transform="translate(206 188) scale(.55)"/><text x="244" y="206">Documents</text>
-    <rect x="274" y="233" width="99" height="38" rx="4" stroke="#897e6d" fill="none"/><text x="294" y="258">Cancel</text>
-    <rect x="385" y="233" width="77" height="38" rx="4" fill="var(--sheet-ink, #211d18)"/><text x="403" y="258" fill="var(--sheet, #fffaf0)">Save</text>
+    <rect x="274" y="233" width="99" height="38" stroke="var(--sc-canvas)" stroke-width="1.6" fill="none"/><text x="293" y="258">Cancel</text>
+    <rect x="385" y="233" width="77" height="38" fill="var(--sc-canvas)"/><text x="402" y="258" fill="var(--sc-text)" font-weight="600">Save</text>
   </g>
-  <g font-size="20" fill="#fffaf0" font-weight="600">
-    <g class="layer saved-note"><rect x="155" y="248" width="315" height="56" rx="5" fill="#16483d"/><use href="#check" x="177" y="269" color="#a2f3c7"/><text x="207" y="283">Reef survey.pdf saved</text></g>
-    <g class="layer cancelled-note"><rect x="240" y="248" width="230" height="56" rx="5" fill="#231f1a"/><text x="272" y="283">Export cancelled</text></g>
+  <g font-size="20" fill="var(--sc-text)" font-weight="600">
+    <g class="layer saved-note"><rect x="155" y="248" width="315" height="56" fill="var(--sc-canvas)"/><use href="#check" x="177" y="270" color="var(--sc-accent)"/><text x="207" y="283">Reef survey.pdf saved</text></g>
+    <g class="layer cancelled-note"><rect x="240" y="248" width="230" height="56" fill="var(--sc-canvas)"/><text x="272" y="283">Export cancelled</text></g>
   </g>
-  <g class="layer documents-window" font-size="20" fill="var(--sheet-ink, #211d18)">
-    <rect x="126" y="106" width="401" height="184" rx="9" fill="#251d19" opacity=".24"/>
-    <rect x="120" y="98" width="401" height="184" rx="9" fill="var(--sheet, #fffaf0)" stroke="#706557"/>
-    <use href="#folder" transform="translate(145 119) scale(.75)"/><text x="191" y="142" font-size="24" font-weight="600">Documents</text>
-    <path d="M120 163H521" stroke="#d6cbbb"/>
-    <g class="file-row"><rect x="137" y="184" width="366" height="72" fill="var(--row, #e1ebdf)" rx="4"/><path d="M155 197h25l10 10v34h-35z" fill="white" stroke="#988e80"/><rect x="150" y="211" width="42" height="20" fill="#b92e0c" rx="2"/><text x="155" y="226" fill="white" font-size="15" font-weight="700">PDF</text><text x="211" y="227" font-size="23">Reef survey.pdf</text><use href="#check" x="461" y="215" color="var(--tick, #145c39)"/></g>
+  <g class="layer documents-window" font-size="20" fill="var(--sc-canvas)">
+    <rect x="120" y="98" width="401" height="184" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/>
+    <use href="#folder" transform="translate(145 119) scale(.75)"/><text x="191" y="142" font-size="24" font-weight="700" letter-spacing="-.3">Documents</text>
+    <path d="M120 163H521" fill="none" stroke="var(--sc-divider)" stroke-width="1.6"/>
+    <g class="file-row"><rect x="137" y="184" width="366" height="72" fill="var(--paper-2)"/><path d="M155 197h25l10 10v34h-35z" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/><rect x="149" y="211" width="44" height="20" fill="var(--sc-accent)"/><text x="154" y="226.500" fill="var(--sc-on-accent)" font-size="15" font-weight="750">PDF</text><text x="211" y="227" font-size="23">Reef survey.pdf</text><use href="#check" x="461" y="216" color="var(--sc-canvas)"/></g>
     <text class="empty-folder" x="320" y="227" text-anchor="middle">This folder is empty.</text>
   </g>
-  <g class="layer tool-focus"><rect class="ink-line" x="56" y="78" width="414" height="32" rx="5"/></g>
+  <g class="layer tool-focus"><rect class="ink-line" x="56" y="78" width="414" height="32"/></g>
   <g class="layer chart-focus"><circle cx="271" cy="94" r="18" class="ink-line"/></g>
-  <g class="layer chart-hint"><path d="M271 111v20" stroke="var(--ink-line, #b92e0c)" stroke-width="3"/><rect x="202" y="126" width="150" height="43" rx="4" fill="#b92e0c"/><text x="223" y="155" fill="white" font-size="20" font-weight="600">Insert chart</text></g>
-  <g class="demo-cursor"><path d="M0 0 3 30l7-8 6 12 7-4-7-12 11-1z" fill="#1b1712" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></g>
+  <g class="layer chart-hint"><path d="M271 111v20" fill="none" stroke="var(--sc-accent)" stroke-width="3"/><rect x="202" y="126" width="150" height="43" fill="var(--sc-accent)"/><text x="219" y="155" fill="var(--sc-on-accent)" font-size="20" font-weight="700">Insert chart</text></g>
+  <g class="demo-cursor"><path d="M0 0 3 30l7-8 6 12 7-4-7-12 11-1z" fill="var(--sc-canvas)" stroke="var(--sc-text)" stroke-width="2.4"/></g>
 </svg>
           <div class="bench-readout"><span>Simulated desktop</span><code id="bench-command">move 92,60</code></div>
         </div>
@@ -170,28 +178,29 @@
           <span id="bench-result">Find the File menu in the report editor.</span>
         </div>
         <div class="bench-controls">
-          <button class="btn btn--accent btn--small" type="button" id="bench-play">Play</button>
+          <button class="btn btn--small" type="button" id="bench-play">Play</button>
           <button class="btn btn--quiet btn--small" type="button" id="bench-step">Next step</button>
           <button class="btn btn--quiet btn--small" type="button" id="bench-reset">Reset</button>
           <ol class="tape" id="bench-tape" aria-label="Jump to a step"></ol>
         </div>
-        <script id="bench-data" type="application/json">{"scenarios":[{"id":"automation","title":"Automation","prompt":"Export this report as a PDF and save it to Documents.","steps":[{"view":"file","result":"Find the File menu in the report editor.","actions":[{"command":"move 92,60","detail":{"x":92.0,"y":60.0,"duration_ms":121.262,"relative":false},"receipt":{"v":1,"target":"memory","action":"move","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[92.0,60.0],"files":[]},{"view":"export","result":"Open File and highlight Export.","actions":[{"command":"click 92,60","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[92.0,60.0],"files":[]},{"view":"pdf","result":"Choose PDF as the export format.","actions":[{"command":"click 126,165","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}},{"command":"click 296,165","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[296.0,165.0],"files":[]},{"view":"name","result":"Name the file Reef survey.pdf.","actions":[{"command":"text Reef survey","detail":{"text":"Reef survey"},"receipt":{"v":1,"target":"memory","action":"text","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[296.0,165.0],"files":[]},{"view":"saved","result":"Save the PDF to Documents.","actions":[{"command":"click 431,252","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[431.0,252.0],"files":["Reef survey.pdf"]},{"view":"documents","result":"Verified: Reef survey.pdf is in Documents.","actions":[{"command":"click 552,73","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[552.0,73.0],"files":["Reef survey.pdf"]}]},{"id":"guide","title":"Visual assistance","prompt":"Show me where to insert a chart. Don\u2019t change the report.","steps":[{"view":"toolbar","result":"Look at the toolbar above the report.","actions":[{"command":"rect 56,78,470,110 red","detail":{"id":"rect-1"},"receipt":{"v":1,"target":"memory","action":"rect","reason":"none","decision":"permitted","effect":"local","evidence":"simulated"}}],"pointer":[0.0,0.0],"files":[]},{"view":"chart","result":"Find the three vertical bars.","actions":[{"command":"circle 271,94,18 red","detail":{"id":"circle-2"},"receipt":{"v":1,"target":"memory","action":"circle","reason":"none","decision":"permitted","effect":"local","evidence":"simulated"}}],"pointer":[0.0,0.0],"files":[]},{"view":"hint","result":"That\u2019s Insert chart. The report hasn\u2019t changed.","actions":[{"command":"label 223,138 red : Insert chart","detail":{"id":"label-3"},"receipt":{"v":1,"target":"memory","action":"label","reason":"none","decision":"permitted","effect":"local","evidence":"simulated"}}],"pointer":[0.0,0.0],"files":[]}]},{"id":"testing","title":"Software testing","prompt":"Check that cancelling an export leaves Documents empty.","steps":[{"view":"export","result":"Open File and highlight Export.","actions":[{"command":"click 92,60","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[92.0,60.0],"files":[]},{"view":"pdf","result":"Choose PDF as the export format.","actions":[{"command":"click 126,165","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}},{"command":"click 296,165","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[296.0,165.0],"files":[]},{"view":"name","result":"Name the file Reef survey.pdf.","actions":[{"command":"text Reef survey","detail":{"text":"Reef survey"},"receipt":{"v":1,"target":"memory","action":"text","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[296.0,165.0],"files":[]},{"view":"cancelled","result":"Cancel instead of saving the file.","actions":[{"command":"click 324,252","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[324.0,252.0],"files":[]},{"view":"empty","result":"Passed: Cancel left Documents empty.","actions":[{"command":"click 552,73","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[552.0,73.0],"files":[]}]}]}</script>
+        <script id="bench-data" type="application/json">{"scenarios":[{"id":"automation","title":"Export a PDF","prompt":"Export this report as a PDF and save it to Documents.","steps":[{"view":"file","result":"Find the File menu in the report editor.","actions":[{"command":"move 92,60","detail":{"x":92.0,"y":60.0,"duration_ms":121.262,"relative":false},"receipt":{"v":1,"target":"memory","action":"move","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[92.0,60.0],"files":[]},{"view":"export","result":"Open File and highlight Export.","actions":[{"command":"click 92,60","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[92.0,60.0],"files":[]},{"view":"pdf","result":"Choose PDF as the export format.","actions":[{"command":"click 126,165","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}},{"command":"click 296,165","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[296.0,165.0],"files":[]},{"view":"name","result":"Name the file Reef survey.pdf.","actions":[{"command":"text Reef survey","detail":{"text":"Reef survey"},"receipt":{"v":1,"target":"memory","action":"text","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[296.0,165.0],"files":[]},{"view":"saved","result":"Save the PDF to Documents.","actions":[{"command":"click 431,252","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[431.0,252.0],"files":["Reef survey.pdf"]},{"view":"documents","result":"Verified: Reef survey.pdf is in Documents.","actions":[{"command":"click 552,73","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[552.0,73.0],"files":["Reef survey.pdf"]}]},{"id":"guide","title":"Find a button","prompt":"Show me where to insert a chart. Don\u2019t change the report.","steps":[{"view":"toolbar","result":"Look at the toolbar above the report.","actions":[{"command":"rect 56,78,470,110 red","detail":{"id":"rect-1"},"receipt":{"v":1,"target":"memory","action":"rect","reason":"none","decision":"permitted","effect":"local","evidence":"simulated"}}],"pointer":[0.0,0.0],"files":[]},{"view":"chart","result":"Find the three vertical bars.","actions":[{"command":"circle 271,94,18 red","detail":{"id":"circle-2"},"receipt":{"v":1,"target":"memory","action":"circle","reason":"none","decision":"permitted","effect":"local","evidence":"simulated"}}],"pointer":[0.0,0.0],"files":[]},{"view":"hint","result":"That\u2019s Insert chart. The report hasn\u2019t changed.","actions":[{"command":"label 223,138 red : Insert chart","detail":{"id":"label-3"},"receipt":{"v":1,"target":"memory","action":"label","reason":"none","decision":"permitted","effect":"local","evidence":"simulated"}}],"pointer":[0.0,0.0],"files":[]}]},{"id":"testing","title":"Test a dialog","prompt":"Check that cancelling an export leaves Documents empty.","steps":[{"view":"export","result":"Open File and highlight Export.","actions":[{"command":"click 92,60","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[92.0,60.0],"files":[]},{"view":"pdf","result":"Choose PDF as the export format.","actions":[{"command":"click 126,165","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}},{"command":"click 296,165","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[296.0,165.0],"files":[]},{"view":"name","result":"Name the file Reef survey.pdf.","actions":[{"command":"text Reef survey","detail":{"text":"Reef survey"},"receipt":{"v":1,"target":"memory","action":"text","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[296.0,165.0],"files":[]},{"view":"cancelled","result":"Cancel instead of saving the file.","actions":[{"command":"click 324,252","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[324.0,252.0],"files":[]},{"view":"empty","result":"Passed: Cancel left Documents empty.","actions":[{"command":"click 552,73","detail":{"button":"left","count":1},"receipt":{"v":1,"target":"memory","action":"click","reason":"none","decision":"permitted","effect":"dispatched","evidence":"simulated"}}],"pointer":[552.0,73.0],"files":[]}]}]}</script>
         <noscript>Enable JavaScript to play the desktop examples.</noscript>
       </div>
     </section>
   </div>
 </section>
 
-<section id="walkthrough" tabindex="-1" data-depth="5" aria-labelledby="walkthrough-title">
+<section class="sc-start" id="walkthrough" tabindex="-1" data-depth="5" aria-labelledby="walkthrough-title">
   <h2 class="visually-hidden" id="walkthrough-title">Export a report as a PDF</h2>
   <div class="container story-grid">
-    <figure class="story-stage">
-      <div class="stage-art">
+    <div class="story-pin">
+      <div class="stage-art" aria-hidden="true"></div>
+      <figure class="story-stage">
         <div class="viewport" data-view="export"><svg class="desktop" viewBox="0 0 600 350" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
     <pattern id="story-contours" width="600" height="350" patternUnits="userSpaceOnUse">
-      <rect width="600" height="350" fill="var(--desk, #211e19)"/>
-      <g fill="none" stroke="var(--isobath, #464035)" stroke-width="1.2">
+      <rect width="600" height="350" fill="var(--sc-canvas)"/>
+      <g fill="none" stroke="var(--sc-surface)" stroke-width="1.4">
         <path id="story-coast" d="M-20 268Q75 236 98 158T237 70Q323 60 350 0T630 -57"/>
         <use href="#story-coast" y="-38"/><use href="#story-coast" y="-68"/><use href="#story-coast" y="-92"/>
         <use href="#story-coast" y="-116"/><use href="#story-coast" y="-138"/><use href="#story-coast" y="-161"/>
@@ -203,126 +212,125 @@
     </pattern>
     <clipPath id="story-panorama"><rect width="379" height="102"/></clipPath>
     <g id="story-reef" clip-path="url(#story-panorama)">
-      <rect width="379" height="102" fill="var(--sky, #ffcf97)"/>
-      <circle cx="261" cy="45" r="36" fill="var(--sun, #e8552f)"/>
-      <path fill="var(--cloud, #fff0c8)" d="M0 14h61l14 3H0zm115 20h74l-9 3h-78zm170-12h63l16 3h-82zM58 27h72l-8 2H41z"/>
-      <path d="M0 29l23-7 37 14 23-6 43 20 16-4 42 12H0zm379-12-30 6-22 18-15-2-39 19h106z" fill="var(--hill, #b57853)"/>
-      <path d="M0 35l26 2 14 7 22-2 16 8 25-3 35 12H0zm379-4-22 10-8-1-18 10-10-2-21 10h79z" fill="#405854"/>
-      <path fill="var(--surf, #408781)" d="M0 55h379v47H0z"/>
-      <path d="M215 56h87l-40 3 31 1-47 3 24 2-31 3 35 2-55 2 24-4-10-4 17-3z" fill="var(--reflection, #ffe4a5)"/>
-      <path d="M0 62q60-5 86 0t89 1l74 9 76-8 54 2v37H0z" fill="#24625f"/>
-      <path d="M0 66l34-2 26 5 80 2 54 7 88-3 54-5 43 2v31H0z" fill="#163d40"/>
-      <path d="M6 60h46m37 0h29m-7 6h43m152-5h42m-73 6h38M35 75h43m129 7h45m-140 4h35m136-6h61m-180 13h80m-37-20h25m-43-11h32" stroke="var(--foam, #abd3b5)" stroke-width="1.6"/>
-      <path d="M0 70l34 9 11-1 35 16 37 8H0zm379 2-30 4-8 10-28 4-19 12h85z" fill="#102c30"/>
-      <path d="M165 67q-3-15-11-19-24-4-32-21 10 7 29 6 14 0 22 11 4-10 17-12 17-2 24-10-2 18-24 25-11 6-12 20z" fill="#182e30"/>
-      <path d="M132 36q18 4 24 3t15 10m6-2q8-10 17-10" stroke="#568780" stroke-width="2" fill="none"/>
-      <path d="M134 68l19-3 6-5 5 5 7-2 12 2 7-5 5 5 15 3z" fill="#fff1ca"/>
-      <path d="M66 12q6-2 10 3 2-5 9-6m5 11q4-1 7 2 2-4 6-4m100-7q4-1 6 2 1-3 6-4" stroke="#292521" stroke-width="1.6" fill="none"/>
+      <rect width="379" height="102" fill="var(--sc-muted)"/>
+      <circle cx="261" cy="45" r="36" fill="var(--sc-accent)"/>
+      <path fill="var(--sc-text)" d="M0 14h61l14 3H0zm115 20h74l-9 3h-78zm170-12h63l16 3h-82zM58 27h72l-8 2H41z"/>
+      <path d="M0 29l23-7 37 14 23-6 43 20 16-4 42 12H0zm379-12-30 6-22 18-15-2-39 19h106z" fill="var(--sc-divider)"/>
+      <path d="M0 35l26 2 14 7 22-2 16 8 25-3 35 12H0zm379-4-22 10-8-1-18 10-10-2-21 10h79z" fill="var(--sc-rule)"/>
+      <path fill="var(--sc-tile)" d="M0 55h379v47H0z"/>
+      <path d="M215 56h87l-40 3 31 1-47 3 24 2-31 3 35 2-55 2 24-4-10-4 17-3z" fill="var(--sc-accent)"/>
+      <path d="M0 62q60-5 86 0t89 1l74 9 76-8 54 2v37H0z" fill="var(--sc-surface)"/>
+      <path d="M0 66l34-2 26 5 80 2 54 7 88-3 54-5 43 2v31H0z" fill="var(--carbon-2)"/>
+      <path d="M6 60h46m37 0h29m-7 6h43m152-5h42m-73 6h38M35 75h43m129 7h45m-140 4h35m136-6h61m-180 13h80m-37-20h25m-43-11h32" fill="none" stroke="var(--sc-divider)" stroke-width="1.6"/>
+      <path d="M0 70l34 9 11-1 35 16 37 8H0zm379 2-30 4-8 10-28 4-19 12h85z" fill="var(--sc-canvas)"/>
+      <path d="M165 67q-3-15-11-19-24-4-32-21 10 7 29 6 14 0 22 11 4-10 17-12 17-2 24-10-2 18-24 25-11 6-12 20z" fill="var(--sc-canvas)"/>
+      <path d="M132 36q18 4 24 3t15 10m6-2q8-10 17-10" stroke="var(--sc-divider)" stroke-width="1.6" fill="none"/>
+      <path d="M134 68l19-3 6-5 5 5 7-2 12 2 7-5 5 5 15 3z" fill="var(--sc-text)"/>
+      <path d="M66 12q6-2 10 3 2-5 9-6m5 11q4-1 7 2 2-4 6-4m100-7q4-1 6 2 1-3 6-4" stroke="var(--sc-canvas)" stroke-width="1.6" fill="none"/>
     </g>
-    <g id="story-folder"><path d="M0 3Q0 0 3 0h14l5 5h21q3 0 3 3v26H0Z" fill="#c88d4e"/><rect y="9" width="46" height="26" rx="3" fill="#f5c078"/></g>
-    <path id="story-check" d="m0 6 5 5L16 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <g id="story-folder"><path d="M0 0h16l5 5h25v30H0Z" fill="var(--sc-rule)"/><path d="M0 10h46v25H0z" fill="var(--sc-divider)"/></g>
+    <path id="story-check" d="m0 6 5 5L16 0" fill="none" stroke="currentColor" stroke-width="3"/>
   </defs>
   <rect width="600" height="350" fill="url(#story-contours)"/>
-  <path d="M12 32V12h20m536 0h20v20m0 286v20h-20m-536 0H12v-20" stroke="#ff7148" stroke-width="2.5" fill="none"/>
+  <path d="M12 32V12h20m536 0h20v20m0 286v20h-20m-536 0H12v-20" stroke="var(--sc-text)" stroke-width="2.5" fill="none"/>
   <use href="#story-folder" x="529" y="49"/>
-  <text x="550" y="105" text-anchor="middle" fill="#fff7e9" font-size="16">Documents</text>
+  <text x="550" y="105" text-anchor="middle" fill="var(--sc-text)" font-size="16">Documents</text>
   <g class="editor">
-    <rect x="40" y="31" width="450" height="295" rx="9" fill="var(--frame, #d8cdbb)"/>
-    <path d="M40 40q0-9 9-9h432q9 0 9 9v36H40Z" fill="var(--glass, #fcf6e9)"/>
-    <circle cx="58" cy="57" r="5" fill="#c44822"/>
-    <g fill="var(--sheet-ink, #29231c)" font-size="18" font-weight="600"><text x="78" y="64">File</text><text x="130" y="64">Edit</text><text x="184" y="64">View</text></g>
-    <text x="469" y="63" text-anchor="end" fill="var(--sheet-muted, #5a5044)" font-size="16">Reef survey</text>
-    <g fill="none" stroke="var(--sheet-ink, #423a2f)" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="40" y="31" width="450" height="295" fill="var(--sc-muted)"/>
+    <path d="M40 31h450v45H40Z" fill="var(--paper-2)"/>
+    <rect x="53" y="52" width="10" height="10" fill="var(--sc-divider)"/>
+    <g fill="var(--sc-canvas)" font-size="18" font-weight="600"><text x="78" y="64">File</text><text x="130" y="64">Edit</text><text x="184" y="64">View</text></g>
+    <text x="469" y="63" text-anchor="end" fill="var(--sc-rule)" font-size="16">Reef survey</text>
+    <g fill="none" stroke="var(--sc-canvas)" stroke-width="2.3">
       <path d="M80 90q16-4 16 8H83m0-13-5 6 6 3m36-4q-16-4-16 8h13m0-13 5 6-6 3M146 85v17m78-17v17m84-17v17M169 86h8a4 4 0 0 1 0 8h-8v-8 16h9a4 4 0 0 0 0-8h-8m31-8h9m-14 16h9m-4 0 6-16"/>
       <path d="M262 101v-8m9 8V85m9 16V90" stroke-width="5"/>
       <path d="M335 87h20m-20 7h14m-14 7h20m23-14h20m-17 7h14m-17 7h20m30-7h12m-6-6v12m14-6h12"/>
     </g>
-    <rect x="60" y="114" width="410" height="212" fill="var(--sheet, #fffaf0)"/>
-    <text x="76" y="155" font-size="38" font-weight="560" class="report-title" fill="var(--sheet-ink, #211d18)">Reef survey</text>
-    <text x="454" y="153" text-anchor="end" class="report-key" fill="var(--ink-line, #8b371e)" font-size="14">FIELD NOTES / 01</text>
+    <rect x="60" y="114" width="410" height="212" fill="var(--sc-text)"/>
+    <text x="76" y="155" font-size="38" class="report-title" fill="var(--sc-canvas)">Reef survey</text>
+    <text x="455" y="153" text-anchor="end" class="report-key" fill="var(--sc-rule)" font-size="12">PAGE 1</text>
     <use href="#story-reef" x="76" y="167"/>
-    <path d="M76 283h104m-104 10h183m-183 9h170m-170 9h132" fill="none" stroke="var(--isobath, #c5b9a5)" stroke-width="4"/>
-    <path d="M291 309l24-9 16 3 23-14 29 6 20-11 21 8 31-11v34H291Z" fill="var(--chart, #f6d9c2)"/>
-    <path d="M291 309l24-9 16 3 23-14 29 6 20-11 21 8 31-11" fill="none" stroke="var(--ink-line, #ba411e)" stroke-width="2.4"/>
+    <path d="M76 283h104m-104 10h183m-183 9h170m-170 9h132" fill="none" stroke="var(--sc-muted)" stroke-width="4"/>
+    <path d="M291 309l24-9 16 3 23-14 29 6 20-11 21 8 31-11v34H291Z" fill="var(--sc-muted)"/>
+    <path d="M291 309l24-9 16 3 23-14 29 6 20-11 21 8 31-11" fill="none" stroke="var(--sc-canvas)" stroke-width="2.4"/>
   </g>
   <g class="layer file-focus"><path d="M110 43C73 32 50 78 91 78s39-42 5-39" class="ink-line"/></g>
   <g class="layer file-menu" font-size="19">
-    <rect x="68" y="73" width="173" height="151" rx="6" fill="#211b16" opacity=".22"/>
-    <rect x="65" y="69" width="173" height="151" rx="6" fill="var(--sheet, #fffaf0)" stroke="#918473"/>
-    <g fill="var(--sheet-ink, #261e17)"><text x="82" y="97">New</text><text x="82" y="128">Open…</text><text x="82" y="207">Print…</text></g>
-    <g class="export-option"><rect x="71" y="145" width="161" height="36" fill="#b92e0c" rx="4"/><text x="82" y="169" fill="white">Export</text><path d="m212 157 6 6-6 6" fill="none" stroke="white" stroke-width="2"/></g>
-    <g class="formats"><rect x="235" y="144" width="130" height="83" rx="5" fill="var(--sheet, #fffaf0)" stroke="#918473"/><rect x="240" y="149" width="120" height="35" rx="3" fill="#b92e0c"/><text x="255" y="173" fill="white">PDF</text><text x="255" y="211" fill="var(--sheet-ink, #261e17)">Image</text></g>
+    <rect x="65" y="69" width="173" height="151" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/>
+    <g fill="var(--sc-canvas)"><text x="82" y="97">New</text><text x="82" y="128">Open…</text><text x="82" y="207">Print…</text></g>
+    <g class="export-option"><rect x="66" y="144" width="171" height="38" fill="var(--sc-accent)"/><text x="82" y="169" fill="var(--sc-on-accent)" font-weight="600">Export</text><path d="m214 157 6 6-6 6" fill="none" stroke="var(--sc-on-accent)" stroke-width="2.4"/></g>
+    <g class="formats"><rect x="238" y="143" width="130" height="83" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/><rect x="239" y="144" width="128" height="40" fill="var(--sc-accent)"/><text x="255" y="171" fill="var(--sc-on-accent)" font-weight="600">PDF</text><text x="255" y="211" fill="var(--sc-canvas)">Image</text></g>
   </g>
-  <g class="layer save-dialog" fill="var(--sheet-ink, #211d18)" font-size="19">
-    <rect x="40" y="31" width="450" height="295" rx="9" fill="#15110e" opacity=".5"/>
-    <rect x="97" y="72" width="390" height="216" rx="9" fill="var(--sheet, #fffaf0)" stroke="#726854"/>
-    <text x="121" y="109" font-size="25" font-weight="650">Export report</text>
-    <g class="pdf-option"><rect x="396" y="87" width="67" height="30" rx="3" fill="#b92e0c"/><text x="412" y="109" fill="white" font-weight="600">PDF</text></g>
-    <text x="122" y="157">Name</text><rect x="197" y="128" width="264" height="42" rx="3" stroke="var(--ink-line, #a23a1f)" stroke-width="2" fill="var(--glass, white)"/>
-    <text class="filename" x="210" y="156">Reef survey</text><text x="408" y="156" fill="var(--sheet-muted, #706557)">.pdf</text>
+  <g class="layer save-dialog" fill="var(--sc-canvas)" font-size="19">
+    <rect x="40" y="31" width="450" height="295" fill="var(--sc-canvas)" opacity=".6"/>
+    <rect x="97" y="72" width="390" height="216" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/>
+    <text x="121" y="109" font-size="25" font-weight="700" letter-spacing="-.4">Export report</text>
+    <g class="pdf-option"><rect x="396" y="87" width="67" height="30" fill="var(--sc-accent)"/><text x="411" y="109" fill="var(--sc-on-accent)" font-weight="700">PDF</text></g>
+    <text x="122" y="157">Name</text><rect x="197" y="128" width="264" height="42" stroke="var(--sc-accent)" stroke-width="2.6" fill="var(--sc-text)"/>
+    <text class="filename" x="210" y="156">Reef survey</text><text x="408" y="156" fill="var(--sc-rule)">.pdf</text>
     <text x="122" y="206">Save to</text><use href="#story-folder" transform="translate(206 188) scale(.55)"/><text x="244" y="206">Documents</text>
-    <rect x="274" y="233" width="99" height="38" rx="4" stroke="#897e6d" fill="none"/><text x="294" y="258">Cancel</text>
-    <rect x="385" y="233" width="77" height="38" rx="4" fill="var(--sheet-ink, #211d18)"/><text x="403" y="258" fill="var(--sheet, #fffaf0)">Save</text>
+    <rect x="274" y="233" width="99" height="38" stroke="var(--sc-canvas)" stroke-width="1.6" fill="none"/><text x="293" y="258">Cancel</text>
+    <rect x="385" y="233" width="77" height="38" fill="var(--sc-canvas)"/><text x="402" y="258" fill="var(--sc-text)" font-weight="600">Save</text>
   </g>
-  <g font-size="20" fill="#fffaf0" font-weight="600">
-    <g class="layer saved-note"><rect x="155" y="248" width="315" height="56" rx="5" fill="#16483d"/><use href="#story-check" x="177" y="269" color="#a2f3c7"/><text x="207" y="283">Reef survey.pdf saved</text></g>
-    <g class="layer cancelled-note"><rect x="240" y="248" width="230" height="56" rx="5" fill="#231f1a"/><text x="272" y="283">Export cancelled</text></g>
+  <g font-size="20" fill="var(--sc-text)" font-weight="600">
+    <g class="layer saved-note"><rect x="155" y="248" width="315" height="56" fill="var(--sc-canvas)"/><use href="#story-check" x="177" y="270" color="var(--sc-accent)"/><text x="207" y="283">Reef survey.pdf saved</text></g>
+    <g class="layer cancelled-note"><rect x="240" y="248" width="230" height="56" fill="var(--sc-canvas)"/><text x="272" y="283">Export cancelled</text></g>
   </g>
-  <g class="layer documents-window" font-size="20" fill="var(--sheet-ink, #211d18)">
-    <rect x="126" y="106" width="401" height="184" rx="9" fill="#251d19" opacity=".24"/>
-    <rect x="120" y="98" width="401" height="184" rx="9" fill="var(--sheet, #fffaf0)" stroke="#706557"/>
-    <use href="#story-folder" transform="translate(145 119) scale(.75)"/><text x="191" y="142" font-size="24" font-weight="600">Documents</text>
-    <path d="M120 163H521" stroke="#d6cbbb"/>
-    <g class="file-row"><rect x="137" y="184" width="366" height="72" fill="var(--row, #e1ebdf)" rx="4"/><path d="M155 197h25l10 10v34h-35z" fill="white" stroke="#988e80"/><rect x="150" y="211" width="42" height="20" fill="#b92e0c" rx="2"/><text x="155" y="226" fill="white" font-size="15" font-weight="700">PDF</text><text x="211" y="227" font-size="23">Reef survey.pdf</text><use href="#story-check" x="461" y="215" color="var(--tick, #145c39)"/></g>
+  <g class="layer documents-window" font-size="20" fill="var(--sc-canvas)">
+    <rect x="120" y="98" width="401" height="184" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/>
+    <use href="#story-folder" transform="translate(145 119) scale(.75)"/><text x="191" y="142" font-size="24" font-weight="700" letter-spacing="-.3">Documents</text>
+    <path d="M120 163H521" fill="none" stroke="var(--sc-divider)" stroke-width="1.6"/>
+    <g class="file-row"><rect x="137" y="184" width="366" height="72" fill="var(--paper-2)"/><path d="M155 197h25l10 10v34h-35z" fill="var(--sc-text)" stroke="var(--sc-canvas)" stroke-width="1.6"/><rect x="149" y="211" width="44" height="20" fill="var(--sc-accent)"/><text x="154" y="226.500" fill="var(--sc-on-accent)" font-size="15" font-weight="750">PDF</text><text x="211" y="227" font-size="23">Reef survey.pdf</text><use href="#story-check" x="461" y="216" color="var(--sc-canvas)"/></g>
     <text class="empty-folder" x="320" y="227" text-anchor="middle">This folder is empty.</text>
   </g>
-  <g class="layer tool-focus"><rect class="ink-line" x="56" y="78" width="414" height="32" rx="5"/></g>
+  <g class="layer tool-focus"><rect class="ink-line" x="56" y="78" width="414" height="32"/></g>
   <g class="layer chart-focus"><circle cx="271" cy="94" r="18" class="ink-line"/></g>
-  <g class="layer chart-hint"><path d="M271 111v20" stroke="var(--ink-line, #b92e0c)" stroke-width="3"/><rect x="202" y="126" width="150" height="43" rx="4" fill="#b92e0c"/><text x="223" y="155" fill="white" font-size="20" font-weight="600">Insert chart</text></g>
-  <g class="demo-cursor"><path d="M0 0 3 30l7-8 6 12 7-4-7-12 11-1z" fill="#1b1712" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/></g>
+  <g class="layer chart-hint"><path d="M271 111v20" fill="none" stroke="var(--sc-accent)" stroke-width="3"/><rect x="202" y="126" width="150" height="43" fill="var(--sc-accent)"/><text x="219" y="155" fill="var(--sc-on-accent)" font-size="20" font-weight="700">Insert chart</text></g>
+  <g class="demo-cursor"><path d="M0 0 3 30l7-8 6 12 7-4-7-12 11-1z" fill="var(--sc-canvas)" stroke="var(--sc-text)" stroke-width="2.4"/></g>
 </svg></div>
-      </div>
-      <figcaption><span>Simulated desktop</span><a href="#run">Skip to setup ↓</a></figcaption>
-    </figure>
-    <div class="story-copy"><article class="story-beat" data-view="export" data-x="92.0" data-y="60.0">
-          <div><p class="depth-tag"><span class="depth-value">05 m</span><span>Safety stop / Watch one export</span></p>
-            <span class="folio">PDF export &nbsp; / &nbsp; 01 of 04</span>
-            <h3>Find Export.</h3>
-            <p>You want a PDF, but the editor has no API. The model finds the File menu on screen and opens it.</p><span class="scroll-hint">↓ &nbsp; Scroll to follow the export</span>
+        <figcaption><span>Simulated desktop</span><a href="#run"><span>Skip to setup ↓</span></a></figcaption>
+      </figure>
+    </div>
+    <div class="story-copy"><article class="story-beat" data-view="export" data-x="92.0" data-y="60.0" data-active>
+          <div><p class="depth-tag"><span class="depth-value">05 m</span><span>Safety stop</span></p>
+            <span class="folio">PDF export, step 1 of 4</span>
+            <h3>Find <br><span class="sc-open">E</span>xport.</h3>
+            <p>You ask for a PDF. The model looks at the screen, opens File and <mark class="sc-mark">finds Export.</mark></p>
           </div>
         </article><article class="story-beat" data-view="pdf" data-x="296.0" data-y="165.0">
           <div>
-            <span class="folio">PDF export &nbsp; / &nbsp; 02 of 04</span>
-            <h3>Choose PDF.</h3>
-            <p>The model picks PDF from the export options. The dialog shows where the file will go: Documents.</p>
+            <span class="folio">PDF export, step 2 of 4</span>
+            <h3>Choose <br>PDF.</h3>
+            <p>The model <mark class="sc-mark">picks PDF</mark> from the export options. The dialog shows where the file will go: Documents.</p>
           </div>
         </article><article class="story-beat" data-view="name" data-x="296.0" data-y="165.0">
           <div>
-            <span class="folio">PDF export &nbsp; / &nbsp; 03 of 04</span>
-            <h3>Name the report.</h3>
-            <p>Scubadive types “Reef survey”. The editor adds .pdf. In a live run, you review the Save click before it happens.</p>
+            <span class="folio">PDF export, step 3 of 4</span>
+            <h3>Name the <br>report.</h3>
+            <p>Scubadive types “Reef survey”. The editor adds .pdf. In a live run, <mark class="sc-mark">you review the Save click</mark> before it happens.</p>
           </div>
         </article><article class="story-beat" data-view="documents" data-x="552.0" data-y="73.0">
           <div>
-            <span class="folio">PDF export &nbsp; / &nbsp; 04 of 04</span>
-            <h3>Check the folder.</h3>
-            <p>A click doesn’t prove a save. Open the simulated Documents folder and look for Reef survey.pdf.</p>
+            <span class="folio">PDF export, step 4 of 4</span>
+            <h3>Check <br>the folder.</h3>
+            <p>The model opens the simulated Documents folder, and <mark class="sc-mark">Reef survey.pdf is there.</mark></p>
           </div>
         </article></div>
   </div>
 </section>
 
 <section class="section" id="run" data-depth="10" aria-labelledby="run-title">
+  <div class="thermocline" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div><p class="depth-tag"><span class="depth-value">10 m</span><span>First dive</span></p><h2 id="run-title">Get started.</h2></div>
-      <p>Try the export commands with Python 3.11 or newer. This first run needs no model or desktop permissions. It simulates input only. It won’t create a PDF.</p>
+      <div><p class="depth-tag"><span class="depth-value">10 m</span><span>First dive</span></p><h2 id="run-title">Run it <br>yourself.</h2></div>
+      <p>Try the export commands with Python 3.11 or newer. This first run needs no model or desktop permissions. <mark class="sc-mark">Input is simulated,</mark> so it won’t create a PDF.</p>
     </div>
     <div class="run-grid">
       <ol class="run-index">
-        <li><span class="step-num">01</span><a class="step-text" href="#checkout">Get the source</a></li>
-        <li><span class="step-num">02</span><a class="step-text" href="#execute">Run in memory</a></li>
-        <li><span class="step-num">03</span><a class="step-text" href="#compare">Check the result</a></li>
+        <li><span class="step-num">1</span><a class="step-text" href="#checkout"><span>Get the source</span></a></li>
+        <li><span class="step-num">2</span><a class="step-text" href="#execute"><span>Simulate the export</span></a></li>
+        <li><span class="step-num">3</span><a class="step-text" href="#compare"><span>Check the result</span></a></li>
       </ol>
       <div class="run-steps">
         <div class="run-step" id="checkout">
@@ -331,15 +339,15 @@
 cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-clone">Copy</button></div>
         </div>
         <div class="run-step" id="execute">
-          <h3>Run in memory</h3>
-          <p>The CLI turns each literal <code>\n</code> into a line break.</p>
+          <h3>Simulate the export</h3>
+          <p>These are the commands from the walkthrough. Each <code>\n</code> starts a new line. Nothing on your screen moves.</p>
           <div class="code-slab"><pre id="cmd-exec"><code>python3 -m scubadive exec --platform memory &#x27;move 92,60\nclick 92,60\nclick 126,165\nclick 296,165\ntext Reef survey\nclick 431,252\nclick 552,73&#x27;</code></pre><button class="copy-btn" type="button" data-copy="cmd-exec">Copy</button></div>
         </div>
         <div class="run-step" id="compare">
           <h3>Check the result</h3>
-          <p>Look for <code>dispatched simulated</code> on each line. The mouse and keyboard events stayed in memory.</p>
+          <p>Each line ends with <code>dispatched</code> and <code>simulated</code>. That means it worked, and your own mouse did nothing.</p>
           <ol class="outcomes"><li><code>move 92,60</code><code>dispatched simulated</code></li><li><code>click 92,60</code><code>dispatched simulated</code></li><li><code>click 126,165</code><code>dispatched simulated</code></li><li><code>click 296,165</code><code>dispatched simulated</code></li><li><code>text Reef survey</code><code>dispatched simulated</code></li><li><code>click 431,252</code><code>dispatched simulated</code></li><li><code>click 552,73</code><code>dispatched simulated</code></li></ol>
-          <p>Next, <a href="wiki/models.html">connect your own model</a>. Use a local endpoint to keep screenshots on your machine. Screen capture and live input are separate choices.</p>
+          <p>Next, <a href="wiki/models.html">connect your own model</a>. Use a local endpoint to keep screenshots on your machine. Add <code>--vision</code> to show it your screen and <code>--live</code> to let it click.</p>
           <a href="wiki/reference-cli.html">CLI reference</a>
         </div>
       </div>
@@ -350,94 +358,108 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
 <section class="section" id="language" data-depth="18" aria-labelledby="language-title">
   <div class="container">
     <div class="section-head">
-      <div><p class="depth-tag"><span class="depth-value">18 m</span><span>Command language</span></p><h2 id="language-title">One command per line.</h2></div>
-      <p>The parser ignores blank lines, <code># </code> comments and code fences. If a line is invalid, <code>exec</code> rejects the batch before it runs.</p>
+      <div><p class="depth-tag"><span class="depth-value">18 m</span><span>Command language</span></p><h2 id="language-title">One command <br>per line.</h2></div>
+      <p>Your model answers in lines such as “click 92,60”, and Scubadive runs them in order. If one line has a mistake, <mark class="sc-mark">none of them runs.</mark> In a live run it takes one line at a time.</p>
     </div>
     <div class="lang-grid">
       <div>
-        <dl class="limits"><div><dt>Default command limit</dt><dd>8,192 bytes</dd></div><div><dt>Protocol frame</dt><dd>65,536 bytes</dd></div><div><dt>Canvas list</dt><dd>32</dd></div><div><dt>Ink size</dt><dd>@1 to @10000</dd></div><div><dt>Max wait</dt><dd>86400 s</dd></div><div><dt>Move presets</dt><dd>600 / 1200 / 3000 pt/s</dd></div></dl>
-        <p class="grammar-note">These are syntax and reference limits. Support depends on the platform. Capture needs <code>--vision</code> and desktop input needs <code>--live</code>.</p>
+        <dl class="limits"><div><dt>Longest command</dt><dd>8,192 bytes</dd></div><div><dt>Longest message</dt><dd>65,536 bytes</dd></div><div><dt>Most canvases</dt><dd>32</dd></div><div><dt>Pen size</dt><dd>@1 to @10000</dd></div><div><dt>Longest wait</dt><dd>24 hours</dd></div><div><dt>Pointer speeds</dt><dd>600 / 1200 / 3000 pt/s</dd></div></dl>
+        <p class="grammar-note">Add <code>--vision</code> to let the model see your screen, and <code>--live</code> to let it click and type.</p>
       </div>
       <div>
         <div class="grammar-tabs" role="tablist" aria-label="Command groups"><button type="button" role="tab" id="g-tab-pointer" aria-controls="g-panel-pointer" aria-selected="true">Pointer</button><button type="button" role="tab" id="g-tab-keyboard" aria-controls="g-panel-keyboard" aria-selected="false" tabindex="-1">Keyboard</button><button type="button" role="tab" id="g-tab-drawings" aria-controls="g-panel-drawings" aria-selected="false" tabindex="-1">Drawings</button><button type="button" role="tab" id="g-tab-ink" aria-controls="g-panel-ink" aria-selected="false" tabindex="-1">Ink</button><button type="button" role="tab" id="g-tab-timing" aria-controls="g-panel-timing" aria-selected="false" tabindex="-1">Timing</button><button type="button" role="tab" id="g-tab-screens" aria-controls="g-panel-screens" aria-selected="false" tabindex="-1">Screens &amp; session</button></div>
-        <div class="grammar-panel" id="g-panel-pointer" role="tabpanel" aria-labelledby="g-tab-pointer"><p>Coordinates use picture points, including in rehearsal. Relative moves require an explicit sign.</p><ul class="grammar-list"><li><code>move X,Y [SPEED]</code><span>Absolute coordinates; SPEED is deliberate, balanced, fast, or a rate &gt;= 1 pt/s</span></li><li><code>move +DX,-DY [SPEED]</code><span>Relative offset from the current pointer</span></li><li><code>click [left|right|middle] [single|double|triple] [X,Y]</code><span>Optional point moves first; a plain left click dismisses the annotation under the pointer</span></li><li><code>drag X1,Y1 X2,Y2 [left|right|middle] [SPEED]</code><span>Press, move through the path, release</span></li><li><code>scroll scrollDY[,scrollDX]</code><span>Integer pixel deltas</span></li><li><code>down [left|right|middle]</code><span>Press and hold a mouse button</span></li><li><code>up [left|right|middle] [X,Y]</code><span>Release a held button, optionally moving first</span></li></ul></div><div class="grammar-panel" id="g-panel-keyboard" role="tabpanel" aria-labelledby="g-tab-keyboard" hidden><p>Keys and modifiers stay held across commands until release clears them.</p><ul class="grammar-list"><li><code>press KEY [MILLISECONDS]</code><span>Tap a key or a +-joined combo such as command+c</span></li><li><code>hold KEY</code><span>Hold a key or modifier</span></li><li><code>release</code><span>Clear every held key, modifier, and mouse button; takes no arguments</span></li><li><code>text TEXT</code><span>Type literal text; requires no held keys or modifiers</span></li><li><code>hotkey KEY|SYMBOLIC</code><span>Key combo. Native adapters reject symbolic hotkeys.</span></li><li><code>symbolic SYMBOLIC</code><span>Requires symbolic hotkey support on the platform</span></li></ul></div><div class="grammar-panel" id="g-panel-drawings" role="tabpanel" aria-labelledby="g-tab-drawings" hidden><p>Annotations live in Scubadive, not in an OS overlay. Colors accept names, #RRGGBB, or #RRGGBBAA.</p><ul class="grammar-list"><li><code>platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]</code><span>Translucent annotation in picture points</span></li><li><code>rect X1,Y1,X2,Y2 [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Nonempty top-left to bottom-right rectangle</span></li><li><code>line X1,Y1,X2,Y2 [COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Two distinct endpoints</span></li><li><code>polyline X1,Y1 X2,Y2 ... [width N] [id NAME]</code><span>Connected stroke through points</span></li><li><code>circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Radius must fit inside the picture</span></li><li><code>arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Angles in degrees; radius must fit inside the picture</span></li><li><code>label X,Y [COLOR] [style STYLE | size N] [font &quot;NAME&quot;] [emphasized] [id NAME] : TEXT</code><span>Text annotation with AppKit text styles</span></li></ul></div><div class="grammar-panel" id="g-panel-ink" role="tabpanel" aria-labelledby="g-tab-ink" hidden><p>A separate ink layer per canvas. Tool sizes run from @1 to @10000.</p><ul class="grammar-list"><li><code>pen2..pen7 [COLOR] [SIZE|@N] down|move|up X,Y ...</code><span>Marker pens</span></li><li><code>text1 [COLOR] [SIZE] X,Y:TEXT</code><span>Only text1 accepts text</span></li><li><code>eraser move X,Y ...</code><span>Erase strokes whose points fall near the eraser path</span></li><li><code>selection copy | cut | paste [X,Y]</code><span>Duplicate, remove, or paste selected strokes</span></li><li><code>bg on [COLOR] | bg off | bg move|down|up [X,Y]</code><span>Text background controls</span></li><li><code>clearAnnotations</code><span>Clear desktop drawings and ink</span></li></ul></div><div class="grammar-panel" id="g-panel-timing" role="tabpanel" aria-labelledby="g-tab-timing" hidden><p>Timing waits on the platform clock; confirmation is a local Mac review click.</p><ul class="grammar-list"><li><code>sleep</code><span>No-op</span></li><li><code>sleepMILLISECONDS</code><span>sleep250, sleep 250, and sleepMilliseconds 250 all work</span></li><li><code>wait TIMESTAMP</code><span>Sleep until a finite, nonnegative monotonic timestamp in seconds</span></li><li><code>confirm MILLISECONDS X,Y</code><span>Local Mac review click; a later click confirms after the deadline</span></li><li><code>confirm cancel</code><span>Dismiss a pending confirmation</span></li></ul></div><div class="grammar-panel" id="g-panel-screens" role="tabpanel" aria-labelledby="g-tab-screens" hidden><p>Screenshots, canvas listing, task state, and session control.</p><ul class="grammar-list"><li><code>screenshot</code><span>Capture the display</span></li><li><code>screenshotToClipboard</code><span>Requires an adapter with image clipboard support</span></li><li><code>screenshotRegion X1,Y1,X2,Y2</code><span>Capture a region</span></li><li><code>screenshotRegionToClipboard X1,Y1,X2,Y2</code><span>Requires an adapter with image clipboard support</span></li><li><code>canvas.list</code><span>List up to 32 attached canvases</span></li><li><code>task activate|dismiss|finish TASK_ID [reason]</code><span>Update task state</span></li><li><code>hangup | stop</code><span>End the session</span></li><li><code>inspect</code><span>Report pointer, holds, and drawing count</span></li></ul></div>
+        <div class="grammar-panel" id="g-panel-pointer" role="tabpanel" aria-labelledby="g-tab-pointer"><p>Positions start at the top left corner of the screen. With a plus or minus sign, the pointer moves from where it is.</p><ul class="grammar-list"><li><code>move X,Y [SPEED]</code><span>Absolute coordinates; SPEED is deliberate, balanced, fast, or a rate &gt;= 1 pt/s</span></li><li><code>move +DX,-DY [SPEED]</code><span>Relative offset from the current pointer</span></li><li><code>click [left|right|middle] [single|double|triple] [X,Y]</code><span>Optional point moves first; a plain left click dismisses the annotation under the pointer</span></li><li><code>drag X1,Y1 X2,Y2 [left|right|middle] [SPEED]</code><span>Press, move through the path, release</span></li><li><code>scroll scrollDY[,scrollDX]</code><span>Integer pixel deltas</span></li><li><code>down [left|right|middle]</code><span>Press and hold a mouse button</span></li><li><code>up [left|right|middle] [X,Y]</code><span>Release a held button, optionally moving first</span></li></ul></div><div class="grammar-panel" id="g-panel-keyboard" role="tabpanel" aria-labelledby="g-tab-keyboard" hidden><p>Keys and modifiers stay held across commands until release clears them.</p><ul class="grammar-list"><li><code>press KEY [MILLISECONDS]</code><span>Tap a key or a +-joined combo such as command+c</span></li><li><code>hold KEY</code><span>Hold a key or modifier</span></li><li><code>release</code><span>Clear every held key, modifier, and mouse button; takes no arguments</span></li><li><code>text TEXT</code><span>Type literal text; requires no held keys or modifiers</span></li><li><code>hotkey KEY|SYMBOLIC</code><span>Key combo. Native adapters reject symbolic hotkeys.</span></li><li><code>symbolic SYMBOLIC</code><span>Requires symbolic hotkey support on the platform</span></li></ul></div><div class="grammar-panel" id="g-panel-drawings" role="tabpanel" aria-labelledby="g-tab-drawings" hidden><p>Annotations are stored as data and don’t appear on your screen. Colors accept names, #RRGGBB, or #RRGGBBAA.</p><ul class="grammar-list"><li><code>platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]</code><span>Translucent annotation in picture points</span></li><li><code>rect X1,Y1,X2,Y2 [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Nonempty top-left to bottom-right rectangle</span></li><li><code>line X1,Y1,X2,Y2 [COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Two distinct endpoints</span></li><li><code>polyline X1,Y1 X2,Y2 ... [width N] [id NAME]</code><span>Connected stroke through points</span></li><li><code>circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Radius must fit inside the picture</span></li><li><code>arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Angles in degrees; radius must fit inside the picture</span></li><li><code>label X,Y [COLOR] [style STYLE | size N] [font &quot;NAME&quot;] [emphasized] [id NAME] : TEXT</code><span>Text annotation with AppKit text styles</span></li></ul></div><div class="grammar-panel" id="g-panel-ink" role="tabpanel" aria-labelledby="g-tab-ink" hidden><p>A separate ink layer per canvas. Tool sizes run from @1 to @10000.</p><ul class="grammar-list"><li><code>pen2..pen7 [COLOR] [SIZE|@N] down|move|up X,Y ...</code><span>Marker pens</span></li><li><code>text1 [COLOR] [SIZE] X,Y:TEXT</code><span>Only text1 accepts text</span></li><li><code>eraser move X,Y ...</code><span>Erase strokes whose points fall near the eraser path</span></li><li><code>selection copy | cut | paste [X,Y]</code><span>Duplicate, remove, or paste selected strokes</span></li><li><code>bg on [COLOR] | bg off | bg move|down|up [X,Y]</code><span>Text background controls</span></li><li><code>clearAnnotations</code><span>Clear desktop drawings and ink</span></li></ul></div><div class="grammar-panel" id="g-panel-timing" role="tabpanel" aria-labelledby="g-tab-timing" hidden><p>Pause between commands. On a Mac, confirm holds a click back for the time you set.</p><ul class="grammar-list"><li><code>sleep</code><span>No-op</span></li><li><code>sleepMILLISECONDS</code><span>sleep250, sleep 250, and sleepMilliseconds 250 all work</span></li><li><code>wait TIMESTAMP</code><span>Sleep until a finite, nonnegative monotonic timestamp in seconds</span></li><li><code>confirm MILLISECONDS X,Y</code><span>Only on a Mac: the next click after that time goes to this point</span></li><li><code>confirm cancel</code><span>Dismiss a pending confirmation</span></li></ul></div><div class="grammar-panel" id="g-panel-screens" role="tabpanel" aria-labelledby="g-tab-screens" hidden><p>Screenshots, canvas listing, task state, and session control.</p><ul class="grammar-list"><li><code>screenshot</code><span>Capture the display</span></li><li><code>screenshotToClipboard</code><span>Requires an adapter with image clipboard support</span></li><li><code>screenshotRegion X1,Y1,X2,Y2</code><span>Capture a region</span></li><li><code>screenshotRegionToClipboard X1,Y1,X2,Y2</code><span>Requires an adapter with image clipboard support</span></li><li><code>canvas.list</code><span>List up to 32 attached canvases</span></li><li><code>task activate|dismiss|finish TASK_ID [reason]</code><span>Update task state</span></li><li><code>hangup | stop</code><span>End the session</span></li><li><code>inspect</code><span>Report pointer, holds, and drawing count</span></li></ul></div>
       </div>
     </div>
   </div>
 </section>
 
 <section class="section" id="inside" data-depth="25" aria-labelledby="inside-title">
+  <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div><p class="depth-tag"><span class="depth-value">25 m</span><span>Inside the loop</span></p><h2 id="inside-title">From a request to a result.</h2></div>
-      <p>Use a vision model to work with apps that have no automation API. Scubadive translates its instructions into mouse and keyboard actions.</p>
+      <div><p class="depth-tag"><span class="depth-value">25 m</span><span>Session loop</span></p><h2 id="inside-title">How one click <br>happens.</h2></div>
+      <p>A vision model reads the screen and writes a command. Scubadive turns it into mouse and keyboard input, so it works in apps that have no API.</p>
     </div>
     <figure class="loop-figure">
       <ol>
-        <li><strong>Ask</strong><span>Describe the task. With <code>--vision</code>, the model also receives a screenshot.</span></li>
-        <li><strong>Plan</strong><span>Your model proposes a command, such as opening the File menu.</span></li>
-        <li><strong>Review</strong><span>In <code>run --live</code>, approve the command in your terminal before Scubadive sends it.</span></li>
-        <li><strong>Check</strong><span>Look for the result in the app. For a saved report, check the destination folder.</span></li>
+        <li><strong>Ask</strong><span>Describe the task. With <code>--vision</code>, the model also <mark class="sc-mark">gets a screenshot.</mark></span><q>Export this report as a PDF.</q></li>
+        <li><strong>Plan</strong><span>Your model <mark class="sc-mark">proposes a command,</mark> such as opening the File menu.</span><samp>click 92,60</samp></li>
+        <li><strong>Review</strong><span>In <code>run --live</code>, <mark class="sc-mark">you approve it</mark> in your terminal before Scubadive sends it.</span><samp>Dispatch it? [y/N] y</samp></li>
+        <li><strong>Check</strong><span><mark class="sc-mark">Look for the result</mark> in the app. For a saved report, check the destination folder.</span><samp>Reef survey.pdf</samp></li>
       </ol>
-      <figcaption>A click alone can’t confirm a save. The walkthrough checks a simulated folder, not your files.</figcaption>
-      <p class="fixture-note">The X11 test types in a field on a virtual display, presses Submit and checks the value received by the button callback. <a href="https://github.com/scubamount/scubadive/blob/main/tools/smoke_x11.py">Read the separate X11 test</a></p>
     </figure>
+    <div class="loop-notes">
+      <p>The walkthrough uses a simulated folder and doesn’t access your files.</p>
+      <p>A test on Linux fills in a real form, presses Submit and checks what arrived. The other systems have no such test yet. <a href="https://github.com/scubamount/scubadive/blob/main/tools/smoke_x11.py">Read the test</a></p>
+      <p>This is the whole program: 6,505 lines of Python in 23 files.</p>
+    </div>
     <div class="table-scroll">
-      <table class="module-table">
-        <thead><tr><th scope="col">Module</th><th scope="col">Role</th><th scope="col">Lines</th></tr></thead>
-        <tbody><tr><td>scubadive/commands.py</td><td>Command dataclass, parser, validator, and reply splitter</td><td><span class="lines"><i style="--w:100%"></i><b>1143</b></span></td></tr><tr><td>scubadive/executor.py</td><td>DesktopExecutor: dispatch, hold state, timing, confirmation</td><td><span class="lines"><i style="--w:57%"></i><b>649</b></span></td></tr><tr><td>scubadive/platforms/linux.py</td><td>ydotool and grim on Wayland, xdotool on X11</td><td><span class="lines"><i style="--w:41%"></i><b>469</b></span></td></tr><tr><td>scubadive/drawings.py</td><td>Glass drawing nodes, canvases, ink strokes, and dismissal</td><td><span class="lines"><i style="--w:39%"></i><b>451</b></span></td></tr><tr><td>scubadive/store.py</td><td>SQLite task store with locked public methods</td><td><span class="lines"><i style="--w:35%"></i><b>402</b></span></td></tr><tr><td>scubadive/session.py</td><td>Model replies, command execution and optional vision</td><td><span class="lines"><i style="--w:35%"></i><b>401</b></span></td></tr><tr><td>scubadive/cli.py</td><td>Argument parser and subcommands</td><td><span class="lines"><i style="--w:30%"></i><b>346</b></span></td></tr><tr><td>scubadive/platforms/macos.py</td><td>Quartz input, screencapture PNGs and AppKit image clipboard</td><td><span class="lines"><i style="--w:29%"></i><b>333</b></span></td></tr><tr><td>scubadive/platforms/wsl.py</td><td>PowerShell and User32 interop</td><td><span class="lines"><i style="--w:27%"></i><b>314</b></span></td></tr><tr><td>scubadive/platforms/base.py</td><td>Platform protocol, capabilities, MemoryPlatform</td><td><span class="lines"><i style="--w:26%"></i><b>295</b></span></td></tr><tr><td>scubadive/models.py</td><td>Echo, OpenAI-compatible, command, and script providers</td><td><span class="lines"><i style="--w:24%"></i><b>275</b></span></td></tr><tr><td>scubadive/codec.py</td><td>PCM/Opus checks, Annex B parsing, frame-token estimate</td><td><span class="lines"><i style="--w:22%"></i><b>252</b></span></td></tr><tr><td>scubadive/server.py</td><td>Threaded HTTP engine over Session</td><td><span class="lines"><i style="--w:20%"></i><b>234</b></span></td></tr><tr><td>scubadive/protocol.py</td><td>Scubadive v1 event tuples, 65,536-byte frames, decoder</td><td><span class="lines"><i style="--w:15%"></i><b>171</b></span></td></tr><tr><td>scubadive/prompts.py</td><td>System prompt carrying the command-language contract</td><td><span class="lines"><i style="--w:12%"></i><b>134</b></span></td></tr><tr><td>scubadive/records.py</td><td>Portable action receipts. A recording is data, never a command stream.</td><td><span class="lines"><i style="--w:11%"></i><b>127</b></span></td></tr><tr><td>scubadive/config.py</td><td>Config and ModelSpec dataclasses with TOML/JSON loading</td><td><span class="lines"><i style="--w:11%"></i><b>126</b></span></td></tr><tr><td>scubadive/doctor.py</td><td>`scubadive doctor`: say what this machine can do and what to install.</td><td><span class="lines"><i style="--w:11%"></i><b>126</b></span></td></tr><tr><td>scubadive/geometry.py</td><td>Picture, colors, coordinates, speeds, and identifiers</td><td><span class="lines"><i style="--w:10%"></i><b>120</b></span></td></tr><tr><td>scubadive/platforms/__init__.py</td><td>Platform detection and factory</td><td><span class="lines"><i style="--w:8%"></i><b>88</b></span></td></tr><tr><td>scubadive/__init__.py</td><td>Public exports and package version</td><td><span class="lines"><i style="--w:3%"></i><b>38</b></span></td></tr><tr><td>scubadive/platforms/windows.py</td><td>Windows capability profile over the WSL backend</td><td><span class="lines"><i style="--w:1%"></i><b>7</b></span></td></tr><tr><td>scubadive/__main__.py</td><td>python -m scubadive entry</td><td><span class="lines"><i style="--w:0%"></i><b>4</b></span></td></tr></tbody>
+      <table class="module-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span>Module</span></th><th scope="col" role="columnheader"><span>Role</span></th><th scope="col" role="columnheader"><span>Lines</span></th></tr></thead>
+        <tbody role="rowgroup"><tr role="row"><td role="cell"><span>scubadive/commands.py</span></td><td role="cell"><span>Command dataclass, parser, validator, and reply splitter</span></td><td role="cell"><span class="lines"><i style="--w:100%"></i><b>1143</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/executor.py</span></td><td role="cell"><span>DesktopExecutor: dispatch, hold state, timing, confirmation</span></td><td role="cell"><span class="lines"><i style="--w:57%"></i><b>649</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/linux.py</span></td><td role="cell"><span>ydotool and grim on Wayland, xdotool on X11</span></td><td role="cell"><span class="lines"><i style="--w:41%"></i><b>469</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/drawings.py</span></td><td role="cell"><span>Glass drawing nodes, canvases, ink strokes, and dismissal</span></td><td role="cell"><span class="lines"><i style="--w:39%"></i><b>451</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/store.py</span></td><td role="cell"><span>SQLite task store with locked public methods</span></td><td role="cell"><span class="lines"><i style="--w:35%"></i><b>402</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/session.py</span></td><td role="cell"><span>Model replies, command execution and optional vision</span></td><td role="cell"><span class="lines"><i style="--w:35%"></i><b>401</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/cli.py</span></td><td role="cell"><span>Argument parser and subcommands</span></td><td role="cell"><span class="lines"><i style="--w:30%"></i><b>346</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/macos.py</span></td><td role="cell"><span>Quartz input, screencapture PNGs and AppKit image clipboard</span></td><td role="cell"><span class="lines"><i style="--w:29%"></i><b>333</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/wsl.py</span></td><td role="cell"><span>PowerShell and User32 interop</span></td><td role="cell"><span class="lines"><i style="--w:27%"></i><b>314</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/base.py</span></td><td role="cell"><span>Platform protocol, capabilities, MemoryPlatform</span></td><td role="cell"><span class="lines"><i style="--w:26%"></i><b>295</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/models.py</span></td><td role="cell"><span>Echo, OpenAI-compatible, command, and script providers</span></td><td role="cell"><span class="lines"><i style="--w:24%"></i><b>275</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/codec.py</span></td><td role="cell"><span>PCM/Opus checks, Annex B parsing, frame-token estimate</span></td><td role="cell"><span class="lines"><i style="--w:22%"></i><b>252</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/server.py</span></td><td role="cell"><span>Threaded HTTP engine over Session</span></td><td role="cell"><span class="lines"><i style="--w:20%"></i><b>234</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/protocol.py</span></td><td role="cell"><span>Scubadive v1 event tuples, 65,536-byte frames, decoder</span></td><td role="cell"><span class="lines"><i style="--w:15%"></i><b>171</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/prompts.py</span></td><td role="cell"><span>System prompt carrying the command-language contract</span></td><td role="cell"><span class="lines"><i style="--w:12%"></i><b>134</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/records.py</span></td><td role="cell"><span>Action records without command text or images; replay sends no input</span></td><td role="cell"><span class="lines"><i style="--w:11%"></i><b>127</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/config.py</span></td><td role="cell"><span>Config and ModelSpec dataclasses with TOML/JSON loading</span></td><td role="cell"><span class="lines"><i style="--w:11%"></i><b>126</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/doctor.py</span></td><td role="cell"><span>Checks the helpers for live input and capture, and prints each fix</span></td><td role="cell"><span class="lines"><i style="--w:11%"></i><b>126</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/geometry.py</span></td><td role="cell"><span>Picture, colors, coordinates, speeds, and identifiers</span></td><td role="cell"><span class="lines"><i style="--w:10%"></i><b>120</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/__init__.py</span></td><td role="cell"><span>Platform detection and factory</span></td><td role="cell"><span class="lines"><i style="--w:8%"></i><b>88</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/__init__.py</span></td><td role="cell"><span>Public exports and package version</span></td><td role="cell"><span class="lines"><i style="--w:3%"></i><b>38</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/windows.py</span></td><td role="cell"><span>Windows capability profile over the WSL backend</span></td><td role="cell"><span class="lines"><i style="--w:1%"></i><b>7</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/__main__.py</span></td><td role="cell"><span>python -m scubadive entry</span></td><td role="cell"><span class="lines"><i style="--w:0%"></i><b>4</b></span></td></tr></tbody>
       </table>
     </div>
   </div>
 </section>
 
 <section class="section" id="evidence" data-depth="32" aria-labelledby="evidence-title">
+  <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div><p class="depth-tag"><span class="depth-value">32 m</span><span>Evidence</span></p><h2 id="evidence-title">What the rebuild is based on.</h2></div>
-      <p>The ledger identifies the original Mac app. The counts describe Scubadive’s Python source, not platform test results.</p>
+      <div><p class="depth-tag"><span class="depth-value">32 m</span><span>Evidence</span></p><h2 id="evidence-title">Based on <br>a Mac app.</h2></div>
+      <p>The ChatGPT app for the Mac has another app inside. It is called Skydive, and it clicks and types for the model. Scubadive speaks the same command language, but it is new Python code with <mark class="sc-mark">none of Skydive’s code</mark> in it.</p>
     </div>
     <div class="evidence-grid">
       <div>
-        <dl class="identity-ledger"><div><dt>Original app</dt><dd>Skydive.app inside ChatGPT.app/Contents/Resources</dd></div><div><dt>Bundle ID</dt><dd>com.openai.sky.dive</dd></div><div><dt>Version</dt><dd>26.1214.1002552 (build 1002552)</dd></div><div><dt>Mach-O</dt><dd>18.3 MB, arm64, Swift + AppKit/SwiftUI/Metal</dd></div><div><dt>SHA-256</dt><dd>1d88c39b3933e46e785f795099e91bcd0ac0dd39a18489d3a60d681844266493</dd></div><div><dt>App group</dt><dd>2DC432GLL2.com.openai.sky.Skydive</dd></div><div><dt>Task store</dt><dd>~/Library/Application Support/com.openai.sky.dive/Tasks/&lt;account-hash&gt;/primary.sqlite3</dd></div></dl>
+        <dl class="identity-ledger"><div><dt>Original app</dt><dd>Skydive.app inside ChatGPT.app/Contents/Resources</dd></div><div><dt>Bundle ID</dt><dd>com.openai.sky.dive</dd></div><div><dt>Version</dt><dd>26.1214.1002552 (build 1002552)</dd></div><div><dt>Program file</dt><dd>18.3 MB, arm64, Swift + AppKit/SwiftUI/Metal</dd></div><div><dt>SHA-256</dt><dd>1d88c39b3933e46e785f795099e91bcd0ac0dd39a18489d3a60d681844266493</dd></div><div><dt>App group</dt><dd>2DC432GLL2.com.openai.sky.Skydive</dd></div><div><dt>Saved tasks</dt><dd>~/Library/Application Support/com.openai.sky.dive/Tasks/&lt;account-hash&gt;/primary.sqlite3</dd></div></dl>
         <div class="evidence-link"><a class="btn" href="findings.html">Read the findings</a></div>
       </div>
       <div>
-        <div class="evidence-figures"><div class="figure"><span class="value">227</span><span class="label">test functions in source</span></div><div class="figure"><span class="value">6,505</span><span class="label">lines of Python in the package</span></div><div class="figure"><span class="value">0</span><span class="label">third-party packages needed for rehearsal</span></div><div class="figure"><span class="value">4</span><span class="label">OS adapters, plus the memory simulator</span></div></div>
-        <p class="evidence-meta">17 evidence files, 20.1 MiB, plus 3,524 lines of tests. The reference protocol defines 18 client events and 7 server events.</p>
+        <div class="evidence-figures"><div class="figure"><span class="value">242</span><span class="label">tests</span></div><div class="figure"><span class="value">6,505</span><span class="label">lines of Python</span></div><div class="figure"><span class="value">0</span><span class="label">other packages to install for a simulated run</span></div><div class="figure"><span class="value">4</span><span class="label">OS adapters: macOS, Linux, WSL and Windows</span></div></div>
+        <p class="evidence-meta">The findings come from 17 files of evidence (20.1 MiB). The tests are 4,159 lines.</p>
       </div>
     </div>
   </div>
 </section>
 
-<section class="section" id="wiki" data-depth="40" aria-labelledby="wiki-title">
+<section class="section sc-stop" id="wiki" data-depth="40" aria-labelledby="wiki-title">
+  <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
-      <div><p class="depth-tag"><span class="depth-value">40 m</span><span>Logbook</span></p><h2 id="wiki-title">Guides and references.</h2></div>
-      <p>Curated guides explain the contract; generated reference pages are rebuilt from source and checked in CI. The manifest records the byte size and SHA-256 of every page.</p>
+      <div><p class="depth-tag"><span class="depth-value">40 m</span><span>Logbook</span></p><h2 id="wiki-title">R<span class="sc-open">e</span>ad the <br>wiki.</h2></div>
+      <p>The guides are edited by hand. A script makes the reference pages from the source, and a check on every push makes sure <mark class="sc-mark">they match the code.</mark></p>
     </div>
     <div class="wiki-grid">
-      <div class="wiki-group"><h3>Guides</h3><ul><li><a href="wiki/overview.html">Overview<span class="page-desc">What the project is, how it is laid out, and how to run it.</span></a></li><li><a href="wiki/agent-guide.html">Agent guide<span class="page-desc">How an LLM/agent should read this wiki and use the package.</span></a></li><li><a href="wiki/architecture.html">Architecture<span class="page-desc">Module map, data flow, and the session loop.</span></a></li><li><a href="wiki/command-language.html">Command language<span class="page-desc">The line-based desktop command language and its semantics.</span></a></li></ul></div>
-      <div class="wiki-group"><h3>Topics</h3><ul><li><a href="wiki/models.html">Models<span class="page-desc">User-supplied model providers and how to configure or add one.</span></a></li><li><a href="wiki/platforms.html">Platforms and evidence<span class="page-desc">Platform backends, capabilities, and platform dependencies.</span></a></li><li><a href="wiki/recipes.html">Recipes<span class="page-desc">Copy-paste usage recipes for CLI, Python, HTTP, and models.</span></a></li><li><a href="wiki/glossary.html">Glossary<span class="page-desc">Terms used across the codebase and findings.</span></a></li></ul></div>
-      <div class="wiki-group"><h3>Reference</h3><ul><li><a href="wiki/reference-cli.html">CLI<span class="page-desc">CLI command and option reference (from scubadive.cli).</span></a></li><li><a href="wiki/reference-config.html">Configuration<span class="page-desc">Config / ModelSpec fields and defaults.</span></a></li><li><a href="wiki/reference-events.html">Wire events<span class="page-desc">Scubadive v1 event vocabulary and limits.</span></a></li><li><a href="wiki/reference-errors.html">Error strings<span class="page-desc">User-facing error strings with source locations.</span></a></li><li><a href="wiki/reference-schema.html">Task store schema<span class="page-desc">SQLite schema and TaskRecord fields.</span></a></li><li><a href="wiki/reference-tests.html">Tests<span class="page-desc">Test inventory grouped by test module.</span></a></li><li><a href="wiki/reference-symbols.html">Symbols<span class="page-desc">Module, class, and function index with docstrings.</span></a></li></ul></div>
+      <div class="wiki-group"><h3><span>Guides</span></h3><ul><li><a href="wiki/overview.html"><span class="page-name">Overview</span><span class="page-desc">What the project is, how it is laid out, and how to run it.</span></a></li><li><a href="wiki/agent-guide.html"><span class="page-name">Agent guide</span><span class="page-desc">How an LLM/agent should read this wiki and use the package.</span></a></li><li><a href="wiki/architecture.html"><span class="page-name">Architecture</span><span class="page-desc">Module map, data flow, and the session loop.</span></a></li><li><a href="wiki/command-language.html"><span class="page-name">Command language</span><span class="page-desc">The line-based desktop command language and its semantics.</span></a></li></ul></div>
+      <div class="wiki-group"><h3><span>Topics</span></h3><ul><li><a href="wiki/models.html"><span class="page-name">Models</span><span class="page-desc">User-supplied model providers and how to configure or add one.</span></a></li><li><a href="wiki/platforms.html"><span class="page-name">Platforms and evidence</span><span class="page-desc">What each platform needs, and what has been tested on it.</span></a></li><li><a href="wiki/recipes.html"><span class="page-name">Recipes</span><span class="page-desc">Copy-paste usage recipes for CLI, Python, HTTP, and models.</span></a></li><li><a href="wiki/glossary.html"><span class="page-name">Glossary</span><span class="page-desc">Terms used across the codebase and findings.</span></a></li></ul></div>
+      <div class="wiki-group"><h3><span>Reference</span></h3><ul><li><a href="wiki/reference-cli.html"><span class="page-name">CLI</span><span class="page-desc">CLI command and option reference (from scubadive.cli).</span></a></li><li><a href="wiki/reference-config.html"><span class="page-name">Configuration</span><span class="page-desc">Config / ModelSpec fields and defaults.</span></a></li><li><a href="wiki/reference-events.html"><span class="page-name">Wire events</span><span class="page-desc">Scubadive v1 event vocabulary and limits.</span></a></li><li><a href="wiki/reference-errors.html"><span class="page-name">Error strings</span><span class="page-desc">User-facing error strings with source locations.</span></a></li><li><a href="wiki/reference-schema.html"><span class="page-name">Task store schema</span><span class="page-desc">SQLite schema and TaskRecord fields.</span></a></li><li><a href="wiki/reference-tests.html"><span class="page-name">Tests</span><span class="page-desc">Test inventory grouped by test module.</span></a></li><li><a href="wiki/reference-symbols.html"><span class="page-name">Symbols</span><span class="page-desc">Module, class, and function index with docstrings.</span></a></li></ul></div>
     </div>
+  </div>
+  <div class="sc-end dark">
+    <div class="sea-floor back" aria-hidden="true"><i class="far"></i><i class="mid"></i></div>
+    <p class="sc-name">Scubadive</p>
+    <nav class="sc-crew dark" aria-label="Scuba Labs projects"><canvas aria-hidden="true"></canvas><a href="https://scubaos.pages.dev/" data-d="M4 6h24v17H4zM11 27h10M16 23v4M9 10.6l3.6 3.6L9 17.8M16.4 17.8h6.4">Scuba OS</a><a href="https://scubamount.github.io/scubadive/" data-d="M8 4v23l6-6 5 8 4-3-5-7 9-3z" aria-current="page">Scubadive</a><a href="https://scubamount.github.io/agent-inflight/" data-d="M11 5H4v22h7M21 5h7v22h-7M9 16h13M18 11l5 5-5 5">Agent Inflight</a><a href="https://github.com/scubamount/scuba-replay" data-d="M5 5h22v22H5zM10 16l5 5 9-10">Scuba Replay</a><a href="https://github.com/scubamount/scuba-filter" data-d="M4 5h24L19 16v7l-6 5V16z">Scuba Filter</a><a href="https://github.com/scubamount/model-mesh" data-d="M4 4h7v7H4zM21 4h7v7h-7zM12.5 21h7v7h-7zM11 7.5h10M9 11l5 10M23 11l-5 10">Model Mesh</a></nav>
+    <div class="sea-floor front" aria-hidden="true"><i class="ledge"></i><i class="near"></i></div>
   </div>
 </section>
 </main>
 
 
-<footer class="site-footer">
+<footer class="site-footer sc-stop">
   <div class="container">
-    <p>Scubadive is a clean-room Python desktop agent. MIT licensed.</p>
+    <p>Scubadive lets your AI model use your desktop. Open source, MIT licensed.</p>
     <nav aria-label="Footer">
       <a href="https://github.com/scubamount/scubadive" target="_blank" rel="noopener">Repository</a>
       <a href="docs/protocol.html">Protocol</a>
       <a href="findings.html">Findings</a>
-      <a href="index.html#wiki">Wiki</a>
+      <a href="#wiki">Wiki</a>
+      <a href="https://scubalabs.pages.dev/" target="_blank" rel="noopener">Part of Scuba Labs</a>
       <a class="ascend" href="#top">Ascend to the surface ↑</a>
     </nav>
   </div>
 </footer>
 <script src="assets/site.js" defer></script>
+<script src="assets/crew.js" type="module"></script>
 </body>
 </html>

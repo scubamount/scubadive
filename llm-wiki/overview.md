@@ -16,7 +16,7 @@ Only the second click reaches the memory backend. The first dismisses the
 circle. Replay displays the record without running commands. See the
 [recipes](recipes.md) for model, Python and HTTP examples.
 
-## What is in the box
+## Modules
 
 | Area | Module(s) | What it does |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ circle. Replay displays the record without running commands. See the
 ## Repository layout
 
 ```
-FINDINGS.md            historical findings about the original app
+FINDINGS.md            findings about the original app
 rea-evidence/          raw analysis artifacts (strings, reflection, Mach-O, xrefs)
 docs/PROTOCOL.md       observable wire/command/store contract
 docs/ARCHITECTURE.md   implementation walkthrough

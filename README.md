@@ -1,10 +1,10 @@
+<a href="https://scubamount.github.io/scubadive/"><img src="docs/brand/github-header.png" width="1280" alt="Scubadive. Give your AI a desktop."></a>
+
 # Scubadive
 
 **Give your AI a desktop.** Connect your own model to the mouse, keyboard
-and screen through Python. For apps without an API, your model can propose
-commands using the same menus and dialogs you use.
-
-![Scubadive highlights Export in a simulated report editor.](site/assets/og-card.png)
+and screen through Python. It uses the same menus and dialogs you do, so an
+app needs no API.
 
 [Project site](https://scubamount.github.io/scubadive/) · [Command language](llm-wiki/command-language.md) · [Python and HTTP examples](llm-wiki/recipes.md)
 
@@ -55,11 +55,15 @@ at the desktop origin.
 
 ## Try the export walkthrough
 
+![Scubadive highlights Export in a simulated report editor. Beside it, an orange sun melts into the sea over the words Give your AI a desktop.](site/assets/og-card.png)
+
 Open [the local site](site/dist/index.html) in a browser. The desktop cycles
 through an export, a guide to the chart tool and a test of the Cancel button.
 Choose **Pause** to inspect a step. With reduced motion enabled, choose **Play**
 to start. Select **Watch it work** and scroll to follow the export from the
-File menu to Documents. The examples do not access your files or call a model.
+File menu to Documents. **Pause motion** in the page header stops everything
+that loops, the demo too. The examples do not access your files or call a
+model.
 
 From a checkout with Python 3.11 or newer, run the same input commands:
 
@@ -125,13 +129,13 @@ helper checks and native tests for Linux, macOS, Windows and WSL.
 
 Only the `--record` file omits prompts, typed content, coordinates and images.
 The terminal, HTTP results, events and optional `--persist` history can contain
-private text. See [review limits and migration notes](llm-wiki/recipes.md).
+private text. See [review limits](llm-wiki/recipes.md).
 
 ## Development
 
 To reuse the four scroll scenes as a 12-second [HyperFrames composition](https://hyperframes.heygen.com/developers/overview),
 run `python3 tools/export_walkthrough.py export.html` with a new output path.
-The HTML embeds the illustration and fonts. Preview it in a browser or load it
+The HTML embeds the illustrations and fonts. Preview it in a browser or load it
 in a HyperFrames host with the runtime enabled to seek between scenes. The
 site uses native scrolling and needs no player or network request for playback.
 
@@ -167,9 +171,11 @@ PyPI trusted publishing is configured for the `pypi` environment.
 Scubadive is a clean-room Python implementation of a desktop command language.
 The [research notes](FINDINGS.md) and [evidence](rea-evidence/) describe the
 original app. The [protocol](docs/PROTOCOL.md) and [architecture](docs/ARCHITECTURE.md)
-describe this package. Drawings are data, not native overlays. There is no
+describe this package. Drawings are stored as data and do not appear on your screen. There is no
 microphone, WebRTC session, sign-in or remote pairing.
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE).
+MIT, see [`LICENSE`](LICENSE). The files listed in [`flame-carbon.json`](flame-carbon.json)
+come from Scuba Labs under Apache-2.0, and the fonts of the site are under the OFL.
+See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

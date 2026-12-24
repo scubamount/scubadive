@@ -11,43 +11,137 @@
     return Array.from((scope || document).querySelectorAll(selector));
   }
 
-  function initTheme() {
-    const toggle = $("#theme-toggle");
-    const stored = (() => {
+  /* Where an element is on the page. Near both ends the page is held back while it
+     comes to rest (see crew.css), and a scene stands still for a while. Neither counts. */
+  const held = el => {
+    const { translate, transform } = getComputedStyle(el.closest(".sc-start, .sc-stop") || root);
+    return (parseFloat(translate.split(" ")[1]) || 0) + new DOMMatrix(transform).m42;
+  };
+  const topOf = el => el.getBoundingClientRect().top;
+  function pageTop(el) {
+    const pin = el.closest(".hold-stage, .stands .story-copy");
+    return (pin && pin !== el ? topOf(pin.parentElement) + topOf(el) - topOf(pin) : topOf(el)) + window.scrollY - held(el);
+  }
+
+  /* Scenes: a part of the page stands still while the page goes on, and the scroll plays
+     it, forward and backward. It is over after two thirds of the way, and then its result
+     rests. In a low window and with less motion nothing stands still, and each scene shows
+     its end. The scenes of the deep are not so high, and need less room. */
+  const MOVES = window.matchMedia("(min-height: 620px) and (prefers-reduced-motion: no-preference)");
+  const DEEP = window.matchMedia("(min-height: 581px) and (prefers-reduced-motion: no-preference)");
+  const share = (v, from = 0, to = 1) => Math.min(1, Math.max(0, (v - from) / (to - from)));
+
+  /* Where a scene is for a place v of the scroll. The scroll rested at from, the scene went
+     on by itself to on, and the rest of the way plays the rest of it. */
+  const onward = (v, from, on) => v > from ? on + (v - from) * (1 - on) / (1 - from) : v < from ? v * on / from : on;
+
+  /* After a fling a scene catches up: it plays its steps in order, as fast as a scroll with
+     so many pixels in a second would. Its movement is over after two thirds of the way, so
+     somebody who goes on with 2000 px in a second still sees each result, in a window of any
+     height. scene.js has the rule. It is a module, and a page from file:// loads none: there
+     a scene follows the scroll at once. */
+  const SPEED = 1650;
+  let chase = (was, to) => to;
+  function follower(moves = []) {
+    let at = -1, goal = -1, last = 0, from = 0, on = 0, here = false;
+    /* v says how far the scroll is on its way. It is below 0 until the scene stands still. */
+    const follow = (v, way, seen = true) => {
+      const now = performance.now(), to = share(v);
+      /* A jump to another place is no fling, and shows its place at once. */
+      const jump = at < 0 || !seen || Math.abs(to - goal) * way > innerHeight * 1.2;
+      /* Above its place, a scene that went on by itself goes back to its start. */
+      here = v * way > innerHeight * -0.15;
+      if (jump || !here) from = on = 0;
+      goal = to;
+      const end = onward(to, from, on);
+      /* A slow computer paints a few frames in a second, and the scene keeps its pace there too.
+         One frame counts 0.15 s at most, so it never goes past a whole step. */
+      at = jump ? to : chase(at, end, Math.min(0.15, last ? (now - last) / 1000 : 0.016), way / SPEED);
+      follow.busy = at !== end;
+      last = follow.busy ? now : 0;
+      return at;
+    };
+    /* When the scroll rests in one of the moves of a scene, the scene ends that move, so
+       nobody looks at half a number. A link leads to the start of a scene, or a little above
+       it, and the first move begins there too. The page itself stays where it is. */
+    follow.rest = () => {
+      const now = onward(goal, from, on), move = here && moves.find(([begin, end]) => now >= begin && now < end - 0.002);
+      if (move) [from, on] = [goal, move[1]];
+    };
+    return follow;
+  }
+
+  function onRest(rest) {
+    let timer;
+    window.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(rest, 300); }, { passive: true });
+  }
+
+  /* For how much of a window a scene rests before the next part covers it. */
+  const REST = 0.4;
+
+  /* The height of the window while a phone shows the bars of its browser (100svh). It stays
+     the same while they come and go. */
+  const ruler = document.createElement("div");
+  ruler.style.cssText = "position:absolute;top:0;height:100svh;visibility:hidden";
+  document.body.append(ruler);
+  const windowHeight = () => ruler.offsetHeight || innerHeight;
+
+  /* The words of the walkthrough while they stand still: their labels, title and text, each as
+     left, top, right and bottom. parts is the place in their box, and place() the one on the
+     page, which changes with the scroll. */
+  let standing = null;
+
+  /* The marker runs over its words, from 0 to 1. */
+  const ink = (mark, v) => mark?.style.setProperty("--sc-ink", `${(v * 100).toFixed(1)}%`);
+
+  /* A cell of a print is a whole number of dots of the screen, or some columns come
+     out thicker at 125% and 150%. The style sheet gets the two sizes too. */
+  const cellOf = size => {
+    const dpr = devicePixelRatio || 1;
+    return Math.max(1, Math.round(size * dpr)) / dpr;
+  };
+
+  function initCells() {
+    const set = () => [2, 3].forEach(size => root.style.setProperty(`--cell-${size}`, `${cellOf(size)}px`));
+    set();
+    window.addEventListener("resize", set);
+  }
+
+  /* Everything that loops can be stopped: surf, light, bubbles, animals,
+     snow, thermocline and the bench. The choice is kept for the next visit, and
+     a short script in the page head applies it before the first paint. What
+     follows the scroll goes on. */
+
+  const resting = () => root.dataset.motion === "paused";
+
+  function rest(paused) {
+    if (paused === resting()) return;
+    if (paused) root.dataset.motion = "paused";
+    else delete root.dataset.motion;
+    window.dispatchEvent(new Event("scubadive:motion"));
+  }
+
+  function initMotion() {
+    const toggle = $("#motion-toggle");
+    if (!toggle) return;
+    toggle.addEventListener("click", () => {
+      rest(!resting());
       try {
-        return localStorage.getItem("scubadive-theme");
+        if (resting()) localStorage.setItem("scubadive-motion", "paused");
+        else localStorage.removeItem("scubadive-motion");
       } catch {
-        return null;
+        /* Storage can be unavailable on file:// or private mode. */
       }
-    })();
-    const prefersNight =
-      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    let theme = stored === "night" || stored === "light" ? stored : prefersNight ? "night" : "light";
-
-    function apply(next, persist) {
-      theme = next;
-      if (theme === "night") {
-        root.setAttribute("data-theme", "night");
-      } else {
-        root.removeAttribute("data-theme");
+    });
+    /* A page that comes back from the history was not loaded again. */
+    window.addEventListener("pageshow", event => {
+      if (!event.persisted) return;
+      try {
+        rest(localStorage.getItem("scubadive-motion") === "paused");
+      } catch {
+        /* See above. */
       }
-      if (persist) {
-        try {
-          localStorage.setItem("scubadive-theme", theme);
-        } catch {
-          /* Storage can be unavailable on file:// or private mode. */
-        }
-      }
-      if (toggle) {
-        toggle.setAttribute("aria-pressed", theme === "night" ? "true" : "false");
-        toggle.textContent = theme === "night" ? "Light mode" : "Dark mode";
-      }
-    }
-
-    apply(theme, false);
-    if (toggle) {
-      toggle.addEventListener("click", () => apply(theme === "night" ? "light" : "night", true));
-    }
+    });
   }
 
   /* Tabs */
@@ -158,9 +252,12 @@
     let scenario, index, timer, submenu;
     let playing = false;
     let visible = true;
+    /* Pause motion stopped the player, so Play motion starts it again. */
+    let waiting = false;
 
     function setPlaying(value) {
       playing = value;
+      waiting = false;
       play.textContent = value ? "Pause" : "Play";
       status.setAttribute("aria-live", value ? "off" : "polite");
       schedule();
@@ -246,44 +343,117 @@
       visible = entry.isIntersecting;
       schedule();
     }).observe(bench);
-    setPlaying(!reduced.matches);
+    window.addEventListener("scubadive:motion", () => {
+      if (!resting()) {
+        if (waiting) setPlaying(true);
+      } else if (playing) {
+        setPlaying(false);
+        waiting = true;
+      }
+    });
+    setPlaying(!reduced.matches && !resting());
+    waiting = !reduced.matches && resting();
   }
 
   function initWalkthrough() {
     const story = $("#walkthrough");
     if (!story) return;
-    const beats = $all(".story-beat", story);
+    /* A browser goes to where a target is drawn. The story is held back while the page
+       is at its start, so its link counts that in. */
+    $all('a[href="#walkthrough"]').forEach(link => link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      window.scrollTo({ top: pageTop(story) });
+      story.focus({ preventScroll: true });
+    }));
+    /* The same for a page that is opened with this link. */
+    if (location.hash === "#walkthrough" && performance.getEntriesByType("navigation")[0]?.type === "navigate") {
+      window.addEventListener("load", () => document.fonts.ready.then(() => window.scrollTo({ top: pageTop(story), behavior: "instant" })));
+    }
+    const beats = $all(".story-beat", story), grid = $(".story-grid", story), copy = $(".story-copy", story);
     const viewport = $(".viewport", story);
     const cursor = $(".demo-cursor", viewport);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame, current;
+    /* Where each step begins on the way. The last one shows the result for the rest of it. */
+    const STARTS = [0, 0.2, 0.4, 0.6], follow = follower(STARTS.map(start => [start, start + 0.09]));
+    /* The first beat is active in the markup. It must not slide in while the
+       gauge measures where its depth tag stands. */
+    let frame, current = beats[0], stands = false;
+
+    function show(beat) {
+      if (beat === current) return;
+      current.removeAttribute("data-active");
+      current = beat;
+      beat.setAttribute("data-active", "");
+      viewport.dataset.view = beat.dataset.view;
+      cursor.style.transform = `translate(${beat.dataset.x}px, ${beat.dataset.y}px)`;
+    }
+
+    /* The words stand still beside the editor and change in place, and at the end First
+       dive comes up over them. In a low window and with less motion they scroll past it. */
+    function stand() {
+      stands = MOVES.matches;
+      story.classList.toggle("stands", stands);
+      beats.forEach(beat => ink($(".sc-mark", beat), 1));
+      standing = null;
+      if (stands) {
+        /* What the words and the editor cover: the light goes out there, and the animals
+           swim above and below. */
+        const box = els => els.flatMap(el => lines(el, copy)).reduce((a, r) => [Math.min(a[0], r.left), Math.min(a[1], r.top), Math.max(a[2], r.right), Math.max(a[3], r.bottom)], [Infinity, Infinity, 0, 0]);
+        const parts = [".depth-tag, .folio", "h3", "p:not(.depth-tag)"].map(part => box(beats.flatMap(beat => $all(part, beat))));
+        const figure = $(".story-stage", story), wide = getComputedStyle($(".story-pin", story)).display === "contents";
+        const top = wide ? parseFloat(getComputedStyle(figure).top) : 0;
+        story.style.setProperty("--above", `${Math.round(Math.min(parts[0][1], wide ? top : Infinity))}px`);
+        story.style.setProperty("--below", `${Math.round(Math.max(parts[2][3], wide ? top + figure.offsetHeight : 0))}px`);
+        standing = {
+          parts,
+          seen: () => topOf(grid) < innerHeight && grid.getBoundingClientRect().bottom > 0,
+          place() {
+            const at = copy.getBoundingClientRect(), y = at.top + scrollY - held(story);
+            return parts.map(([left, top, right, bottom]) => [at.left + left, y + top, at.left + right, y + bottom]);
+          },
+        };
+      }
+      window.dispatchEvent(new Event("scubadive:layout"));
+    }
 
     function draw() {
       frame = null;
       const bounds = story.getBoundingClientRect();
       if (bounds.top > innerHeight || bounds.bottom < 0) return;
-      const narrow = matchMedia("(max-width: 799px)").matches;
-      const line = innerHeight * (narrow ? .77 : .5);
-      const beat = beats.find(item => item.getBoundingClientRect().bottom > line) || beats.at(-1);
-      if (beat !== current) {
-        current?.removeAttribute("data-active");
-        current = beat;
-        beat.setAttribute("data-active", "");
-        viewport.dataset.view = beat.dataset.view;
-        cursor.style.transform = `translate(${beat.dataset.x}px, ${beat.dataset.y}px)`;
+      const high = copy.offsetHeight;
+      if (stands) {
+        /* At the end of the way it all stands there a little longer, and then the next part covers it. */
+        const way = grid.offsetHeight - high * (2 + REST), p = follow(-bounds.top / way, way);
+        const step = STARTS.findLastIndex(start => start <= p);
+        show(beats[step]);
+        ink($(".sc-mark", current), share(p, STARTS[step] + 0.03, STARTS[step] + 0.09));
+        if (follow.busy) update();
+      } else {
+        const line = innerHeight * (matchMedia("(max-width: 799px)").matches ? 0.77 : 0.5);
+        show(beats.find(item => item.getBoundingClientRect().bottom > line) || beats.at(-1));
       }
-      const travel = Math.max(1, bounds.height - innerHeight);
-      const progress = Math.max(0, Math.min(1, -bounds.top / travel));
-      story.style.setProperty("--drift", reduced.matches ? "0px" : `${(progress - .5) * 110}px`);
+      const travel = Math.max(1, bounds.height - (stands ? 2 * high : innerHeight));
+      story.style.setProperty("--drift", reduced.matches ? "0px" : `${(share(-bounds.top / travel) - 0.5) * 110}px`);
     }
 
     function update() {
       if (!frame) frame = requestAnimationFrame(draw);
     }
+    function settle() {
+      stand();
+      update();
+    }
+    let resizeFrame = null;
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    reduced.addEventListener("change", update);
-    document.fonts.ready.then(update);
+    window.addEventListener("resize", () => { resizeFrame ||= requestAnimationFrame(() => { resizeFrame = null; settle(); }); });
+    MOVES.addEventListener("change", settle);
+    document.fonts.ready.then(settle);
+    onRest(() => { follow.rest(); update(); });
+    window.addEventListener("beforeprint", () => show(beats.at(-1)));
+    window.addEventListener("afterprint", update);
+    stand();
     draw();
   }
 
@@ -324,7 +494,7 @@
           return {
             zone,
             depth: Number(zone.dataset.depth),
-            y: mark.getBoundingClientRect().top + window.scrollY,
+            y: pageTop(mark),
           };
         })
         .sort((a, b) => a.y - b.y);
@@ -436,18 +606,15 @@
     zones.forEach(zone => observer.observe(zone));
   }
 
-  /* Bubbles rise through the shallow and middle zones, fewer as the water
-     gets deeper. Skipped when reduced motion is requested. */
+  /* Bubbles rise through all zones, fewer as the water gets deeper. Each one is a
+     printed ring that rises and sways by whole cells. Skipped when reduced motion is
+     requested. */
 
   function initBubbles() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const counts = { 0: 11, 5: 7, 10: 6, 18: 5, 25: 4, 32: 3, 40: 2 };
-    let seed = 7;
-    const random = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    $all("[data-depth]").forEach(zone => {
+    const random = dice(7);
+    const layers = $all("[data-depth]").map(zone => {
       const count = counts[zone.dataset.depth] ?? 3;
       const layer = document.createElement("div");
       layer.className = "bubbles";
@@ -456,210 +623,1048 @@
         const bubble = document.createElement("span");
         const size = 4 + random() * 12;
         bubble.style.setProperty("--x", `${(random() * 96 + 2).toFixed(1)}%`);
-        bubble.style.setProperty("--s", `${size.toFixed(1)}px`);
+        /* The rings have 3 to 8 cells. */
+        bubble.style.setProperty("--ring", Math.max(0, Math.round(size / 2) - 3));
         bubble.style.setProperty("--d", `${(9 + random() * 10 + (16 - size) * 0.4).toFixed(1)}s`);
         bubble.style.setProperty("--delay", `${(-random() * 18).toFixed(1)}s`);
-        bubble.style.setProperty("--sway", `${(6 + random() * 14).toFixed(0)}px`);
+        const sway = Math.round(3 + random() * 7);
+        bubble.style.setProperty("--sway", sway);
+        bubble.style.setProperty("--sways", 2 * sway + 1);
         layer.append(bubble);
       }
       zone.prepend(layer);
+      return layer;
     });
+    const measure = () => layers.forEach(layer => layer.style.setProperty("--steps", Math.ceil(layer.parentElement.offsetHeight / cellOf(2)) + 8));
+    measure();
+    ["resize", "load", "scubadive:layout"].forEach(event => window.addEventListener(event, measure));
+    pauseOutOfView(layers);
   }
 
-  /* Sea life changes with depth: a school of small fish at the surface,
-     reef fish in the shallows, a turtle and a mid-water school further down,
-     then jellyfish, lanternfish and an anglerfish in the dark. Every sprite
-     is drawn here, faces right and swims behind the content. Skipped when
-     reduced motion is requested; layers pause while out of view. */
+  /* Sea life changes with depth: a school of small fish at the surface, reef fish
+     in the shallows, a turtle and a mid-water school further down, a manta, then
+     jellyfish, lanternfish and an anglerfish in the dark. Each one is a print, a
+     strip of pictures that shows one beat of its tail, its wings or its bell
+     (tools/prints.js). It moves by whole cells, so its dots stay on the grid. Each
+     one keeps to open water, where no words run, so it is always whole, or behind
+     a part that you can see. Skipped when reduced motion is requested; layers
+     pause while out of view. */
 
-  const SPRITES = {
-    minnow: {
-      box: "0 0 40 16",
-      body: '<path class="fin tail" d="M11 8 1.5 2.5 3.5 8 1.5 13.5Z"/><path d="M38 8C32 2.5 19 1.5 10 8 19 14.5 32 13.5 38 8Z"/><path class="belly" d="M36 9C30 12.5 20 13 12 9 20 11 30 11 36 9Z"/><path class="stripe" d="M14 7.6C20 6.4 28 6.4 35 7.6"/><circle class="eye" cx="32.5" cy="7" r="1.1"/>',
-    },
-    reef: {
-      box: "0 0 50 34",
-      body: '<path class="fin tail" d="M12 17 1 6.5Q4.5 17 1 27.5Z"/><path class="fin" d="M20 8C23 1.5 33 1 37 6.5Z"/><path d="M46 17C42 5.5 28 2.5 17 8.5 12.5 11 11 14 11 17 11 20 12.5 23 17 25.5 28 31.5 42 28.5 46 17Z"/><path class="band" d="M24 6.5C21 13 21 21 24 28.5L29 29.5C26 21 26 13 29 4.5Z"/><path class="belly" d="M44 19C40 26 28 29 17 24 27 26 38 25 44 19Z"/><path class="fin" d="M28 24 24 31 33 27Z"/><circle class="eye" cx="38.5" cy="14" r="1.6"/>',
-    },
-    tang: {
-      box: "0 0 46 30",
-      body: '<path class="fin tail" d="M11 15 2 6 5 15 2 24Z"/><path class="fin" d="M16 6Q28 -1 38 6Z M16 24Q28 31 38 24Z"/><path d="M44 15C40 5 24 3 14 9 11 11 10 13 10 15 10 17 11 19 14 21 24 27 40 25 44 15Z"/><path class="belly" d="M42 17C38 22 26 24 15 20 25 22 36 21 42 17Z"/><circle class="eye" cx="37" cy="12.5" r="1.4"/>',
-    },
-    ray: {
-      box: "0 0 120 60",
-      body: '<path class="fin tail" d="M24 30 0 29 0 31Z"/><path d="M104 30C98 22 88 18 78 16 64 4 46 2 34 4 52 12 58 20 60 26L44 30 60 34C58 40 52 48 34 56 46 58 64 56 78 44 88 42 98 38 104 30Z"/><path class="belly" d="M98 32C90 38 80 40 70 39 80 37 90 35 98 32Z"/><path class="fin" d="M104 30 112 25 109 30 112 35Z"/>',
-    },
-    turtle: {
-      box: "0 0 84 52",
-      body: '<path class="fin flipper" d="M48 16Q60 -1 74 5 62 12 54 21Z"/><path class="fin flipper back" d="M48 36Q60 52 72 47 61 40 54 31Z"/><path class="fin" d="M22 17Q12 8 7 12 13 17 22 21Z M22 35Q12 44 7 40 13 35 22 31Z"/><ellipse cx="70" cy="25" rx="9" ry="6.5"/><ellipse cx="40" cy="26" rx="24" ry="15.5"/><path class="shell" d="M34 20H46L51 26 46 32H34L29 26ZM34 20 30 13M46 20 50 13M34 32 30 39M46 32 50 39M29 26H18M51 26H62"/><circle class="eye" cx="74" cy="23" r="1.3"/>',
-    },
-    jelly: {
-      box: "0 0 40 64",
-      body: '<g class="tentacles"><path d="M10 21C7 32 13 41 9 54M16 22C14 36 19 44 15 60M24 22C26 36 21 44 25 60M30 21C33 32 27 41 31 54"/></g><path class="bell" d="M3 21C3 5 37 5 37 21 31 18 26 23 20 20 14 23 9 18 3 21Z"/>',
-    },
-    lantern: {
-      box: "0 0 44 18",
-      body: '<path class="fin tail" d="M12 9 1.5 3 3.5 9 1.5 15Z"/><path d="M42 9C36 2.5 21 1.5 11 9 21 16.5 36 15.5 42 9Z"/><g class="lights"><circle cx="18" cy="12" r="1"/><circle cx="23" cy="12.8" r="1"/><circle cx="28" cy="12.8" r="1"/><circle cx="33" cy="12" r="1"/><circle cx="36.5" cy="6" r="1.3"/></g>',
-    },
-    angler: {
-      box: "0 0 96 64",
-      body: '<path class="lure-line" d="M60 16Q66 0 82 5"/><path class="fin tail" d="M20 34 4 21 8 34 4 47Z"/><path class="fin" d="M34 17Q40 9 50 13Z"/><path d="M74 34C74 15 51 9 33 17 23 22 18 29 18 34 18 41 24 48 34 52 51 59 74 53 74 34Z"/><path class="jaw" d="M74 30 88 26 82 34 89 41 73 40Z"/><path class="teeth" d="M75 31 78 35 80 31 83 36M75 39 78 36 81 39"/><circle class="eye" cx="62" cy="27" r="2"/><circle class="lure" cx="82" cy="6" r="3.4"/>',
-    },
-  };
-
-  /* Per zone: what lives there. school = fish swimming as one group. */
+  /* Per zone: what lives there. school = fish swimming as one group, in the sizes
+     that kind lists. from = where a swimmer is when its zone first comes into view,
+     as a share of the width of the window. up = how far a jellyfish has risen. sun =
+     this school crosses the sun, and there it prints ink. The style sheet gives each
+     swimmer its lane, in this order: --lane-1, --lane-2 and so on. */
   const SEA = {
     0: [
-      { kind: "minnow", school: 12, size: 22, y: [12, 40] },
-      { kind: "minnow", school: 7, size: 18, y: [58, 82], left: true },
-      { kind: "minnow", school: 5, size: 14, y: [44, 56], far: true },
+      { kind: ["minnow-l", "minnow-l", "minnow-m"], school: 12, from: 0.05, sun: true },
+      { kind: ["minnow-m"], school: 7, from: 0.3, left: true },
+      { kind: ["minnow-s"], school: 5, from: 0.7, far: true },
     ],
     5: [
-      { kind: "reef", size: 44, y: [18, 36], tint: "coral" },
-      { kind: "reef", size: 34, y: [62, 82], left: true, tint: "gold" },
-      { kind: "tang", size: 36, y: [40, 52], tint: "blue" },
-      { kind: "tang", size: 26, y: [70, 88], left: true, tint: "blue", far: true },
-      { kind: "minnow", school: 8, size: 18, y: [44, 58] },
+      { kind: ["clown"], from: 0.2 },
+      { kind: ["reef"], from: 0.66, left: true },
+      { kind: ["tang"], from: 0.08 },
+      { kind: ["tang-s"], from: 0.4, left: true, far: true },
+      { kind: ["minnow-m", "minnow-s"], school: 8, from: 0.24 },
     ],
     10: [
-      { kind: "turtle", size: 96, y: [30, 64], slow: true },
-      { kind: "minnow", school: 9, size: 20, y: [12, 26], left: true, tint: "deep", far: true },
+      { kind: ["turtle"], from: 0.16, slow: true },
+      { kind: ["minnow-d"], school: 9, from: 0.55, left: true, far: true },
     ],
     18: [
-      { kind: "minnow", school: 14, size: 30, y: [20, 60], left: true, tint: "deep" },
-      { kind: "ray", size: 150, y: [66, 84], slow: true },
+      { kind: ["minnow-l", "minnow-m"], school: 14, from: 0.6, left: true },
+      { kind: ["ray"], from: 0.3, slow: true },
     ],
     25: [
-      { kind: "jelly", size: 40, x: 8 }, { kind: "jelly", size: 28, x: 88 }, { kind: "jelly", size: 20, x: 64 },
-      { kind: "lantern", school: 6, size: 26, y: [60, 84] },
+      { kind: ["jelly-l"], up: 0.8 },
+      { kind: ["jelly"], up: 0.62 },
+      { kind: ["jelly-s"], up: 0.42 },
+      { kind: ["lantern"], school: 6, from: 0.08 },
     ],
     32: [
-      { kind: "lantern", school: 7, size: 28, y: [14, 34], left: true },
-      { kind: "lantern", school: 4, size: 20, y: [70, 86], far: true },
-      { kind: "jelly", size: 34, x: 52 },
+      { kind: ["lantern"], school: 7, from: 0.58, left: true },
+      { kind: ["lantern"], school: 4, from: 0.2, far: true },
+      { kind: ["jelly"], up: 0.6 },
     ],
     40: [
-      { kind: "angler", size: 104, y: [46, 72], slow: true },
-      { kind: "lantern", school: 5, size: 24, y: [12, 26], left: true },
-      { kind: "lantern", school: 3, size: 18, y: [80, 90], far: true },
+      { kind: ["angler"], from: 0.24, slow: true },
+      { kind: ["lantern"], school: 5, from: 0.62, left: true },
+      { kind: ["lantern"], school: 3, from: 0.6, far: true },
     ],
   };
 
-  function sprite(kind, size) {
-    const spec = SPRITES[kind];
-    const [, , w, h] = spec.box.split(" ").map(Number);
-    return `<svg class="critter ${kind}" viewBox="${spec.box}" width="${size}" height="${((size * h) / w).toFixed(1)}" aria-hidden="true" focusable="false">${spec.body}</svg>`;
+  /* The same numbers on every visit. */
+  function dice(seed) {
+    return () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+  }
+
+  /* Where each fish of a school swims, in lengths of a fish: a long and flat
+     stream. Two fish keep a good length between them, or half of one above, so
+     their outlines never cross. A stream that is too full gets longer. */
+  function stream(count, roll) {
+    const high = Math.min(1.5, 0.5 + count * 0.085);
+    for (let long = 1 + count * 0.4; ; long *= 1.05) {
+      const places = [];
+      for (let tries = 0; places.length < count && tries < 300; tries += 1) {
+        const x = roll() * long, y = (roll() - 0.5) * high;
+        const inside = ((x / long - 0.5) * 2) ** 2 + ((y / high) * 2) ** 2 < 1.3;
+        if (inside && places.every(([a, b]) => Math.abs(a - x) > 1.24 || Math.abs(b - y) > 0.54)) places.push([x, y]);
+      }
+      if (places.length === count) return places;
+    }
   }
 
   function initSeaLife() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let seed = 41;
-    const random = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
-    const between = ([low, high]) => low + random() * (high - low);
-    const layers = [];
+    const random = dice(41), roll = dice(1291);
+    const layers = [], movers = [];
     $all("[data-depth]").forEach(zone => {
       const plan = SEA[zone.dataset.depth];
       if (!plan) return;
       const layer = document.createElement("div");
       layer.className = "sealife";
       layer.setAttribute("aria-hidden", "true");
+      let lane = 0;
       plan.forEach(item => {
-        if (item.kind === "jelly") {
-          const jelly = document.createElement("span");
-          jelly.className = "drifter";
-          jelly.style.setProperty("--x", `${item.x}%`);
-          jelly.style.setProperty("--d", `${(38 + random() * 18).toFixed(1)}s`);
-          jelly.style.setProperty("--delay", `${(-random() * 40).toFixed(1)}s`);
-          jelly.innerHTML = sprite("jelly", item.size);
-          layer.append(jelly);
-          return;
+        const jelly = item.up !== undefined;
+        const pace = jelly ? 38 : (item.slow ? 70 : item.school ? 44 : 52) * (item.far ? 1.5 : 1);
+        const time = pace + random() * 18;
+        const animal = document.createElement("span");
+        const picture = () => `<i class="critter ${item.kind[Math.floor(random() * item.kind.length)]}" style="--start:${(-random() * 4).toFixed(2)}s"></i>`;
+        animal.style.setProperty("--d", `${time.toFixed(1)}s`);
+        if (jelly) {
+          animal.className = "drifter";
+          animal.innerHTML = picture();
+        } else {
+          animal.className = `swimmer${item.left ? " to-left" : ""}${item.far ? " far" : ""}`;
+          animal.style.setProperty("--y", `var(--lane-${lane += 1})`);
+          /* A school bobs as one wave from its head to its tail, so neighbours
+             keep their distance. */
+          const bob = (2.4 + random() * 1.8).toFixed(2), phase = random() * 3;
+          animal.innerHTML = (item.school ? stream(item.school, roll) : [[0, 0]])
+            .map(([x, y]) => `<span class="fish" style="--dx:${x.toFixed(2)};--dy:${y.toFixed(2)};--bob:${bob}s;--lag:${(-phase - x * 0.24).toFixed(2)}s">${picture()}</span>`).join("");
         }
-        const swimmer = document.createElement("span");
-        swimmer.className = `swimmer${item.left ? " to-left" : ""}${item.far ? " far" : ""}${item.tint ? ` tint-${item.tint}` : ""}`;
-        swimmer.style.setProperty("--y", `${between(item.y).toFixed(1)}%`);
-        const pace = (item.slow ? 70 : item.school ? 44 : 52) * (item.far ? 1.5 : 1);
-        swimmer.style.setProperty("--d", `${(pace + random() * 18).toFixed(1)}s`);
-        swimmer.style.setProperty("--delay", `${(-random() * pace).toFixed(1)}s`);
-        const count = item.school || 1;
-        let fish = "";
-        for (let i = 0; i < count; i += 1) {
-          const dx = count > 1 ? (random() * 2.6 * item.size).toFixed(0) : 0;
-          const dy = count > 1 ? ((random() - 0.5) * 1.6 * item.size).toFixed(0) : 0;
-          const bob = (2.4 + random() * 1.8).toFixed(2);
-          fish += `<span class="fish" style="--dx:${dx}px;--dy:${dy}px;--bob:${bob}s;--lag:${(-random() * 3).toFixed(2)}s">${sprite(item.kind, (item.size * (0.85 + random() * 0.3)).toFixed(0))}</span>`;
+        layer.append(animal);
+        const mover = { animal, item, time, zone, jelly };
+        movers.push(mover);
+        /* The same school once more, in ink, in a window that has the outline of the
+           sun (see initSun). Both copies start and rest together. */
+        if (item.sun && $(".sun")) {
+          mover.shade = animal.cloneNode(true);
+          const shade = layer.cloneNode(false), outline = document.createElement("div");
+          shade.classList.add("on-sun");
+          outline.append(mover.shade);
+          shade.append(outline);
+          zone.append(shade);
+          layers.push(shade);
         }
-        swimmer.innerHTML = fish;
-        layer.append(swimmer);
       });
-      zone.prepend(layer);
+      const print = $(":scope > .rays > canvas", zone);
+      if (print) print.parentElement.after(layer);
+      else zone.prepend(layer);
       layers.push(layer);
     });
+
+    /* Each path has a whole number of steps of one cell. A swimmer comes from
+       outside the window and leaves on the other side. */
+    function tune() {
+      /* A browser can run this before the style sheet is there. */
+      if (!movers.length || !movers[0].animal.querySelector(".critter").offsetWidth) return false;
+      movers.forEach(({ animal, shade, item, time, zone, jelly }) => {
+        const pictures = $all(".critter", animal), cell = parseFloat(getComputedStyle(pictures[0]).getPropertyValue("--cell"));
+        let done = item.up, way;
+        if (jelly) {
+          way = parseFloat(getComputedStyle(animal, "::before").height) || 1;
+        } else {
+          const whole = length => Math.ceil(length / cell) * cell, wide = zone.clientWidth;
+          animal.style.setProperty("--fish", `${Math.max(...pictures.map(el => el.offsetWidth))}px`);
+          const long = Math.max(...pictures.map(el => el.parentElement.offsetLeft + el.offsetWidth));
+          const off = whole(Math.max(240, long + 20)), out = whole(wide + 40);
+          way = off + out;
+          animal.style.setProperty("--off", `${off}px`);
+          animal.style.setProperty("--out", `${out}px`);
+          done = (item.left ? out - item.from * wide : item.from * wide + off) / way;
+        }
+        animal.style.setProperty("--steps", Math.max(1, Math.round(way / cell)));
+        if (!animal.style.getPropertyValue("--delay")) animal.style.setProperty("--delay", `${(-done * time).toFixed(1)}s`);
+        if (shade) shade.style.cssText = animal.style.cssText;
+      });
+      /* They start when their way is known. */
+      layers.forEach(layer => layer.classList.add("is-ready"));
+      return true;
+    }
+    if (!tune()) window.addEventListener("load", tune);
+    let frame = 0;
+    window.addEventListener("resize", () => { frame ||= requestAnimationFrame(() => { frame = 0; tune(); }); });
     pauseOutOfView(layers);
   }
 
-  /* Light rays: every zone above the inside section gets a slice of one ray
-     fan. Brightness falls with page depth and reaches zero at the inside
-     section, so slices meet without a seam. The rays stay (still) when
-     reduced motion is requested. */
+  /* The light: one fan of shafts from a sun above the top-left corner, in
+     page coordinates. Every zone above the inside section draws its own slice
+     of the same fan, so the shafts line up across section edges. A shaft is a
+     flat plate with hard edges. It is whole at the surface. On the way down it
+     frays into long blades, then into needles, then into the last glints, and
+     the pieces get dimmer in steps. One narrow shaft is Flame. The rays stay
+     (still) when reduced motion is requested. */
+
+  /* tone: how much white lies over the canvas. shafts: the direction in degrees
+     from straight up, and half of the width in degrees. A narrow window sees
+     only the steep end of the fan, so it gets the extra steep ones too. */
+  const FAN = {
+    soft: { tone: 0.044, shafts: [[112, 2.3], [127, 1.8], [141, 2.5], [156, 2], [170, 2.2]], steep: [[176.3, 1.2], [178.8, 0.7]] },
+    main: { tone: 0.076, shafts: [[105.8, 0.8], [115, 0.5], [123, 1], [132.8, 0.4], [139.5, 0.8], [148, 0.5], [153.8, 0.85], [161.2, 0.4], [166.2, 0.65], [171.2, 0.4], [175.5, 0.5]], steep: [[173.4, 0.4], [177.2, 0.35]] },
+    fine: { tone: 0.104, shafts: [[110, 0.22], [119.8, 0.18], [128.5, 0.3], [137.8, 0.15], [144.8, 0.26], [151.8, 0.15], [157.8, 0.26], [163.8, 0.15], [168.5, 0.22], [173.2, 0.15], [177.8, 0.15]], steep: [] },
+  };
+
+  /* What is left of the light between two depths: the width of a piece, then
+     its length, the gap below it, the share of pieces that remain and their
+     share of the tone, each from the top of the zone to its bottom. */
+  const BREAKUP = [
+    { wide: 58, long: [1300, 620], gap: [40, 200], left: [1, 0.8], dim: [1, 0.8] },
+    { wide: 30, long: [420, 200], gap: [120, 260], left: [0.72, 0.42], dim: [0.8, 0.6] },
+    { wide: 14, long: [120, 44], gap: [150, 360], left: [0.5, 0.14], dim: [0.6, 0.5] },
+  ];
+
+  function noise(...keys) {
+    let h = 2166136261;
+    keys.forEach(key => { h = Math.imul(h ^ (key + 131), 16777619); h ^= h >>> 13; });
+    h = Math.imul(h ^ (h >>> 16), 2246822507);
+    return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+  }
+
+  /* Where a shaft stands at a height of the page. */
+  const across = (sun, angle, y) => sun.x + (y - sun.y) * Math.tan(((180 - angle) * Math.PI) / 180);
+
+  /* One shaft as pieces, in page pixels: { from, to } are its edges as angles,
+     { top, bottom } its ends, tip the angle of its points, joined says that it
+     carries on from the shaft above, so its top is not a point. The
+     thermocline covers the first part of its zone, so the light goes on below
+     it. A narrow window sees few shafts, so they break into finer pieces. */
+  function breakShaft(id, angle, half, sun, edges, cline) {
+    const grain = Math.max(0.4, Math.min(1, innerWidth / 1280));
+    const width = (from, to, y) => across(sun, from, y) - across(sun, to, y);
+    const pieces = [{ from: angle - half, to: angle + half, top: sun.y + 40, bottom: edges[0], whole: true, dim: 1 }];
+    BREAKUP.forEach((zone, band) => {
+      const top = edges[band] + (band === 1 ? cline : 0), bottom = edges[band + 1];
+      /* The needles of 10 m may reach into the next zone. The blades end at the
+         thermocline, and the glints where the dark begins. */
+      const end = band === 1 ? Infinity : bottom;
+      const count = Math.max(1, Math.min(48, Math.round(width(angle - half, angle + half, (top + bottom) / 2) / (zone.wide * grain))));
+      const edge = i => (i % count ? i + (noise(id, band, i, 5) - 0.5) * 0.8 : i) / count;
+      for (let i = 0; i < count; i += 1) {
+        const from = angle - half + 2 * half * edge(i), to = angle - half + 2 * half * edge(i + 1);
+        let y = band ? top + noise(id, band, i, 0) * zone.long[0] : top;
+        for (let n = 1; y < bottom - 20; n += 1) {
+          const t = (y - top) / (bottom - top), at = ([a, b]) => a + (b - a) * t;
+          const long = Math.min(at(zone.long) * (0.45 + noise(id, band, i, n) * 1.1), end - y);
+          if (noise(id, band, i, n, 7) < at(zone.left)) {
+            const joined = !band && n === 1, tip = from + (to - from) * (0.3 + noise(id, band, i, n, 9) * 0.4);
+            /* A loose piece stays at least 15 times as long as it is wide. */
+            const slim = joined ? 1 : Math.min(1, long / 15 / width(from, to, y + long / 3));
+            pieces.push({ from: tip + (from - tip) * slim, to: tip + (to - tip) * slim, tip, top: y, bottom: y + long, joined, dim: Math.round(at(zone.dim) * 10) / 10, luck: noise(id, band, i, n, 13) });
+          }
+          y += long + at(zone.gap) * (0.4 + noise(id, band, i, n, 3) * 1.2);
+        }
+      }
+    });
+    return pieces;
+  }
+
+  /* The light as a print: ordered dots in cells of 3 px, or 2 px on a phone, that
+     stand still while the shafts swing. First the shafts go into a picture of
+     tones with one value for each cell. Then each cell compares its tone with its
+     own threshold: white, or nothing. Behind words a dot is carbon. One hidden
+     WebGL canvas draws it for all zones. */
+
+  const SHAFTS = `#version 300 es
+in vec2 spot, kind; uniform vec2 sun, view; uniform vec3 turn, level; uniform float top, cell; out vec2 tone;
+void main(){
+  // Sets 0 to 2 are pale. 3 is the Flame line that hangs straight down. Its first piece stands still, the loose ones sway by whole cells.
+  int set=int(kind.y); vec2 p=spot;
+  if(set==3){ tone=vec2(0,1); if(kind.x>0.) p.x+=cell*floor(.5+2.4*sin(kind.x+turn.y*75.)); }
+  else { float c=cos(turn[set]), n=sin(turn[set]); p=sun+mat2(c,n,-n,c)*(spot-sun); tone=vec2(kind.x*level[set],0); }
+  vec2 v=(p-vec2(0,top*cell))/(view*cell)*2.-1.; gl_Position=vec4(v.x,-v.y,0,1);
+}`;
+  const TONE = `#version 300 es
+precision highp float; in vec2 tone; out vec4 o; void main(){ o=vec4(tone,0,0); }`;
+  const WHOLE = `#version 300 es
+void main(){ vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(v*2.-1.,0,1); }`;
+  const DOTS = `#version 300 es
+precision highp float;
+uniform sampler2D tones, words; uniform vec2 view, page; uniform vec4 label, title, text; uniform float top, cell, water, time; out vec4 o;
+float near(vec2 p, vec4 r){ return 1.-smoothstep(6.,40.,length(max(max(r.xy-p,p-r.zw),0.))); }
+float bayer(ivec2 p){ ivec2 q=p&7; int x=q.x^q.y, y=q.y, v=((x&1)<<5)|((y&1)<<4)|(((x>>1)&1)<<3)|(((y>>1)&1)<<2)|(((x>>2)&1)<<1)|((y>>2)&1); return (float(v)+.5)/64.; }
+void main(){
+  ivec2 c=ivec2(gl_FragCoord.xy), g=ivec2(c.x,int(top)+int(view.y)-1-c.y); vec2 p=(vec2(g)+.5)*cell, t=texelFetch(tones,c,0).rg; vec3 w=texture(words,p/page).rgb;
+  // The words of the walkthrough stand still, so the page moves behind them.
+  float small=max(near(p,label),near(p,text)); w.r=max(w.r,small); w.g=max(w.g,max(small,near(p,title)));
+  if(t.g>.5&&w.b<.5){ o=vec4(1.,.4706,.2235,1.); return; }
+  // The underside of the surface: lenses of light on a plane that recedes to the horizon.
+  float d=p.y-water, k=1./(.5+d/110.), u=(p.x-page.x*.5)/150.*k, v=7.*k;
+  float lens=sin(u*1.1+1.6*sin(v*.9+time*.5)+time*.3)*sin(v*1.7-time*.8+1.2*sin(u*.5));
+  // Where shafts cross, their tones add up, but never to plain white.
+  float l=min(t.r,.7)+.08*(1.-smoothstep(0.,420.,d))+.45*smoothstep(.4,.95,lens)*(1.-smoothstep(60.,170.,d));
+  o=l*(1.-w.r)<=bayer(g)?vec4(0):vec4(w.g>.4?vec3(.2275,.2549,.2784):vec3(1),1);
+}`;
+
+  /* The printer of the light, if there is one. The sun and the crew ask it about the
+     graphics card. */
+  let light = null;
+
+  /* Returns null where WebGL 2 is missing or a shader does not compile. */
+  function lightPrinter(again) {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
+    if (!gl) return null;
+    const shader = (type, source) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, source);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const program = (vertex, fragment, names) => {
+      const p = gl.createProgram();
+      gl.attachShader(p, shader(gl.VERTEX_SHADER, vertex));
+      gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment));
+      gl.bindAttribLocation(p, 0, "spot");
+      gl.bindAttribLocation(p, 1, "kind");
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      return { p, u: Object.fromEntries(names.map(n => [n, gl.getUniformLocation(p, n)])) };
+    };
+    const texture = filter => {
+      const t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
+        .forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+      return t;
+    };
+    let shafts, dots, tones, words, side, corners, count;
+    function make() {
+      shafts = program(SHAFTS, TONE, ["sun", "view", "turn", "level", "top", "cell"]);
+      dots = program(WHOLE, DOTS, ["tones", "words", "view", "page", "label", "title", "text", "top", "cell", "water", "time"]);
+      tones = texture(gl.NEAREST);
+      words = texture(gl.LINEAR);
+      side = gl.createFramebuffer();
+      corners = gl.createBuffer();
+      gl.bindVertexArray(gl.createVertexArray());
+      gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+      [0, 1].forEach(i => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 2, gl.FLOAT, false, 16, i * 8); });
+      gl.blendFunc(gl.ONE, gl.ONE);
+      count = 0;
+      canvas.width = canvas.height = 0;
+    }
+    const numbers = ({ u }, all) => Object.entries(all).forEach(([k, v]) => (Array.isArray(v) ? gl[`uniform${v.length}f`](u[k], ...v) : gl.uniform1f(u[k], v)));
+    try {
+      make();
+    } catch {
+      return null;
+    }
+    canvas.addEventListener("webglcontextlost", event => event.preventDefault());
+    canvas.addEventListener("webglcontextrestored", () => { make(); again(); });
+    /* Firefox gives the name of the graphics card at once, the others only through the extension. */
+    const card = gl.getParameter(gl.RENDERER), more = card === "WebKit WebGL" && gl.getExtension("WEBGL_debug_renderer_info");
+    return {
+      lost: () => gl.isContextLost(),
+      /* No graphics card: the processor draws. */
+      soft: /swiftshader|llvmpipe|software|basic render/i.test(more ? gl.getParameter(more.UNMASKED_RENDERER_WEBGL) : card),
+      /* triangles: for each corner its place on the page, its tone and its set. quiet: a small picture of the page that says where the words are. */
+      load(triangles, quiet) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(triangles), gl.STATIC_DRAW);
+        count = triangles.length / 4;
+        gl.bindTexture(gl.TEXTURE_2D, words);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, quiet);
+      },
+      /* One slice of the page: width and height in cells, from the row top. */
+      draw(to, { width, height, top, cell, sun, turn, level, page, water, time, still: [label, title, text] }) {
+        /* The last print stays while the context is lost. */
+        if (gl.isContextLost()) return;
+        gl.bindTexture(gl.TEXTURE_2D, tones);
+        if (canvas.width < width || canvas.height < height) {
+          canvas.width = Math.max(canvas.width, width);
+          canvas.height = Math.max(canvas.height, height);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        }
+        if (to.width !== width || to.height !== height) { to.width = width; to.height = height; }
+        const view = [width, height];
+        gl.viewport(0, 0, width, height);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, side);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tones, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.enable(gl.BLEND);
+        gl.useProgram(shafts.p);
+        numbers(shafts, { sun, view, turn, level, top, cell });
+        gl.drawArrays(gl.TRIANGLES, 0, count);
+        gl.disable(gl.BLEND);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.useProgram(dots.p);
+        numbers(dots, { view, page, label, title, text, top, cell, water, time });
+        gl.uniform1i(dots.u.words, 1);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, words);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        const x = to.getContext("2d");
+        x.clearRect(0, 0, width, height);
+        x.drawImage(canvas, 0, canvas.height - height, width, height, 0, 0, width, height);
+      },
+    };
+  }
+
+  /* The words of the zones where light falls. */
+  const WORDS = ".depth-tag, h1, h2, h3, p, .folio, .run-steps a, .outcomes li, .btn";
+  const words = zone => $all(WORDS, zone).filter(el => el.offsetParent && !el.closest(".bench, .story-stage, .stands .story-copy, .visually-hidden"));
+
+  /* The lines that the words of an element cover, inside its zone. A reveal moves
+     the element, so its place comes from the layout. */
+  function lines(el, zone) {
+    let x = 0, y = 0;
+    for (let node = el; node && node !== zone; node = node.offsetParent) { x += node.offsetLeft; y += node.offsetTop; }
+    const range = document.createRange(), own = el.getBoundingClientRect();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()].filter(r => r.width > 2).map(r => ({
+      left: x + r.left - own.left, right: x + r.right - own.left, top: y + r.top - own.top, bottom: y + r.bottom - own.top,
+    }));
+  }
 
   function initRays() {
     const zones = $all("[data-depth]").filter(zone => Number(zone.dataset.depth) < 25);
     if (!zones.length) return;
-    const layers = zones.map(zone => {
-      const layer = document.createElement("div");
-      layer.className = "rays";
-      layer.setAttribute("aria-hidden", "true");
-      layer.innerHTML = '<i class="soft"></i><i class="main"></i><i class="fine"></i>';
-      zone.prepend(layer);
-      return layer;
+    const print = light = lightPrinter(() => {
+      drawn = "";
+      place();
+      window.dispatchEvent(new Event("scubadive:light"));
     });
-    const surface = document.createElement("div");
-    surface.className = "undersurface";
-    surface.setAttribute("aria-hidden", "true");
-    surface.innerHTML = '<div class="plane"><i></i><i></i></div>';
-    zones[0].prepend(surface);
-    const floor = $("#inside") || zones.at(-1).nextElementSibling;
-    function place() {
-      const end = floor ? floor.getBoundingClientRect().top + scrollY : document.body.scrollHeight;
-      const light = y => Math.max(0, 1 - y / end) ** 1.5;
-      const sunX = -innerWidth * 0.12;
-      const sunY = -innerHeight * 0.5;
-      layers.forEach(layer => {
-        const zone = layer.parentElement;
-        const top = zone.getBoundingClientRect().top + scrollY;
-        const height = zone.offsetHeight;
-        layer.style.setProperty("--ray-a", light(top).toFixed(3));
-        layer.style.setProperty("--ray-m", light(top + height / 2).toFixed(3));
-        layer.style.setProperty("--ray-b", light(top + height).toFixed(3));
-        layer.style.setProperty("--sun-x", `${sunX.toFixed(0)}px`);
-        layer.style.setProperty("--sun-y", `${(sunY - top).toFixed(0)}px`);
+    root.classList.toggle("has-print", Boolean(print));
+    root.classList.toggle("sun-stands", Boolean(print) && location.protocol !== "file:");
+    const layer = (name, parts) => zones.map(zone => {
+      const el = document.createElement("div");
+      el.className = name;
+      el.setAttribute("aria-hidden", "true");
+      el.innerHTML = parts;
+      zone.prepend(el);
+      return el;
+    });
+    const rays = layer("rays", print ? "<canvas></canvas>" : Object.keys(FAN).map(set => `<i class="${set}"></i>`).join(""));
+    /* The drawn light has these two as layers of their own. In the print they are dots like the rest. */
+    let guides = [];
+    if (!print) {
+      const surface = document.createElement("div");
+      surface.className = "undersurface";
+      surface.setAttribute("aria-hidden", "true");
+      surface.innerHTML = '<div class="plane"><i></i><i></i></div>';
+      zones[0].prepend(surface);
+      guides = layer("guide-light", "<i></i>");
+    }
+    const floor = $("#inside");
+    const token = name => getComputedStyle(root).getPropertyValue(name).trim();
+    let drawn = "", plate = null;
+
+    /* The corners of a piece: its side (0 left, 1 right, 2 the middle of its point)
+       and a share of its length. A whole shaft has square ends. A blade that joins
+       it runs out in a point over half of its length, and a loose piece is a kite,
+       widest at a third of the way down. */
+    const corners = q => (q.whole ? [[0, 0], [1, 0], [1, 1], [0, 1]]
+      : q.joined ? [[0, 0], [1, 0], [1, 0.5], [2, 1], [0, 0.5]]
+      : [[2, 0], [1, 0.34], [2, 1], [0, 0.34]]).map(([side, share]) => [side, q.top + (q.bottom - q.top) * share]);
+
+    /* The line that you follow down. It hangs from the edge of the sun, on a wide
+       screen in the middle between the words and the bench. Like the light it breaks
+       up on its way: whole, then dashes, then needles, then the last points. On a
+       phone the bar of the depth gauge is that line, so there is no second one. */
+    function descent(edges) {
+      const sun = $(".sun")?.getBoundingClientRect();
+      if (!sun || innerWidth < 700) return [];
+      const text = Math.max(...words(zones[0]).flatMap(el => lines(el, zones[0])).map(r => r.right));
+      const x = Math.round(innerWidth > 980 ? (text + $("#bench").getBoundingClientRect().left) / 2 : sun.right - 4);
+      const line = [{ x, top: pageTop(zones[0]), bottom: edges[0] }];
+      [[[380, 190], [50, 110]], [[150, 60], [70, 150]], [[48, 12], [90, 260]]].forEach(([long, gap], n) => {
+        const top = edges[n], bottom = edges[n + 1];
+        for (let y = top + 40, i = 0; y < bottom; i += 1) {
+          const t = (y - top) / (bottom - top), at = ([a, b]) => a + (b - a) * t;
+          const end = Math.min(bottom, y + at(long) * (0.6 + noise(99, n, i) * 0.8));
+          line.push({ x, top: y, bottom: end });
+          y = end + at(gap) * (0.6 + noise(98, n, i) * 0.8);
+        }
+      });
+      return line;
+    }
+
+    /* A small picture of the page. Red takes dots away, green makes them carbon, and
+       where it is blue no Flame line runs. The change is soft, so the dots thin out
+       towards the words. */
+    function quiet([width, height], texel) {
+      const map = document.createElement("canvas"), x = map.getContext("2d");
+      map.width = Math.ceil(width / texel);
+      map.height = Math.ceil(height / texel);
+      x.scale(map.width / width, map.height / height);
+      x.globalCompositeOperation = "lighter";
+      const mark = (r, color, from, to = from, steps = 1) => {
+        x.fillStyle = color;
+        for (let i = 0; i < steps; i += 1) {
+          const e = from + (to - from) * i / steps;
+          x.fillRect(r.left - e, r.top - e, r.right - r.left + 2 * e, r.bottom - r.top + 2 * e);
+        }
+      };
+      zones.forEach(zone => {
+        const top = pageTop(zone);
+        words(zone).forEach(el => lines(el, zone).forEach(r => {
+          /* The heading of a section drifts (see initScrub). */
+          const drift = el.closest(".section-head") ? innerHeight * 0.036 : 0;
+          const q = { ...r, top: r.top + top - drift, bottom: r.bottom + top + drift };
+          mark(q, el.matches("h1, h2, h3") ? "rgb(0 60 0)" : "rgb(44 60 0)", 6, 40, 6);
+          mark(q, "rgb(0 0 255)", 9);
+        }));
+      });
+      /* The table of results is read across, so nothing falls through it. */
+      $all(".outcomes").forEach(el => { const r = el.getBoundingClientRect(); mark({ left: r.left, right: r.right, top: r.top + scrollY, bottom: r.bottom + scrollY }, "rgb(44 60 60)", 4, 20, 6); });
+      /* The list of steps moves along its column, on a sheet of its own. */
+      const list = $(".run-index"), grid = list?.parentElement.getBoundingClientRect();
+      if (list?.offsetParent) mark({ left: list.offsetLeft + grid.left - list.parentElement.offsetLeft, right: list.getBoundingClientRect().right, top: grid.top + scrollY, bottom: grid.bottom + scrollY }, "rgb(44 60 60)", 10, 34, 6);
+      return map;
+    }
+
+    /* How much of a cell each set prints. Two sets that cross add up. */
+    const INK = [0.12, 0.25, 0.36];
+
+    function engrave({ pieces, sun, edges }) {
+      const triangles = [];
+      const add = (list, set) => {
+        for (let i = 1; i + 1 < list.length; i += 1) [list[0], list[i], list[i + 1]].forEach(([x, y, tone]) => triangles.push(x, y, tone, set));
+      };
+      const cell = cellOf(innerWidth < 700 ? 2 : 3);
+      /* From 10 m down a dim piece would be a few loose dots. So the print keeps fewer
+         of them, only long ones, and each one is full. */
+      const deep = q => !q.whole && q.top > edges[1];
+      const kept = q => !deep(q) || (q.bottom - q.top > 60 && q.luck < 0.42);
+      pieces.forEach(([, parts], set) => parts.filter(kept).forEach(q => add(corners(q).map(([side, y]) => [across(sun, [q.from, q.to, q.tip][side], y), y, deep(q) ? 0.5 : INK[set] * q.dim]), set)));
+      descent(edges).forEach(({ x, top, bottom }, i) => add([[x - cell, top], [x + cell, top], [x + cell, bottom], [x - cell, bottom]].map(([a, y]) => [a, y, i && top / 900]), 3));
+      const page = [root.clientWidth, edges.at(-1)];
+      print.load(triangles, quiet(page, cell * 4));
+      plate = { cell, page, sun: [sun.x, sun.y], water: pageTop(zones[0]), tops: zones.map(pageTop), edges };
+      rays.forEach(el => { delete el.firstChild.dataset.top; });
+      show();
+    }
+
+    /* Everything swings with the swell: the clock is the one of the surf, so Pause motion
+       stops it too. The surf gets a new one when less motion is switched on and off, and
+       the old one has no time any more. */
+    let clock;
+    const swell = () => clock?.currentTime ?? (clock = $(".surf .back")?.getAnimations?.()[0])?.currentTime ?? 0;
+    const wave = u => 0.5 - 0.5 * Math.cos(Math.PI * u), swing = (t, at) => (t < at ? wave(t / at) : 1 - wave((t - at) / (1 - at)));
+
+    const NOWHERE = Array(3).fill([-999, -999, -999, -999]);
+
+    /* Each zone on the screen shows its slice of the light. The slice reaches
+       further than the window, and moves on when the scroll comes near its end. */
+    function show(force = true) {
+      if (!plate) return;
+      const { cell, page, tops, edges } = plate, view = Math.ceil(innerHeight / cell), more = Math.round(view * 0.4);
+      let now;
+      const tide = () => {
+        const time = swell() / 1000, part = (length, at = 0.5) => swing((time % length) / length, at), degree = Math.PI / 180;
+        return {
+          ...plate, time, still: standing?.place() ?? NOWHERE,
+          turn: [(2.8 * part(34) - 1.4) * degree, (1.2 - 2.4 * part(22)) * degree, (0.8 * part(7, 0.55) - 0.4) * degree],
+          level: [1, 0.85 + 0.15 * part(22), 0.25 + 0.65 * part(7, 0.45)],
+        };
+      };
+      const from = Math.round((scrollY - held(zones[0])) / cell), to = from + view, width = Math.ceil(page[0] / cell);
+      rays.forEach(({ firstChild: el }, n) => {
+        const first = Math.floor(tops[n] / cell), last = Math.ceil(edges[n] / cell);
+        if (from > last || to < first) return;
+        const height = Math.min(last - first, view + 2 * more), near = more / 3;
+        let top = Number(el.dataset.top ?? NaN);
+        const fits = top <= Math.max(first, from - near) && top + height >= Math.min(last, to + near);
+        if (fits && !force) return;
+        if (!fits) {
+          top = Math.max(first, Math.min(last - height, from - more));
+          el.dataset.top = top;
+          Object.assign(el.style, { top: `${top * cell - tops[n]}px`, width: `${width * cell}px`, height: `${height * cell}px` });
+        }
+        print.draw(el, { ...(now ||= tide()), width, height, top });
+      });
+    }
+
+    if (print) {
+      /* The light moves slowly, so ten prints a second are enough. */
+      const seen = new Set(), still = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let timer = 0, frame = 0;
+      const run = () => {
+        clearTimeout(timer);
+        if (resting() || still.matches || document.hidden || !seen.size || !rays[0].offsetParent) return;
+        timer = setTimeout(() => requestAnimationFrame(() => { show(); run(); }), 83);
+      };
+      const watcher = new IntersectionObserver(entries => {
+        entries.forEach(({ target, isIntersecting }) => { seen[isIntersecting ? "add" : "delete"](target); });
+        run();
+      });
+      zones.forEach(zone => watcher.observe(zone));
+      /* While words stand still, each step of the scroll needs a new print. Without a graphics
+         card the ten prints a second do it. */
+      window.addEventListener("scroll", () => { frame ||= requestAnimationFrame(() => { frame = 0; show(!print.soft && Boolean(standing?.seen())); }); }, { passive: true });
+      document.addEventListener("visibilitychange", run);
+      window.addEventListener("scubadive:motion", run);
+      still.addEventListener("change", run);
+    }
+
+    /* The drawn light. A set is one picture that the browser only has to turn. */
+    function paint(el, paths) {
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${paths}</svg>`;
+      el.style.backgroundImage = paths ? `url("data:image/svg+xml,${encodeURIComponent(svg)}")` : "none";
+    }
+
+    function draw({ pieces, guide, sun, tops, edges, cline }) {
+      /* The command list lies on one sheet of canvas. A Flame piece ends above
+         it or starts below it, so that its edge cuts none of them. */
+      const list = $("#language > .container");
+      const sheet = list ? [pageTop(list) - 40, pageTop(list) + list.offsetHeight + 40] : [Infinity, Infinity];
+      const flame = breakShaft(99, guide[0], 0.001, sun, edges, cline)
+        .flatMap(q => [{ ...q, bottom: Math.min(q.bottom, sheet[0]) }, { ...q, top: Math.max(q.top, sheet[1]) }])
+        .filter(q => q.bottom - q.top > 40);
+      /* The Flame shaft keeps a width in pixels and only doubles on its way
+         down: 3 to 6 on a wide screen, 2 to 4 on a phone. */
+      const thin = y => Math.min(1.5, 0.85 + innerWidth / 2000) * (1 + y / edges.at(-1));
+      const white = token("--sc-text"), accent = token("--sc-accent");
+
+      zones.forEach((zone, n) => {
+        const top = tops[n], bottom = edges[n];
+        [rays[n], guides[n]].forEach(el => {
+          el.style.setProperty("--sun-x", `${sun.x}px`);
+          el.style.setProperty("--sun-y", `${sun.y - top}px`);
+        });
+        /* Each set sits in a box that is 240 px wider and 120 px higher. */
+        const seen = pieces => pieces.filter(q => q.bottom > top - 120 && q.top < bottom + 120 && across(sun, q.to, q.bottom) > -240 && across(sun, q.to, q.top) < innerWidth + 240);
+        const outline = (q, sides) => `M${corners(q).map(([side, y]) => `${(sides[side](y) + 240).toFixed(1)} ${(y - top + 120).toFixed(1)}`).join("L")}Z`;
+        pieces.forEach(([set, parts]) => {
+          const steps = new Map();
+          seen(parts).forEach(q => steps.set(q.dim, (steps.get(q.dim) || "") + outline(q, [q.from, q.to, q.tip].map(angle => y => across(sun, angle, y)))));
+          paint($(`.${set}`, rays[n]), [...steps].map(([dim, d]) => `<path fill="${white}" fill-opacity="${(FAN[set].tone * dim).toFixed(4)}" d="${d}"/>`).join(""));
+        });
+        const d = seen(flame).map(q => outline(q, [-1, 1, 0].map(side => y => across(sun, guide[0], y) + side * Math.min(thin(y), (q.bottom - q.top) / 30)))).join("");
+        paint($("i", guides[n]), d && `<path fill="${accent}" d="${d}"/>`);
+      });
+    }
+
+    function place(event) {
+      const tops = zones.map(zone => Math.round(pageTop(zone)));
+      const edges = [...tops.slice(1), Math.round(floor ? pageTop(floor) : root.scrollHeight)];
+      const key = [innerWidth, innerHeight, devicePixelRatio, ...tops, ...edges, print ? words(zones[0]).map(el => el.offsetHeight) : ""].join();
+      if (key === drawn && event !== "fonts") return;
+      drawn = key;
+      const cline = ($(".thermocline")?.offsetHeight || 0) * 0.74;
+      const sun = { x: Math.round(-innerWidth * 0.12), y: Math.round(-innerHeight * 0.5) };
+      /* The Flame shaft is the main one that stays on the screen longest. In the
+         print it hangs from the sun instead, so this one stays pale. */
+      const guide = !print && (FAN.main.shafts.find(([angle]) => across(sun, angle, edges.at(-1)) < innerWidth * 0.96) || FAN.main.shafts.at(-1));
+      const pieces = Object.entries(FAN).map(([set, { shafts, steep }], s) => {
+        const fan = innerWidth < 700 ? [...shafts, ...steep] : shafts;
+        return [set, fan.filter(shaft => shaft !== guide).flatMap(([angle, half], i) => breakShaft(s * 20 + i, angle, half, sun, edges, cline))];
+      });
+      (print ? engrave : draw)({ pieces, guide, sun, tops, edges, cline });
+    }
+    let frame;
+    const schedule = event => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = null; place(event); });
+    };
+    place();
+    window.addEventListener("resize", schedule);
+    window.addEventListener("load", schedule);
+    window.addEventListener("scubadive:layout", schedule);
+    document.fonts?.ready.then(() => schedule("fonts"));
+    if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(document.body);
+    /* The drawn light is not paused out of view: every slice must keep the same
+       swing phase or the rays would break at section edges. Transforms are cheap. */
+    requestAnimationFrame(lockToSwell);
+  }
+
+  /* The sun stands half in the water, and from the waterline down it runs in
+     lines (drip.js). At rest they hang over the first line of the headline and end
+     where the second one starts. The scroll pulls them until they let go. Three
+     canvases show it: the disc behind the surf, its lower half with lines behind
+     the words, and lines over the words. Until then, and without WebGL, a still
+     print stands there. */
+
+  async function initSun() {
+    const sun = $(".sun"), hero = $(".hero");
+    if (!sun) return;
+    /* In a narrow window the boat sails in front of the sun. What is red prints ink
+       there: a flag, and the mask of the diver at the stern. */
+    const boat = $(".boat");
+    /* How much of the sun is there, as a share of its height. It melts from below, and what
+       is in front of it prints ink only as long as it has the sun behind it. */
+    let whole = 1;
+    const flags = () => {
+      const { left, top, width } = sun.getBoundingClientRect(), half = width / 2;
+      const over = (x, y) => Math.hypot(x - left - half, y - top - half) < half && y - top < width * whole;
+      $all(".rig i", boat).forEach(flag => {
+        const q = flag.firstChild.getBoundingClientRect();
+        flag.classList.toggle("on-sun", over((q.left + q.right) / 2, (q.top + q.bottom) / 2));
+      });
+      const b = boat.getBoundingClientRect();
+      boat.classList.toggle("on-sun", over(b.left + b.width * 0.92, b.top + b.height * 0.65));
+    };
+    flags();
+    window.addEventListener("resize", flags);
+    window.addEventListener("load", flags);
+    let pour, letters;
+    try {
+      const lines = await import("./drip.js");
+      letters = lines.letters;
+      pour = lines.drip(() => wake());
+    } catch {
+      /* A page from file:// loads no modules. */
+    }
+    /* The first screen stands still for the sun, so only where it melts. */
+    if (!pour) root.classList.remove("sun-stands");
+    /* How far the disc reaches from its middle, in a row of cells. */
+    const reach = (n, y) => Math.round(Math.sqrt((n / 2) ** 2 - (y + 0.5 - n / 2) ** 2));
+    /* The sun lies over the light and over the white fish. The ink ones swim in a window
+       that has its outline. */
+    const water = $all(":scope > :is(.rays, .sealife:not(.on-sun))", hero).at(-1), shade = $(":scope > .on-sun > div", hero);
+    const frameFish = (left, top, n, cell) => {
+      const side = to => Array.from({ length: Math.max(1, Math.round(n * whole)) }, (_, y) => [y, y + 1].map(row => `${(left + (n / 2 + to * reach(n, y)) * cell).toFixed(2)}px ${(top + row * cell).toFixed(2)}px`)).flat();
+      if (shade) shade.style.clipPath = `polygon(${[...side(1), ...side(-1).reverse()].join()})`;
+    };
+    if (!pour) {
+      /* The lower half of the still print, over the light and the grounds. */
+      const low = document.createElement("div"), place = () => {
+        const r = sun.getBoundingClientRect(), h = hero.getBoundingClientRect();
+        Object.assign(low.style, { left: `${r.left - h.left}px`, width: `${r.width}px`, height: `${r.width * 150 / 114 + r.top - h.top}px` });
+        frameFish(r.left - h.left, r.top - h.top, 114, r.width / 114);
+      };
+      low.className = "sun-low sun-still";
+      low.setAttribute("aria-hidden", "true");
+      water.after(low);
+      place();
+      window.addEventListener("resize", place);
+      return;
+    }
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const smooth = v => share(v) ** 2 * (3 - 2 * share(v));
+    const canvas = name => {
+      const el = document.createElement("canvas");
+      el.className = name;
+      el.setAttribute("aria-hidden", "true");
+      return el;
+    };
+    const disc = canvas("disc"), low = canvas("sun-low"), fall = canvas("sun-fall");
+    const picture = document.createElement("canvas"), x = picture.getContext("2d");
+    /* The streams of the layer behind the words lie between those in front, and the
+       lines end on a ragged edge of this many cells. */
+    const BETWEEN = 5, RAGGED = 20, PLACES = 300, HANG = { bleed: 1, rest: 0.15 };
+    const now = { melt: 0, reach: 0, fall: 0, cover: 0, run: 0, hold: 1 };
+    const trial = document.createElement("canvas"), read = trial.getContext("2d", { willReadFrequently: true });
+    let size, end = 0, last = 0, frame = 0, stale = false;
+    /* Where the melt is (0 to 1, and from CLEAN on no line is left), where the scroll rested,
+       and how far the melt went on by itself from there. */
+    const CLEAN = 0.82;
+    let y = 0, from = 0, on = 0, rests = true;
+
+    /* The words rise a little when the page opens. Their place is the one at the end. */
+    const rise = el => new DOMMatrix(getComputedStyle(el.closest(".hero-copy > *")).transform).m42;
+
+    function measure() {
+      const cell = cellOf(innerWidth < 700 ? 2 : 3), r = sun.getBoundingClientRect(), h = hero.getBoundingClientRect();
+      const n = Math.max(2, Math.round(r.width / cell / 2) * 2), row = y => Math.round((y - h.top) / cell);
+      const box = selector => {
+        const el = $(selector, hero), q = el.getBoundingClientRect(), up = rise(el);
+        return { top: q.top - up, bottom: q.bottom - up, height: q.height };
+      };
+      const second = box("h1 .mark");
+      picture.width = picture.height = n;
+      const full = row(h.bottom + innerHeight * 0.6);
+      size = {
+        cell, n, full, drop: full * 1.3, aside: 0, up: row(r.top + r.height / 2) - n / 2,
+        rest: row(second.top + second.height * 0.12) + RAGGED, words: [row(box("h1").top), row(box(".hero-copy > :last-child").bottom)],
+      };
+      size.stands = parseFloat(getComputedStyle(document.body).getPropertyValue("--stand")) / 100 || 0;
+      end = hero.offsetTop + hero.offsetHeight + innerHeight * 0.6;
+      size.aside = choose(r.left, h.top);
+      const place = (el, left, width) => Object.assign(el.style, { left: `${left}px`, width: `${width * cell}px` });
+      place(disc, 0, n);
+      disc.style.height = `${n * cell}px`;
+      place(fall, r.left - h.left, n);
+      place(low, r.left - h.left - BETWEEN * cell, n + 2 * BETWEEN);
+      size.fish = [r.left - h.left, size.up * cell, n, cell];
+      frameFish(...size.fish);
+    }
+
+    /* Chance decides which lines hang, and how far. One draw under a straight edge
+       tells the length of each. Then take the place for the pattern where the lines
+       cover much of the first line of the headline, but leave more than half of each
+       letter clear, and where few hang from the sides of the disc, so that it stays
+       round. */
+    function choose(left, top) {
+      const { cell, n, up, rest, drop } = size, title = $("h1", hero), risen = rise(title), range = document.createRange(), marks = [];
+      const walk = document.createTreeWalker(title, NodeFilter.SHOW_TEXT), print = letters(title, hero, cell), ink = print.getContext("2d").getImageData(0, 0, print.width, print.height).data;
+      const side = Math.round((left - hero.getBoundingClientRect().left) / cell), low = Math.round(risen / cell);
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        if (node.parentElement.closest(".mark")) continue;
+        for (let i = 0; i < node.length; i += 1) {
+          if (!node.data[i].trim()) continue;
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const q = range.getBoundingClientRect(), from = Math.round((q.top - top) / cell), columns = [];
+          /* The rows of the letter that are printed, for each column of the disc. The
+             box reaches into the second line, but that one is Flame and has no blue. */
+          for (let x = Math.round((q.left - left) / cell); x < Math.round((q.right - left) / cell); x += 1) {
+            const rows = [];
+            for (let y = from; y < from + q.height / cell; y += 1) if (ink[(y * print.width + x + side) * 4 + 2] > 127) rows.push(y - low);
+            columns.push([x, rows]);
+          }
+          marks.push({ columns, all: Math.max(1, columns.reduce((sum, [, rows]) => sum + rows.length, 0)) });
+        }
+      }
+      const wide = n + PLACES, high = Math.ceil(HANG.rest * drop) + 4, edge = document.createElement("canvas");
+      edge.width = wide;
+      edge.height = 2;
+      edge.getContext("2d").fillStyle = "#FF7839";
+      edge.getContext("2d").fillRect(0, 0, wide, 2);
+      pour.draw(trial, edge, { width: wide, height: high, ...HANG, drop, only: 2 });
+      const cells = read.getImageData(0, 0, wide, high).data, long = Array.from({ length: wide }, (_, x) => {
+        let y = 0;
+        while (y < high && (y < 2 || cells[(y * wide + x) * 4 + 3])) y += 1;
+        return y > 3 ? y : 0;
+      });
+      let best = { aside: 0, score: -Infinity };
+      for (let aside = 0; aside < PLACES; aside += 2) {
+        const cover = marks.map(({ columns, all }) => {
+          let on = 0;
+          columns.forEach(([x, rows]) => {
+            const line = x >= 0 && x < n && long[x + aside], start = up + n / 2 + Math.sqrt(Math.max(0, (n / 2) ** 2 - (x + 0.5 - n / 2) ** 2));
+            if (line) on += rows.filter(y => y >= start && y < Math.min(rest - RAGGED, start + line)).length;
+          });
+          return on / all;
+        });
+        const sides = long.slice(aside, aside + n).filter((line, x) => line && Math.abs(x + 0.5 - n / 2) > n * 0.38).length;
+        const worst = Math.max(...cover), score = cover.reduce((sum, v) => sum + v, 0) - 0.15 * sides - 3 * Math.max(0, worst - 0.38) - (worst > 0.44 ? 10 : 0);
+        if (score > best.score) best = { aside, score };
+      }
+      return best.aside;
+    }
+
+    /* The disc, one row after another. While it melts, each stream eats into it from below. */
+    function paint(melt) {
+      const { n } = size, half = n / 2;
+      x.clearRect(0, 0, n, n);
+      x.fillStyle = getComputedStyle(root).getPropertyValue("--sc-accent");
+      for (let y = 0; y < n; y += 1) x.fillRect(half - reach(n, y), y, 2 * reach(n, y), 1);
+      if (melt > 0) for (let i = 0; i < half; i += 1) {
+        const grain = 0.2 * noise(i, 3) + 0.8 * noise(Math.floor(i / 5), 4), deep = Math.sqrt(Math.max(0, half ** 2 - (2 * i + 1 - half) ** 2)), gone = smooth(melt * 1.5 - 0.5 * grain);
+        x.clearRect(2 * i, gone < 1 ? Math.round(half + deep - 2 * deep * gone) : 0, 2, n);
+      }
+    }
+
+    /* The pattern belongs to the columns of a canvas. So each print is made on a sheet
+       of its own that is wider by size.aside, with the disc in column shift. The part
+       from column from on goes to the page. */
+    const sheets = {};
+    function print(name, to, { width = size.n, height, shift = 0, from = 0, top = size.up, ...options }) {
+      const sheet = (sheets[name] ||= document.createElement("canvas")), c = to.getContext("2d"), left = size.aside;
+      pour.draw(sheet, picture, { ...HANG, live: true, drop: size.drop, ...options, width: left + from + width, height, at: [left + shift, top] });
+      if (to.width !== width || to.height !== height) Object.assign(to, { width, height });
+      else if (name !== "more") c.clearRect(0, 0, width, height);
+      c.drawImage(sheet, left + from, 0, width, height, 0, 0, width, height);
+    }
+
+    function draw() {
+      /* All contexts of a page are lost together. The last print stays until they are back. */
+      if (light?.lost()) return;
+      const { cell, n, up, full, rest, words: [top, bottom] } = size, { melt, hold, ...pull } = now, height = Math.round(full + (rest - full) * hold);
+      paint(melt);
+      print("disc", disc, { ...pull, height: n, top: 0, cover: 1 });
+      low.style.height = fall.style.height = `${height * cell}px`;
+      print("low", low, { ...pull, width: n + 2 * BETWEEN, height, shift: BETWEEN, cover: 1, only: hold > 0.99 ? 1 : 0, hush: [height - bottom, height - top] });
+      /* The lowest cells of the disc belong to its lines, also where no line hangs. Put them back. */
+      const under = low.getContext("2d"), rows = Math.min(n, top - up);
+      under.globalCompositeOperation = "destination-over";
+      if (rows > 0) under.drawImage(picture, 0, 0, n, rows, BETWEEN, up, n, rows);
+      under.globalCompositeOperation = "source-over";
+      print("fall", fall, { ...pull, height, only: 2, stop: RAGGED * hold });
+      /* More streams join between them while the scroll pulls. */
+      if (pull.cover > 0) print("more", fall, { ...pull, height, shift: BETWEEN, from: BETWEEN, only: 2, bleed: 0, cover: pull.cover * 1.2 });
+    }
+
+    function tick(time) {
+      frame = 0;
+      const ms = Math.min(50, time - (last || time)), e = still.matches ? 1 : 1 - Math.exp(-ms / 130);
+      /* While the first screen stands still (--stand in the style sheet), the lines are gone
+         after about two thirds of that way, and then the words stand there clean. Elsewhere
+         the screen goes away at the same time. On a phone the bench follows the words, so
+         there they are gone sooner. Past the first screen nothing changes any more. */
+      const phone = innerWidth < 700, pace = size.stands ? (phone ? 0.74 : 0.92) / size.stands : phone ? 1.5 : 1;
+      const at = still.matches ? 0 : share(scrollY * pace, 0, innerHeight);
+      /* Nobody reads through half a melt: when the scroll rests in it, the rest runs down by
+         itself, as fast as a calm scroll does it. The way back up starts from there. */
+      const starts = at < 0.03 || at === 1, runs = rests && !starts && y < CLEAN;
+      if (starts) from = on = 0;
+      if (runs) [from, on] = [at, Math.min(CLEAN, Math.max(y, at) + ms / 1500)];
+      y = onward(at, from, on);
+      const goal = { melt: share(y * 2), reach: share(y * 2.6), fall: share((y - 0.36) / 0.46), cover: share(y * 5), run: y * 260, hold: 1 - share(y * 6) };
+      let far = 0;
+      for (const k in goal) { now[k] += (goal[k] - now[k]) * e; far += Math.abs(goal[k] - now[k]); }
+      last = time;
+      const there = 1 - smooth(now.melt * 1.5 - 0.25);
+      if (Math.abs(there - whole) > 0.01 || (there !== whole && (there === 1 || !there))) {
+        whole = there;
+        frameFish(...size.fish);
+        flags();
+      }
+      draw();
+      if (far > 0.003 || runs) wake(); else last = 0;
+    }
+    function wake() { frame ||= requestAnimationFrame(tick); }
+    /* Far below, the sun waits with a new size until it comes back. */
+    function settle() {
+      stale = scrollY >= end;
+      if (stale) return;
+      measure();
+      wake();
+    }
+    measure();
+    draw();
+    sun.append(disc);
+    water.after(low);
+    hero.append(fall);
+    root.classList.add("has-sun");
+    wake();
+    window.addEventListener("scroll", () => {
+      rests = false;
+      if (scrollY >= end) return;
+      if (stale) settle();
+      else if (!still.matches) wake();
+    }, { passive: true });
+    onRest(() => {
+      rests = true;
+      if (scrollY < end) wake();
+    });
+    window.addEventListener("resize", settle);
+    window.addEventListener("load", settle);
+    window.addEventListener("scubadive:light", () => setTimeout(() => { if (scrollY < end) wake(); }, 250));
+    still.addEventListener("change", settle);
+    document.fonts?.ready.then(settle);
+  }
+
+  /* The page is shorter on paper, and Chrome would come back from there at another place. */
+  function initPaper() {
+    let at = 0;
+    window.addEventListener("beforeprint", () => { at = scrollY; });
+    window.addEventListener("afterprint", () => window.scrollTo({ top: at, behavior: "instant" }));
+  }
+
+  /* The keyboard also goes through the first screen while it stands still. The browser
+     scrolls to what gets the focus, and there that brings nothing in, so the page goes on to
+     its place. On the way up, First dive may lie over the link below the editor, and then
+     the page goes back to where the walkthrough is clear. The browser does its part first:
+     two frames later it is done. */
+  function initFocus() {
+    const run = $("#run");
+    document.addEventListener("focusin", ({ target }) => {
+      if (!target.matches(".sc-start :is(a, button):focus-visible")) return;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const { top, bottom } = target.getBoundingClientRect(), over = topOf(run);
+        if (target.closest(".stands") && over < bottom) window.scrollBy({ top: over - innerHeight, behavior: "instant" });
+        else if (held(target) && (bottom > innerHeight || top < 0)) window.scrollTo({ top: pageTop(target) - innerHeight / 2, behavior: "instant" });
+      }));
+    });
+  }
+
+  /* The last screen belongs to crew.js, which runs after this file. Two things are
+     settled for it here. Without a graphics card its first print of the divers would
+     hold the page for two seconds, so they stay a still print: a canvas that has a 2D
+     context gets no other one. With less motion the lines under the name have their
+     full length from the start, so crew.js always finds the last screen at its end. */
+
+  function initCrew() {
+    const canvas = $(".sc-crew canvas"), end = $(".sc-end");
+    if (!canvas) return;
+    if (light?.soft) canvas.getContext("2d");
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    end.getBoundingClientRect = () => {
+      const r = Element.prototype.getBoundingClientRect.call(end);
+      return still.matches ? new DOMRect(r.left, innerHeight - Math.min(r.height, innerHeight), r.width, r.height) : r;
+    };
+    still.addEventListener("change", () => window.dispatchEvent(new Event("scroll")));
+  }
+
+  /* Words keep a ground of canvas, so no bubble crosses them while they are read. In
+     the deep zones the style sheet sets it. Here one plate lies behind each block
+     of words: above the bubbles, and below the light, which crosses it in carbon. */
+
+  function initGrounds() {
+    const grounds = $all("[data-depth]").filter(zone => Number(zone.dataset.depth) < 18).map(zone => {
+      const layer = document.createElement("div");
+      layer.className = "grounds";
+      layer.setAttribute("aria-hidden", "true");
+      const guide = $(":scope > .guide-light", zone);
+      if (guide) guide.after(layer);
+      else $(":scope > .rays", zone).before(layer);
+      return { zone, layer };
+    });
+
+    /* Lines that stand close together make one plate, two columns do not. */
+    function blocks(list) {
+      const near = (a, b) => a.top < b.bottom + 40 && a.bottom > b.top - 40 && a.left < b.right + 40 && a.right > b.left - 40;
+      const plates = [];
+      list.forEach(line => {
+        let plate = line;
+        for (let i = plates.length - 1; i >= 0; i -= 1) {
+          if (!near(plate, plates[i])) continue;
+          const [other] = plates.splice(i, 1);
+          plate = { left: Math.min(plate.left, other.left), right: Math.max(plate.right, other.right), top: Math.min(plate.top, other.top), bottom: Math.max(plate.bottom, other.bottom) };
+          i = plates.length;
+        }
+        plates.push(plate);
+      });
+      return plates;
+    }
+
+    function lay() {
+      grounds.forEach(({ zone, layer }) => {
+        /* Words that stand still have a plate that stands behind them. */
+        if (standing && zone.matches(".stands")) {
+          const [label, title, text] = standing.parts, left = label[0] - 10, top = label[1] - 12;
+          const at = $(".story-copy", zone).offsetLeft + left;
+          layer.innerHTML = `<b class="stays" style="top:${top.toFixed(0)}px;margin:${top.toFixed(0)}px 0 0 ${at.toFixed(0)}px;width:${(Math.max(title[2], text[2]) - left + 10).toFixed(0)}px;height:${(text[3] - top + 20).toFixed(0)}px"></b>`;
+          return;
+        }
+        /* The heading of a section drifts, and its plates go with it. A plate
+           reaches down to a slab that follows, so no scrap of light is left
+           between them. */
+        layer.innerHTML = [["drifts", true], ["", false]].map(([name, drifts]) => blocks(words(zone)
+          .filter(el => Boolean(el.closest(".section-head")) === drifts)
+          .flatMap(el => lines(el, zone)))
+          .map(q => `<b${name && ` class="${name}"`} style="left:${(q.left - 10).toFixed(0)}px;top:${(q.top - 12).toFixed(0)}px;width:${(q.right - q.left + 20).toFixed(0)}px;height:${(q.bottom - q.top + 32).toFixed(0)}px"></b>`).join("")).join("");
       });
     }
     let frame;
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(() => { frame = null; place(); });
+      if (!frame) frame = requestAnimationFrame(() => { frame = null; lay(); });
     };
-    place();
+    schedule();
     window.addEventListener("resize", schedule);
+    window.addEventListener("scubadive:layout", schedule);
     document.fonts?.ready.then(schedule);
-    if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(document.body);
-    /* Not paused out of view: every slice must keep the same swing phase or
-       the rays would break at section edges. Transforms are cheap. */
-    requestAnimationFrame(lockToSwell);
   }
 
-  /* One clock for the water: start every surf, ray and ripple animation at
-     the same moment, so each ray set stays in step with the swell it follows
-     and the ray slices stay aligned at section edges. */
+  /* One clock for the water: start every surf, boat, ray, ripple and thermocline
+     animation at the same moment, so each ray set stays in step with the swell
+     it follows and the ray slices stay aligned at section edges. When the page
+     opens with motion paused, they all wait at their first frame together. */
 
   function lockToSwell() {
-    if (!document.getAnimations) return;
+    if (!document.getAnimations || resting()) return;
     document.getAnimations().forEach(animation => {
       const target = animation.effect && animation.effect.target;
-      if (target && target.closest && target.closest(".surf, .rays, .undersurface")) animation.startTime = 0;
+      if (target && target.closest && target.closest(".surf, .boat, .rays, .guide-light, .undersurface, .thermocline")) animation.startTime = 0;
     });
   }
 
@@ -667,76 +1672,96 @@
     if (!("IntersectionObserver" in window)) return;
     const watcher = new IntersectionObserver(entries => {
       entries.forEach(entry => entry.target.classList.toggle("is-resting", !entry.isIntersecting));
-    });
+    }, { rootMargin: "240px 0px" });
     layers.forEach(layer => watcher.observe(layer));
   }
 
-  /* Holds: the deeper the dive, the longer each section stays on screen.
+  /* Holds: each section of the deep stays on screen until it has been read.
      A held part pins in the middle of the screen while you keep scrolling,
      and the scroll position plays its content: the command groups page
      through, the loop stages light one by one, the ledger rows light up and
-     the figures count, the wiki groups arrive. Hold length grows with
-     depth. Scrolling back up plays it backwards. A part is held only when it
-     fits on the screen, so tall content and phones scroll normally. */
+     the figures count, the wiki groups arrive. Scrolling back up plays it
+     backwards. A part is held only when it fits on the screen, so tall
+     content scrolls normally. On a phone that leaves the loop and the
+     figures. `extra` is the length in windows. `moves` are the parts of it
+     in which something is on its way, see follower. */
 
   const HOLDS = [
-    { zone: "#language", parts: [".section-head", ".lang-grid"], extra: 1.1, play: playLanguage },
-    { zone: "#inside", parts: [".section-head", ".loop-figure"], extra: 1.3, play: playLoop },
-    { zone: "#evidence", parts: [".section-head", ".evidence-grid"], extra: 1.5, play: playEvidence },
-    { zone: "#wiki", parts: [".section-head", ".wiki-grid"], extra: 1.0, play: playWiki },
+    { zone: "#language", parts: [".section-head", ".lang-grid"], extra: 2, play: playLanguage, moves: [[0, 0.1]] },
+    { zone: "#inside", parts: [".section-head", ".loop-figure"], extra: 2.2, play: playLoop, moves: [0, 0.2, 0.4, 0.6].map(at => [at, at + 0.08]), phone: true },
+    { zone: "#evidence", parts: [".section-head", ".evidence-grid"], extra: 2.4, play: playEvidence, moves: [[0, 0.66]] },
+    { zone: "#evidence", parts: [".evidence-figures"], extra: 1.5, play: playFigures, moves: [[0, 0.56]], phone: true, wide: false },
+    { zone: "#wiki", parts: [".section-head", ".wiki-grid"], extra: 1.2, play: playWiki, moves: [[0, 0.6]] },
   ];
 
+  /* When each of n parts begins, if the last one begins at `last`. */
+  const step = (p, n, last) => Math.min(n - 1, Math.floor(share(p, 0, last) * (n - 1) + 0.0001));
+
   function playLanguage(stage, p) {
+    ink($(".section-head .sc-mark", stage), share(p, 0.02, 0.1));
     const tabs = $all('[role="tab"]', stage);
     if (!tabs.length) return;
-    const i = Math.min(tabs.length - 1, Math.floor(p * tabs.length));
+    const i = step(p, tabs.length, 0.64);
     if (stage.dataset.step !== String(i)) {
       stage.dataset.step = String(i);
       if (tabs[i].getAttribute("aria-selected") !== "true") tabs[i].click();
     }
   }
 
+  /* One marker goes from stage to stage, and the one before goes out. */
   function playLoop(stage, p) {
     const loop = $(".loop-figure", stage);
     const items = $all("li", stage);
-    loop.style.setProperty("--draw", Math.min(1, p * 1.15).toFixed(3));
-    const active = Math.min(items.length - 1, Math.floor(p * items.length));
+    loop.style.setProperty("--draw", share(p, 0, 0.8).toFixed(3));
+    const active = step(p, items.length, 0.6);
     items.forEach((li, i) => {
       li.classList.toggle("is-lit", i <= active);
       li.classList.toggle("is-active", i === active);
+      ink($(".sc-mark", li), i === active ? share(p, i * 0.2 + 0.03, i * 0.2 + 0.08) : 0);
     });
   }
 
   function playEvidence(stage, p) {
+    ink($(".section-head .sc-mark", stage), share(p, 0.02, 0.1));
     const rows = $all(".identity-ledger > div", stage);
-    const lit = Math.ceil(Math.min(1, p * 1.4) * rows.length);
-    rows.forEach((row, i) => row.classList.toggle("is-on", i < lit));
+    const lit = Math.ceil(share(p, 0, 0.5) * rows.length);
+    rows.forEach((row, i) => {
+      row.classList.toggle("is-on", i < lit);
+      row.classList.toggle("is-now", i === lit - 1 && p < 0.6);
+    });
+    playFigures(stage, p, 0.1);
+  }
+
+  function playFigures(stage, p, from = 0) {
     $all(".figure", stage).forEach((figure, i) => {
       const value = $(".value", figure);
       const text = value.dataset.final || value.textContent.trim();
       value.dataset.final = text;
       const target = Number(text.replace(/,/g, ""));
       if (!Number.isFinite(target)) return;
-      const t = Math.max(0, Math.min(1, (p - 0.15 - i * 0.12) / 0.45));
+      const t = share(p, from + i * 0.1, from + i * 0.1 + 0.26);
       const n = Math.round(target * (1 - Math.pow(1 - t, 3)));
       value.textContent = t >= 1 ? text : text.includes(",") ? n.toLocaleString("en-US") : String(n);
       figure.classList.toggle("is-on", t > 0);
+      figure.classList.toggle("is-now", t > 0 && t < 1);
     });
   }
 
   function playWiki(stage, p) {
     const groups = $all(".wiki-group", stage);
-    const lit = Math.ceil(Math.min(1, p * 1.25) * groups.length);
-    groups.forEach((group, i) => group.classList.toggle("is-on", i < lit));
+    /* A fraction of a pixel is not a step yet. */
+    const lit = Math.ceil(share(p, 0, 0.6) * groups.length - 0.01);
+    groups.forEach((group, i) => {
+      group.classList.toggle("is-on", i < lit);
+      group.classList.toggle("is-now", i === lit - 1 && p < 0.75);
+    });
   }
 
   function initHolds() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const holds = [];
     HOLDS.forEach(spec => {
       const zone = $(spec.zone);
-      const container = zone && $(":scope > .container", zone);
-      const parts = container ? spec.parts.map(sel => $(`:scope > ${sel}`, container)) : [];
+      const parts = zone ? spec.parts.map(sel => $(sel, zone)) : [];
       if (!parts.length || parts.some(part => !part)) return;
       const track = document.createElement("div");
       track.className = "hold-track";
@@ -749,52 +1774,59 @@
       track.append(stage);
       parts.forEach(part => stage.append(part));
       stage.append(meter);
-      holds.push({ ...spec, zone, track, stage, head: parts[0], on: false });
+      holds.push({ phone: false, wide: true, ...spec, track, stage, head: parts.length > 1 ? parts[0] : null, on: false, follow: follower(spec.moves) });
     });
     if (!holds.length) return;
 
     /* Command groups differ in length; reserve the tallest so the stage
        does not jump while the groups page through. */
-    const panels = $all(".grammar-panel");
-    if (panels.length) {
-      const shown = panels.find(panel => !panel.hidden);
-      let tallest = 0;
-      panels.forEach(panel => {
-        const was = panel.hidden;
-        panel.hidden = false;
-        tallest = Math.max(tallest, panel.offsetHeight);
-        panel.hidden = was;
-      });
-      if (shown) shown.hidden = false;
-      panels[0].parentElement.style.setProperty("--panel-min", `${tallest}px`);
-      panels[0].parentElement.classList.add("has-panel-min");
+    function reserve() {
+      const panels = $all(".grammar-panel");
+      if (!panels.length) return;
+      const box = panels[0].parentElement, hidden = panels.map(panel => panel.hidden);
+      box.classList.remove("has-panel-min");
+      panels.forEach(panel => { panel.hidden = false; });
+      box.style.setProperty("--panel-min", `${Math.max(...panels.map(panel => panel.offsetHeight))}px`);
+      panels.forEach((panel, i) => { panel.hidden = hidden[i]; });
+      box.classList.add("has-panel-min");
     }
 
     function layout() {
-      const h = window.innerHeight;
-      const wide = window.innerWidth >= 700;
+      const h = windowHeight(), wide = window.innerWidth >= 700;
+      /* Hold heading and content together when they fit, if need be with less space between
+         their lines. Only when that is still too high, hold the content alone and let the
+         heading scroll past first. */
+      const inside = ({ head, stage, track }, yes) => {
+        if (head && (head.parentElement === stage) !== yes) yes ? stage.prepend(head) : track.before(head);
+        return stage.offsetHeight;
+      };
       holds.forEach(hold => {
-        /* Hold heading and content together when they fit; otherwise hold
-           the content alone and let the heading scroll past first. */
-        const head = hold.head;
-        if (head.parentElement !== hold.stage) hold.stage.prepend(head);
-        hold.track.style.height = "";
-        let height = hold.stage.offsetHeight;
-        if (height > h - 48) {
-          hold.track.before(head);
-          height = hold.stage.offsetHeight;
+        const { track, stage } = hold;
+        let height;
+        for (const [head, tight] of [[true, false], [true, true], [false, false], [false, true]]) {
+          stage.classList.toggle("is-tight", tight);
+          if ($(".grammar-panel", stage)) reserve();
+          height = inside(hold, head || !hold.head);
+          if (height <= h - 48) break;
         }
-        hold.on = wide && height <= h - 48;
-        hold.zone.classList.toggle("is-held", hold.on);
+        const on = DEEP.matches && (wide ? hold.wide : hold.phone) && height <= h - 48;
+        /* A scene that stops in the middle shows its end. */
+        if (hold.on && !on) hold.play(stage, 1);
+        hold.on = on;
+        track.classList.toggle("holds", on);
         if (!hold.on) {
-          if (head.parentElement !== hold.stage) hold.stage.prepend(head);
-          hold.stage.style.top = "";
+          inside(hold, true);
+          if (stage.classList.contains("is-tight")) {
+            stage.classList.remove("is-tight");
+            if ($(".grammar-panel", stage)) reserve();
+          }
+          $all(".sc-mark", stage).forEach(mark => ink(mark, 1));
           return;
         }
-        hold.span = Math.round(h * hold.extra);
-        hold.top = Math.max(24, Math.round((h - height) / 2));
-        hold.track.style.height = `${height + hold.span}px`;
-        hold.stage.style.top = `${hold.top}px`;
+        track.style.setProperty("--tall", `${height}px`);
+        track.style.setProperty("--extra", hold.extra);
+        hold.span = Math.max(1, track.offsetHeight - height);
+        hold.top = parseFloat(getComputedStyle(stage).top) || 0;
       });
       window.dispatchEvent(new Event("scubadive:layout"));
     }
@@ -802,26 +1834,41 @@
     let frame = null;
     function update() {
       frame = null;
+      let busy = false;
       holds.forEach(hold => {
         if (!hold.on) return;
         const r = hold.track.getBoundingClientRect();
-        const p = Math.max(0, Math.min(1, (hold.top - r.top) / hold.span));
+        const p = hold.follow((hold.top - r.top) / hold.span, hold.span, r.top < innerHeight && r.bottom > 0);
         hold.stage.style.setProperty("--hold", p.toFixed(3));
         hold.play(hold.stage, p);
+        busy ||= hold.follow.busy;
       });
+      if (busy) schedule();
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
 
-    layout();
-    update();
+    /* The page keeps its height meanwhile. Near its end, Firefox and Safari would move the
+       scroll as soon as it gets shorter. */
+    function settle() {
+      document.body.style.minHeight = `${document.body.offsetHeight}px`;
+      layout();
+      document.body.style.minHeight = "";
+      update();
+    }
+    settle();
     let resizeFrame = null;
-    window.addEventListener("resize", () => {
-      if (!resizeFrame) resizeFrame = requestAnimationFrame(() => { resizeFrame = null; layout(); update(); });
-    });
-    document.fonts?.ready.then(() => { layout(); update(); });
+    const later = () => {
+      if (!resizeFrame) resizeFrame = requestAnimationFrame(() => { resizeFrame = null; settle(); });
+    };
+    window.addEventListener("resize", later);
+    DEEP.addEventListener("change", later);
+    document.fonts?.ready.then(settle);
     window.addEventListener("scroll", schedule, { passive: true });
+    onRest(() => { holds.forEach(hold => hold.follow.rest()); schedule(); });
+    window.addEventListener("beforeprint", () => holds.forEach(hold => hold.on && hold.play(hold.stage, 1)));
+    window.addEventListener("afterprint", schedule);
   }
 
   /* Scroll reveal: below the top of the page, each section comes in as you
@@ -843,8 +1890,7 @@
     [".grammar-tabs", "right"],
     [".grammar-panel:not([hidden])", "right"],
     [".loop-figure li", "up"],
-    [".loop-figure figcaption", "up"],
-    [".fixture-note", "up"],
+    [".loop-notes p", "up"],
     [".module-table tbody tr", "row"],
     [".identity-ledger > div", "left"],
     [".evidence-link", "left"],
@@ -855,7 +1901,7 @@
   ];
 
   function countFigure(figure) {
-    if (figure.closest(".is-held")) return;
+    if (figure.closest(".holds")) return;
     const value = $(".value", figure);
     if (!value || value.dataset.counting) return;
     const text = value.dataset.final || value.textContent.trim();
@@ -863,6 +1909,7 @@
     const target = Number(text.replace(/,/g, ""));
     if (!Number.isFinite(target) || target === 0) return;
     value.dataset.counting = "1";
+    figure.classList.add("is-now");
     const grouped = text.includes(",");
     const start = performance.now();
     const length = Math.min(1400, 500 + target / 6);
@@ -870,6 +1917,7 @@
       if (!figure.classList.contains("is-in")) {
         delete value.dataset.counting;
         value.textContent = text;
+        figure.classList.remove("is-now");
         return;
       }
       const t = Math.min(1, (now - start) / length);
@@ -879,6 +1927,7 @@
       else {
         value.textContent = text;
         delete value.dataset.counting;
+        figure.classList.remove("is-now");
       }
     }
     requestAnimationFrame(step);
@@ -889,13 +1938,7 @@
     if (!("IntersectionObserver" in window)) return;
     const items = [];
     REVEAL.forEach(([selector, side]) => {
-      const found = $all(selector).filter(el => !el.closest("[hidden]"));
-      const counts = new Map();
-      found.forEach(el => {
-        const group = el.parentElement;
-        const i = counts.get(group) || 0;
-        counts.set(group, i + 1);
-        el.style.setProperty("--i", String(Math.min(i, 12)));
+      $all(selector).filter(el => !el.closest("[hidden]")).forEach(el => {
         el.dataset.from = side;
         el.classList.add("reveal");
         items.push(el);
@@ -903,10 +1946,26 @@
     });
     if (!items.length) return;
     root.classList.add("has-reveal");
+    /* How fast the page goes, in pixels a millisecond. Somebody who scrolls fast, or jumps,
+       waits for nothing: what is about to come up is there already. */
+    let speed = 0, was = window.scrollY, at = performance.now();
+    window.addEventListener("scroll", () => {
+      const now = performance.now();
+      speed = Math.abs(window.scrollY - was) / Math.max(1, now - at);
+      was = window.scrollY;
+      at = now;
+    }, { passive: true });
     const observer = new IntersectionObserver(entries => {
+      const counts = new Map();
       entries.forEach(entry => {
         const el = entry.target;
         if (entry.isIntersecting) {
+          /* What comes up together comes in one after the other. */
+          const group = el.parentElement;
+          const i = counts.get(group) || 0;
+          counts.set(group, i + 1);
+          el.style.setProperty("--i", String(Math.min(i, 12)));
+          el.classList.toggle("is-quick", speed > 1 || entry.boundingClientRect.top < innerHeight * 0.7);
           el.classList.add("is-in");
           if (el.classList.contains("figure")) countFigure(el);
         } else if (entry.boundingClientRect.top > 0) {
@@ -916,8 +1975,14 @@
           el.classList.remove("is-in");
         }
       });
-    }, { rootMargin: "0px 0px -8% 0px" });
-    items.forEach(el => observer.observe(el));
+    }, { rootMargin: "0px 0px -2% 0px" });
+    const ahead = new IntersectionObserver(entries => {
+      if (speed > 1) entries.forEach(entry => entry.isIntersecting && entry.target.classList.add("is-quick", "is-in"));
+    }, { rootMargin: "0px 0px 80% 0px" });
+    items.forEach(el => {
+      observer.observe(el);
+      if (!el.classList.contains("figure")) ahead.observe(el);
+    });
     initScrub();
   }
 
@@ -925,10 +1990,12 @@
      directions, instead of playing once.
      - The loop figure draws its dashed track and lights each stage as the
        figure crosses the screen.
-     - The Get started index marks the step you are reading and fills its
+     - The list of steps marks the step you are reading and fills its
        rail as you go through the steps.
      - Each section heading drifts a little slower than the page, so the
        depth tags read as a layer above the text.
+     - The swells of the thermocline close up as they cross the screen.
+     - The far rocks of the sea floor rise behind the near ones.
      One passive scroll listener, at most one update per frame, and only
      custom properties and classes change. */
 
@@ -942,21 +2009,25 @@
     const steps = $all(".run-step");
     const runSteps = $(".run-steps");
     const heads = $all(".section .section-head");
+    const cline = $(".thermocline");
+    const rocks = $(".sea-floor");
     let frame = null;
 
     function update() {
       frame = null;
       const h = vh();
-      if (loop && !loop.closest(".is-held")) {
+      if (loop && !loop.closest(".holds")) {
         const r = loop.getBoundingClientRect();
         const p = clamp((h * 0.85 - r.top) / (h * 0.5));
         loop.style.setProperty("--draw", p.toFixed(3));
         loopItems.forEach((li, i) => li.classList.toggle("is-lit", p >= (i + 0.5) / loopItems.length));
       }
       if (index && runSteps) {
+        /* The first step lights up as it comes in, and each other one when it gets to the
+           top, where its link leads. */
         let current = -1;
         steps.forEach((step, i) => {
-          if (step.getBoundingClientRect().top < h * 0.5) current = i;
+          if (topOf(step) < (i ? Math.min(200, h * 0.3) : h * 0.5)) current = i;
         });
         indexItems.forEach((li, i) => li.classList.toggle("is-current", i === current));
         /* The rail fills down to the marker of the step you are reading. */
@@ -965,14 +2036,25 @@
         index.style.setProperty("--progress", clamp(fill).toFixed(3));
       }
       heads.forEach(head => {
-        if (head.closest(".is-held")) {
+        if (head.closest(".holds")) {
           head.style.removeProperty("--drift-y");
           return;
         }
         const r = head.getBoundingClientRect();
         if (r.bottom < -100 || r.top > h + 100) return;
-        head.style.setProperty("--drift-y", `${((r.top + r.height / 2 - h / 2) * -0.08).toFixed(1)}px`);
+        const drift = `${((r.top + r.height / 2 - h / 2) * -0.08).toFixed(1)}px`;
+        head.style.setProperty("--drift-y", drift);
+        /* Not on the section: every part of it would get a new style. */
+        $(":scope > .grounds", head.closest(".section"))?.style.setProperty("--drift-y", drift);
       });
+      if (cline) {
+        const p = clamp((h * 0.98 - cline.getBoundingClientRect().top) / (h * 0.62));
+        cline.style.setProperty("--open", ((1 - p) ** 2).toFixed(3));
+      }
+      if (rocks) {
+        const below = rocks.getBoundingClientRect().top - h;
+        if (below < h) rocks.style.setProperty("--below", clamp((below + 100) / (h * 0.5)).toFixed(3));
+      }
     }
 
     const schedule = () => {
@@ -984,19 +2066,41 @@
     update();
   }
 
+  /* The first swell of the thermocline is the edge of what comes up over the walkthrough,
+     and dots of Flame glow above it. scene.js draws them. It also keeps the reader at the
+     same place when a phone is turned or the window gets another size. */
+  function initEdge() {
+    const edge = document.createElement("div");
+    edge.className = "run-edge";
+    $("#run")?.prepend(edge);
+    import("./scene.js").then(scene => {
+      chase = scene.chase;
+      scene.glow(edge);
+      scene.stay($all(".site-header, .hero, .section, .story-grid, .hold-track, .site-footer"));
+    }).catch(() => { /* A page from file:// loads no modules. */ });
+  }
+
   function init() {
-    initTheme();
+    initCells();
+    initMotion();
+    initWalkthrough();
     initDepthGauge();
     initSonar();
-    initBubbles();
     initRays();
+    initSun();
+    initCrew();
+    initGrounds();
     initSeaLife();
+    initBubbles();
+    /* The scroll picks the tabs, so they work before the scenes do. */
+    wireTabs(".grammar-tabs", ".grammar-panel");
     initHolds();
     initReveal();
     initCopyButtons();
     initBench();
-    initWalkthrough();
-    wireTabs(".grammar-tabs", ".grammar-panel");
+    initFocus();
+    initPaper();
+    initEdge();
   }
 
   if (document.readyState === "loading") {
