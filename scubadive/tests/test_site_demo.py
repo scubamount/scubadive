@@ -167,6 +167,37 @@ def test_last_screen_links_the_family_on_the_home_page_only():
     for name, html_doc in outputs.items():
         if name.endswith(".html") and name != "index.html":
             assert b"sc-crew" not in html_doc and b"crew.js" not in html_doc and b'class="sea-floor"' in html_doc, name
+            assert b"sc-mark" not in html_doc and b"scene.css" not in html_doc, name
+
+
+def test_a_marker_lies_on_a_few_words():
+    page = build_site.build_site_outputs()["index.html"].decode()
+    marks = re.findall(r'<mark class="sc-mark">([^<]+)</mark>', page)
+    assert len(marks) == page.count("<mark") == 12
+    assert all(2 <= len(words.split()) <= 5 for words in marks), marks
+    # One in a paragraph, and one in each stage of the loop.
+    assert all(part.count("<mark") <= 1 for part in re.split(r"</p>|</li>", page))
+
+
+def test_the_menu_leads_to_the_parts_of_the_first_page():
+    outputs = build_site.build_site_outputs()
+    page = outputs["index.html"].decode()
+    for name, html_doc in outputs.items():
+        if name.endswith(".html"):
+            menu = re.search(r'<nav class="primary-nav".*?</nav>', html_doc.decode(), re.S)[0]
+            first = "" if name == "index.html" else "../index.html" if "/" in name else "index.html"
+            targets = re.findall(r'href="([^"]*)#([^"]+)"', menu)
+            assert [part for _, part in targets] == ["run", "language", "inside", "evidence", "wiki"], name
+            assert all(address == first and f'id="{part}"' in page for address, part in targets), name
+
+
+def test_every_page_waits_for_its_style_sheets():
+    # A script after them holds the page until they are there. Without one, Safari can run site.js first,
+    # and then it measures a page without its styles.
+    for name, html_doc in build_site.build_site_outputs().items():
+        if name.endswith(".html"):
+            head = html_doc.split(b"</head>")[0]
+            assert head.index(b"<script>") > head.rindex(b'rel="stylesheet"'), name
 
 
 @pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
@@ -255,8 +286,12 @@ def test_sun_and_light_in_browser(width, height):
         before = page.evaluate(light)
         page.wait_for_timeout(600)
         assert page.evaluate(light) == before
-        # The scroll pulls the lines over the text, also while the water rests. Then the words are clean.
-        page.evaluate("window.scrollTo({top: innerHeight * .24, behavior: 'instant'})")
+        # The scroll pulls the lines over the text, also while the water rests. The hand stays on the wheel here.
+        page.evaluate("""() => {
+            let step = 1;
+            window.scrollTo({top: innerHeight * .24, behavior: 'instant'});
+            window.hand = setInterval(() => window.scrollBy({top: step = -step, behavior: 'instant'}), 100);
+        }""")
         page.wait_for_timeout(1200)
         pulled = page.evaluate(rows)
         assert pulled[1] > text
@@ -268,16 +303,31 @@ def test_sun_and_light_in_browser(width, height):
         page.evaluate("lost.forEach(c => c.restoreContext())")
         page.wait_for_timeout(900)
         assert page.evaluate(rows)[1] > text
-        page.evaluate("window.scrollTo({top: innerHeight * 1.05, behavior: 'instant'})")
-        page.wait_for_timeout(1500)
-        assert page.evaluate(rows) is None
+        # When the scroll rests there, the rest runs down by itself, and the words are clean. At the top the sun is back.
+        page.evaluate("clearInterval(hand)")
+        place = page.evaluate("scrollY")
+        page.wait_for_function(f"({rows})() === null", timeout=8000)
+        assert page.evaluate("scrollY") == place
+        page.evaluate("window.scrollTo({top: 0, behavior: 'instant'})")
+        page.wait_for_function(f"(low => {{ const on = ({rows})(); return on && Math.abs(on[1] - low) < 5; }})({low})", timeout=8000)
+        # The first screen stands still until the sun is gone.
+        page.evaluate("""() => {
+            const stand = parseFloat(getComputedStyle(document.body).getPropertyValue('--stand')) / 100;
+            window.scrollTo({top: innerHeight * stand, behavior: 'instant'});
+        }""")
+        page.wait_for_function(f"({rows})() === null", timeout=8000)
+        assert abs(page.locator(".site-header").evaluate("el => el.getBoundingClientRect().top")) < 1
         assert not page.locator("#inside .rays, #evidence .rays, #wiki .rays").count()
-        # Past the first screen the sun draws nothing, and a new size of the window waits.
+        # Past the first screen the sun comes to rest. Then it draws nothing, and a new size of the window waits.
         page.evaluate("""() => {
             const c = document.querySelector('.sun-fall').getContext('2d'), draw = c.drawImage;
-            window.draws = 0;
-            c.drawImage = (...given) => { window.draws += 1; draw.apply(c, given); };
+            window.draws = window.still = 0;
+            c.drawImage = (...given) => { window.draws += 1; window.still = 0; draw.apply(c, given); };
+            (function frame() { window.still += 1; requestAnimationFrame(frame); })();
+            window.scrollTo({top: 3800, behavior: 'instant'});
         }""")
+        page.wait_for_function("window.still > 20", timeout=15000)
+        page.evaluate("window.draws = 0")
         for y in (4000, 4200, 4400):
             page.evaluate("y => window.scrollTo({top: y, behavior: 'instant'})", y)
             page.wait_for_timeout(120)
@@ -430,6 +480,8 @@ def test_replay_in_browser(width, height):
         assert page.locator("button:visible, a:visible").evaluate_all(
             "els => els.every(el => el.offsetHeight >= 44 && el.offsetWidth >= 44)"
         )
+        # The list of files is all there without a scroll to the side.
+        assert page.locator(".table-scroll").evaluate("el => el.scrollWidth <= el.clientWidth")
         if width < 600:
             rows = page.locator(".loop-figure li").all()
             assert len(rows) == 4
@@ -450,9 +502,11 @@ def test_page_comes_to_rest_softly_at_both_ends():
     playwright = pytest.importorskip("playwright.sync_api")
     base = "http://127.0.0.1/scubadive/"
     # How far the first or the last block is from its place at rest, with this much scroll left.
+    # The first screen stands still for a while, and the page starts after that.
     left = """async ([end, scroll]) => {
         const all = document.documentElement.scrollHeight - innerHeight;
-        scrollTo({top: end ? all - scroll : scroll, behavior: "instant"});
+        const stand = innerHeight * parseFloat(getComputedStyle(document.body).getPropertyValue("--stand") || 0) / 100;
+        scrollTo({top: end ? all - scroll : stand + scroll, behavior: "instant"});
         await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
         return end ? document.querySelector("footer").getBoundingClientRect().bottom - innerHeight
                    : -document.querySelector(".site-header").getBoundingClientRect().top;
@@ -475,8 +529,13 @@ def test_page_comes_to_rest_softly_at_both_ends():
             near, far, before, more = (page.evaluate(left, [end, px]) for px in (120, 240, 600, 700))
             assert 15 < near < 60 and far < 150
             assert abs(more - before - 100) < 1
+        assert abs(page.evaluate(left, [False, -500])) < 1
+        # Each animation of the first screen moves a property of its own. Two on the same one shake while the page scrolls.
+        moved = page.locator(".hero").evaluate("""el => el.getAnimations().filter(a => a.timeline instanceof ScrollTimeline)
+            .map(a => ["translate", "transform"].filter(name => a.effect.getKeyframes().some(frame => name in frame)))""")
+        assert sorted(moved) == [["transform"], ["translate"]]
         # The walkthrough is held back at the start of the page. Its link arrives all the same.
-        for start in (0, 60, 160):
+        for start in (0, 160, 900, 1100):
             page.evaluate("y => scrollTo({top: y, behavior: 'instant'})", start)
             page.locator(".hero-actions a").first.click()
             page.wait_for_function("Math.abs(document.querySelector('#walkthrough').getBoundingClientRect().top) < 2")
@@ -484,6 +543,247 @@ def test_page_comes_to_rest_softly_at_both_ends():
         page.emulate_media(reduced_motion="reduce")
         assert page.evaluate("getComputedStyle(document.body).paddingBlock") == "0px"
         assert abs(page.evaluate(left, [False, 120]) - 120) < 1
+        browser.close()
+
+
+@pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
+def test_scenes_hold_and_rest_on_their_result(width, height):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base = "http://127.0.0.1/scubadive/"
+    with playwright.sync_playwright() as p:
+        chrome = os.environ.get("SCUBADIVE_TEST_BROWSER", p.chromium.executable_path)
+        if not Path(chrome).is_file():
+            pytest.skip("Install Playwright Chromium or set SCUBADIVE_TEST_BROWSER")
+        browser = p.chromium.launch(executable_path=chrome, headless=True)
+        page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="no-preference")
+        errors = []
+        page.on("pageerror", errors.append)
+        page.route("**/*", lambda route: route.fulfill(
+            path=build_site.DIST / route.request.url.removeprefix(base)
+        ) if route.request.url.startswith(base) else route.abort())
+        page.goto(base + "index.html")
+        page.evaluate("document.fonts.ready.then(() => true)")
+        page.wait_for_selector(".run-edge .sc-glow", state="attached")
+
+        def go(y):
+            page.evaluate("y => window.scrollTo({top: y, behavior: 'instant'})", y)
+
+        def top(selector):
+            return page.locator(selector).evaluate("el => el.getBoundingClientRect().top")
+
+        # Somebody flings through the page. The walkthrough shows all its steps, in order.
+        page.evaluate("""() => {
+            const beats = [...document.querySelectorAll('.story-beat')];
+            window.seen = [];
+            new MutationObserver(list => list.forEach(({ target }) => {
+                if (target.hasAttribute('data-active')) window.seen.push(beats.indexOf(target));
+            })).observe(document.querySelector('.story-copy'), { subtree: true, attributeFilter: ['data-active'] });
+        }""")
+        go(3 * height)
+        # At the start of the page the walkthrough is held back, and the next frame lets it go.
+        page.wait_for_timeout(200)
+        start = 3 * height + top("#walkthrough")
+        go(start - 700)
+        page.wait_for_timeout(300)
+        page.evaluate("window.seen.length = 0")
+        for y in (0, 700, 1400, 2.4 * height):
+            go(start + y)
+            page.wait_for_timeout(60)
+        page.wait_for_function("window.seen.includes(3)", timeout=8000)
+        assert page.evaluate("window.seen") == [1, 2, 3]
+        # It stands there with its result until the next part comes up over it.
+        end = start + page.locator(".story-grid").evaluate("el => el.offsetHeight") - 2 * height
+        for y in (start + 2.5 * height, end):
+            go(y)
+            page.wait_for_timeout(100)
+            assert abs(top(".story-copy")) < 1
+            assert page.locator("#walkthrough .viewport").get_attribute("data-view") == "documents"
+        assert abs(top("#run") - height) < 2
+        go(end + height)
+        assert abs(top("#run")) < 2
+
+        # The other scenes stand still too, and are over long before they end.
+        done = {
+            "language": "document.querySelector('.grammar-tabs button:last-child').getAttribute('aria-selected') === 'true'",
+            "inside": "document.querySelectorAll('.loop-figure .is-lit').length === 4",
+            "evidence": "[...document.querySelectorAll('.figure .value')].every(el => el.textContent === el.dataset.final)",
+            "wiki": "document.querySelectorAll('.wiki-group.is-on').length === 3",
+        }
+        held = page.locator(".holds").evaluate_all("els => els.map(el => el.closest('section').id)")
+        assert held == (["inside", "evidence"] if width < 700 else list(done))
+        for zone in held:
+            scene, stage = f"#{zone} .holds", f"#{zone} .holds > .hold-stage"
+            page.locator(scene).evaluate("el => el.scrollIntoView({behavior: 'instant'})")
+            begin = page.evaluate("scrollY") - page.locator(stage).evaluate("el => parseFloat(getComputedStyle(el).top)")
+            way = page.locator(scene).evaluate("el => el.offsetHeight - el.firstElementChild.offsetHeight")
+            places = []
+            for share in (0.05, 0.7, 0.95):
+                go(begin + share * way)
+                page.wait_for_timeout(100)
+                places.append(top(stage))
+                if share > 0.05:
+                    page.wait_for_function(done[zone], timeout=8000)
+            assert max(places) - min(places) < 1
+            if zone == "evidence":
+                # A number never stops half way. When the scroll rests, the scene counts to the end.
+                go(begin + 0.95 * way - 1.5 * height)
+                page.wait_for_timeout(200)
+                go(begin + 0.2 * way)
+                page.wait_for_function(done[zone], timeout=8000)
+
+        # The scenes of the deep fit in a lower window too.
+        page.set_viewport_size({"width": width, "height": 600})
+        page.wait_for_function("!document.querySelector('.stands') && document.querySelector('#inside .holds')", timeout=4000)
+        # In a low window, with less motion and on paper nothing stands still, and every scene shows its end.
+        page.set_viewport_size({"width": width, "height": 560})
+        page.wait_for_function("!document.querySelector('.stands, .holds')", timeout=4000)
+        assert page.evaluate(done["evidence"])
+        assert page.locator(".sc-mark").evaluate_all("els => els.every(el => getComputedStyle(el).getPropertyValue('--sc-ink') === '100%')")
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_function("document.querySelector('.stands') && document.querySelector('.holds')", timeout=4000)
+        page.emulate_media(media="print")
+        assert page.evaluate("[...document.querySelectorAll('.story-beat > div, .reveal')].every(el => getComputedStyle(el).opacity === '1')")
+        assert page.evaluate("document.querySelector('#run').getBoundingClientRect().top >= document.querySelector('.story-copy').getBoundingClientRect().bottom")
+        page.emulate_media(media="screen", reduced_motion="reduce")
+        page.wait_for_function("!document.querySelector('.stands, .holds')", timeout=4000)
+        page.wait_for_timeout(500)
+        # Nothing covers the walkthrough there, so the glow begins below the last line of the editor.
+        for share in (0.5, 0.2, 0):
+            go(page.evaluate("scrollY") + top("#run") - share * height)
+            page.wait_for_timeout(200)
+            line = page.locator(".story-stage a").evaluate("el => el.getBoundingClientRect().bottom")
+            assert line + 8 < top(".run-edge .sc-glow"), share
+        assert not errors
+        browser.close()
+
+
+@pytest.mark.parametrize("width,height", [(1440, 900), (1280, 720), (390, 844), (375, 667)])
+def test_a_fast_scroll_still_sees_every_result(width, height):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base = "http://127.0.0.1/scubadive/"
+    with playwright.sync_playwright() as p:
+        chrome = os.environ.get("SCUBADIVE_TEST_BROWSER", p.chromium.executable_path)
+        if not Path(chrome).is_file():
+            pytest.skip("Install Playwright Chromium or set SCUBADIVE_TEST_BROWSER")
+        browser = p.chromium.launch(executable_path=chrome, headless=True)
+        page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="no-preference")
+        page.route("**/*", lambda route: route.fulfill(
+            path=build_site.DIST / route.request.url.removeprefix(base)
+        ) if route.request.url.startswith(base) else route.abort())
+        page.goto(base + "index.html")
+        page.evaluate("document.fonts.ready.then(() => true)")
+        page.wait_for_selector(".run-edge .sc-glow", state="attached")
+        # Somebody goes through the whole page with 2000 px in a second and never stops. For how long does the
+        # end of each scene stand there, whole in the window?
+        seen = page.evaluate("""() => new Promise(done => {
+            const one = name => document.querySelector(name), all = name => [...document.querySelectorAll(name)];
+            const over = {
+                walkthrough: ['.story-stage .viewport', () => one('#walkthrough .viewport').dataset.view === 'documents'],
+                language: ['.lang-grid', () => one('.grammar-tabs button:last-child').getAttribute('aria-selected') === 'true'],
+                inside: ['.loop-figure', () => all('.loop-figure .is-lit').length === 4],
+                evidence: ['.evidence-figures', () => all('.figure .value').every(el => el.textContent === el.dataset.final)],
+                wiki: ['.wiki-grid', () => all('.wiki-group.is-on').length === 3],
+            }, seen = {};
+            let y = 0, last = performance.now();
+            requestAnimationFrame(function frame(now) {
+                /* A slow computer paints a few frames in a second. The hand waits for them. */
+                const ms = Math.min(50, now - last), run = one('#run').getBoundingClientRect().top;
+                last = now;
+                for (const [zone, [part, ends]] of Object.entries(over)) {
+                    if (!one(`#${zone}`).matches(':has(.holds), .stands')) continue;
+                    const box = one(part).getBoundingClientRect();
+                    const whole = box.top > -2 && box.bottom < (run > 0 ? Math.min(run, innerHeight) : innerHeight) + 2;
+                    seen[zone] = (seen[zone] || 0) + (whole && ends() ? ms : 0);
+                }
+                window.scrollTo({ top: y += ms * 2, behavior: 'instant' });
+                if (y < document.documentElement.scrollHeight) requestAnimationFrame(frame); else done(seen);
+            });
+        })""")
+        assert list(seen) == (["walkthrough", "inside", "evidence"] if width < 700 else ["walkthrough", "language", "inside", "evidence", "wiki"])
+        assert min(seen.values()) > 100, seen
+        browser.close()
+
+
+def test_the_keyboard_and_the_links_find_their_place():
+    playwright = pytest.importorskip("playwright.sync_api")
+    base = "http://127.0.0.1/scubadive/"
+    with playwright.sync_playwright() as p:
+        chrome = os.environ.get("SCUBADIVE_TEST_BROWSER", p.chromium.executable_path)
+        if not Path(chrome).is_file():
+            pytest.skip("Install Playwright Chromium or set SCUBADIVE_TEST_BROWSER")
+        browser = p.chromium.launch(executable_path=chrome, headless=True)
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, reduced_motion="no-preference")
+        page.route("**/*", lambda route: route.fulfill(
+            path=build_site.DIST / route.request.url.removeprefix(base)
+        ) if route.request.url.startswith(base) else route.abort())
+        page.goto(base + "index.html")
+        page.evaluate("document.fonts.ready.then(() => true)")
+        page.wait_for_selector(".run-edge .sc-glow", state="attached")
+        # All of the first screen is in the window, so the keyboard goes through it and moves no page.
+        page.locator(".hero-actions a").first.focus()
+        reached = []
+        for _ in range(14):
+            page.keyboard.press("Tab")
+            page.wait_for_timeout(80)
+            if not page.evaluate("document.activeElement.matches('.hero *')"):
+                break
+            reached.append(page.evaluate("scrollY"))
+        assert len(reached) >= 9 and set(reached) == {0}
+        # A link of First dive leads to its step, with some room above it, and the list lights that step.
+        page.locator("#run").evaluate("el => el.scrollIntoView({behavior: 'instant'})")
+        for i, step in enumerate(("checkout", "execute", "compare")):
+            page.locator(f'.run-index a[href="#{step}"]').click()
+            page.wait_for_function(f"Math.abs(document.querySelector('#{step}').getBoundingClientRect().top - 96) < 2", timeout=8000)
+            page.wait_for_function(f"document.querySelectorAll('.run-index li')[{i}].matches('.is-current')", timeout=2000)
+        browser.close()
+
+
+def test_a_link_and_a_turned_phone_find_their_place_in_a_scene():
+    playwright = pytest.importorskip("playwright.sync_api")
+    base = "http://127.0.0.1/scubadive/"
+    with playwright.sync_playwright() as p:
+        chrome = os.environ.get("SCUBADIVE_TEST_BROWSER", p.chromium.executable_path)
+        if not Path(chrome).is_file():
+            pytest.skip("Install Playwright Chromium or set SCUBADIVE_TEST_BROWSER")
+        browser = p.chromium.launch(executable_path=chrome, headless=True)
+        tall, wide = {"width": 390, "height": 844}, {"width": 844, "height": 390}
+        page = browser.new_page(viewport=tall, reduced_motion="no-preference")
+        errors = []
+        page.on("pageerror", errors.append)
+        page.route("**/*", lambda route: route.fulfill(
+            path=build_site.DIST / route.request.url.removeprefix(base)
+        ) if route.request.url.startswith(base) else route.abort())
+        page.goto(base + "index.html")
+        page.evaluate("document.fonts.ready.then(() => true)")
+        page.wait_for_selector(".run-edge .sc-glow", state="attached")
+
+        # The link leads to the first moment of the scene. There the marker runs by itself.
+        page.locator(".hero-actions a").first.click()
+        page.wait_for_function("Math.abs(document.querySelector('#walkthrough').getBoundingClientRect().top) < 1")
+        page.wait_for_timeout(1500)
+        first = page.locator(".story-beat .sc-mark").first
+        assert first.evaluate("el => parseFloat(getComputedStyle(el).getPropertyValue('--sc-ink'))") == 100
+
+        # The reader stays at the same place of the same part when the phone is turned, and when it is turned back.
+        def place(selector):
+            return page.locator(selector).first.evaluate("el => { const b = el.getBoundingClientRect(); return (72 - b.top) / b.height; }")
+
+        for selector in (".story-grid", "#inside .hold-track", "#wiki .hold-track"):
+            page.locator(selector).evaluate("""el => {
+                const b = el.getBoundingClientRect();
+                window.scrollTo({top: scrollY + b.top + 0.4 * b.height - 72, behavior: 'instant'});
+            }""")
+            page.wait_for_timeout(400)
+            assert abs(place(selector) - 0.4) < 0.01
+            for size in (wide, tall):
+                page.set_viewport_size(size)
+                page.wait_for_timeout(700)
+                assert abs(place(selector) - 0.4) < 0.03, (selector, size)
+
+        # High contrast takes gradients away. First dive still covers the walkthrough.
+        page.emulate_media(forced_colors="active", reduced_motion="no-preference")
+        assert page.locator("#run").evaluate("el => getComputedStyle(el).backgroundColor").startswith("rgb(")
+        assert not errors
         browser.close()
 
 

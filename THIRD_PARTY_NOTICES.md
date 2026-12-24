@@ -10,7 +10,7 @@ The files listed in [`flame-carbon.json`](flame-carbon.json) come from
 [Scuba Labs](https://github.com/scubamount/scuba-labs), under the Apache License,
 Version 2.0 ([text](LICENSES/Apache-2.0.txt)). They are unmodified: the design tokens, the
 marks and the README header, the signal flags, and the scripts, styles and prints for the
-lines and the divers. `site/dist` holds copies of those that the built site uses.
+lines, the divers and the scenes. `site/dist` holds copies of those that the built site uses.
 The notice of Scuba Labs for these files reads:
 
 ```

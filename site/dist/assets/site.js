@@ -12,9 +12,87 @@
   }
 
   /* Where an element is on the page. Near both ends the page is held back while it
-     comes to rest (see crew.css), and that does not count. */
-  const held = el => parseFloat(getComputedStyle(el.closest(".sc-start, .sc-stop") || root).translate.split(" ")[1]) || 0;
-  const pageTop = el => el.getBoundingClientRect().top + window.scrollY - held(el);
+     comes to rest (see crew.css), and a scene stands still for a while. Neither counts. */
+  const held = el => {
+    const { translate, transform } = getComputedStyle(el.closest(".sc-start, .sc-stop") || root);
+    return (parseFloat(translate.split(" ")[1]) || 0) + new DOMMatrix(transform).m42;
+  };
+  const topOf = el => el.getBoundingClientRect().top;
+  function pageTop(el) {
+    const pin = el.closest(".hold-stage, .stands .story-copy");
+    return (pin && pin !== el ? topOf(pin.parentElement) + topOf(el) - topOf(pin) : topOf(el)) + window.scrollY - held(el);
+  }
+
+  /* Scenes: a part of the page stands still while the page goes on, and the scroll plays
+     it, forward and backward. It is over after two thirds of the way, and then its result
+     rests. In a low window and with less motion nothing stands still, and each scene shows
+     its end. The scenes of the deep are not so high, and need less room. */
+  const MOVES = window.matchMedia("(min-height: 620px) and (prefers-reduced-motion: no-preference)");
+  const DEEP = window.matchMedia("(min-height: 581px) and (prefers-reduced-motion: no-preference)");
+  const share = (v, from = 0, to = 1) => Math.min(1, Math.max(0, (v - from) / (to - from)));
+
+  /* Where a scene is for a place v of the scroll. The scroll rested at from, the scene went
+     on by itself to on, and the rest of the way plays the rest of it. */
+  const onward = (v, from, on) => v > from ? on + (v - from) * (1 - on) / (1 - from) : v < from ? v * on / from : on;
+
+  /* After a fling a scene catches up: it plays its steps in order, as fast as a scroll with
+     so many pixels in a second would. Its movement is over after two thirds of the way, so
+     somebody who goes on with 2000 px in a second still sees each result, in a window of any
+     height. scene.js has the rule. It is a module, and a page from file:// loads none: there
+     a scene follows the scroll at once. */
+  const SPEED = 1650;
+  let chase = (was, to) => to;
+  function follower(moves = []) {
+    let at = -1, goal = -1, last = 0, from = 0, on = 0, here = false;
+    /* v says how far the scroll is on its way. It is below 0 until the scene stands still. */
+    const follow = (v, way, seen = true) => {
+      const now = performance.now(), to = share(v);
+      /* A jump to another place is no fling, and shows its place at once. */
+      const jump = at < 0 || !seen || Math.abs(to - goal) * way > innerHeight * 1.2;
+      /* Above its place, a scene that went on by itself goes back to its start. */
+      here = v * way > innerHeight * -0.15;
+      if (jump || !here) from = on = 0;
+      goal = to;
+      const end = onward(to, from, on);
+      /* A slow computer paints a few frames in a second, and the scene keeps its pace there too.
+         One frame counts 0.15 s at most, so it never goes past a whole step. */
+      at = jump ? to : chase(at, end, Math.min(0.15, last ? (now - last) / 1000 : 0.016), way / SPEED);
+      follow.busy = at !== end;
+      last = follow.busy ? now : 0;
+      return at;
+    };
+    /* When the scroll rests in one of the moves of a scene, the scene ends that move, so
+       nobody looks at half a number. A link leads to the start of a scene, or a little above
+       it, and the first move begins there too. The page itself stays where it is. */
+    follow.rest = () => {
+      const now = onward(goal, from, on), move = here && moves.find(([begin, end]) => now >= begin && now < end - 0.002);
+      if (move) [from, on] = [goal, move[1]];
+    };
+    return follow;
+  }
+
+  function onRest(rest) {
+    let timer;
+    window.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(rest, 300); }, { passive: true });
+  }
+
+  /* For how much of a window a scene rests before the next part covers it. */
+  const REST = 0.4;
+
+  /* The height of the window while a phone shows the bars of its browser (100svh). It stays
+     the same while they come and go. */
+  const ruler = document.createElement("div");
+  ruler.style.cssText = "position:absolute;top:0;height:100svh;visibility:hidden";
+  document.body.append(ruler);
+  const windowHeight = () => ruler.offsetHeight || innerHeight;
+
+  /* The words of the walkthrough while they stand still: their labels, title and text, each as
+     left, top, right and bottom. parts is the place in their box, and place() the one on the
+     page, which changes with the scroll. */
+  let standing = null;
+
+  /* The marker runs over its words, from 0 to 1. */
+  const ink = (mark, v) => mark?.style.setProperty("--sc-ink", `${(v * 100).toFixed(1)}%`);
 
   /* A cell of a print is a whole number of dots of the screen, or some columns come
      out thicker at 125% and 150%. The style sheet gets the two sizes too. */
@@ -289,40 +367,93 @@
       window.scrollTo({ top: pageTop(story) });
       story.focus({ preventScroll: true });
     }));
-    const beats = $all(".story-beat", story);
+    /* The same for a page that is opened with this link. */
+    if (location.hash === "#walkthrough" && performance.getEntriesByType("navigation")[0]?.type === "navigate") {
+      window.addEventListener("load", () => document.fonts.ready.then(() => window.scrollTo({ top: pageTop(story), behavior: "instant" })));
+    }
+    const beats = $all(".story-beat", story), grid = $(".story-grid", story), copy = $(".story-copy", story);
     const viewport = $(".viewport", story);
     const cursor = $(".demo-cursor", viewport);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    /* Where each step begins on the way. The last one shows the result for the rest of it. */
+    const STARTS = [0, 0.2, 0.4, 0.6], follow = follower(STARTS.map(start => [start, start + 0.09]));
     /* The first beat is active in the markup. It must not slide in while the
        gauge measures where its depth tag stands. */
-    let frame, current = beats[0];
+    let frame, current = beats[0], stands = false;
+
+    function show(beat) {
+      if (beat === current) return;
+      current.removeAttribute("data-active");
+      current = beat;
+      beat.setAttribute("data-active", "");
+      viewport.dataset.view = beat.dataset.view;
+      cursor.style.transform = `translate(${beat.dataset.x}px, ${beat.dataset.y}px)`;
+    }
+
+    /* The words stand still beside the editor and change in place, and at the end First
+       dive comes up over them. In a low window and with less motion they scroll past it. */
+    function stand() {
+      stands = MOVES.matches;
+      story.classList.toggle("stands", stands);
+      beats.forEach(beat => ink($(".sc-mark", beat), 1));
+      standing = null;
+      if (stands) {
+        /* What the words and the editor cover: the light goes out there, and the animals
+           swim above and below. */
+        const box = els => els.flatMap(el => lines(el, copy)).reduce((a, r) => [Math.min(a[0], r.left), Math.min(a[1], r.top), Math.max(a[2], r.right), Math.max(a[3], r.bottom)], [Infinity, Infinity, 0, 0]);
+        const parts = [".depth-tag, .folio", "h3", "p:not(.depth-tag)"].map(part => box(beats.flatMap(beat => $all(part, beat))));
+        const figure = $(".story-stage", story), wide = getComputedStyle($(".story-pin", story)).display === "contents";
+        const top = wide ? parseFloat(getComputedStyle(figure).top) : 0;
+        story.style.setProperty("--above", `${Math.round(Math.min(parts[0][1], wide ? top : Infinity))}px`);
+        story.style.setProperty("--below", `${Math.round(Math.max(parts[2][3], wide ? top + figure.offsetHeight : 0))}px`);
+        standing = {
+          parts,
+          seen: () => topOf(grid) < innerHeight && grid.getBoundingClientRect().bottom > 0,
+          place() {
+            const at = copy.getBoundingClientRect(), y = at.top + scrollY - held(story);
+            return parts.map(([left, top, right, bottom]) => [at.left + left, y + top, at.left + right, y + bottom]);
+          },
+        };
+      }
+      window.dispatchEvent(new Event("scubadive:layout"));
+    }
 
     function draw() {
       frame = null;
       const bounds = story.getBoundingClientRect();
       if (bounds.top > innerHeight || bounds.bottom < 0) return;
-      const narrow = matchMedia("(max-width: 799px)").matches;
-      const line = innerHeight * (narrow ? .77 : .5);
-      const beat = beats.find(item => item.getBoundingClientRect().bottom > line) || beats.at(-1);
-      if (beat !== current) {
-        current?.removeAttribute("data-active");
-        current = beat;
-        beat.setAttribute("data-active", "");
-        viewport.dataset.view = beat.dataset.view;
-        cursor.style.transform = `translate(${beat.dataset.x}px, ${beat.dataset.y}px)`;
+      const high = copy.offsetHeight;
+      if (stands) {
+        /* At the end of the way it all stands there a little longer, and then the next part covers it. */
+        const way = grid.offsetHeight - high * (2 + REST), p = follow(-bounds.top / way, way);
+        const step = STARTS.findLastIndex(start => start <= p);
+        show(beats[step]);
+        ink($(".sc-mark", current), share(p, STARTS[step] + 0.03, STARTS[step] + 0.09));
+        if (follow.busy) update();
+      } else {
+        const line = innerHeight * (matchMedia("(max-width: 799px)").matches ? 0.77 : 0.5);
+        show(beats.find(item => item.getBoundingClientRect().bottom > line) || beats.at(-1));
       }
-      const travel = Math.max(1, bounds.height - innerHeight);
-      const progress = Math.max(0, Math.min(1, -bounds.top / travel));
-      story.style.setProperty("--drift", reduced.matches ? "0px" : `${(progress - .5) * 110}px`);
+      const travel = Math.max(1, bounds.height - (stands ? 2 * high : innerHeight));
+      story.style.setProperty("--drift", reduced.matches ? "0px" : `${(share(-bounds.top / travel) - 0.5) * 110}px`);
     }
 
     function update() {
       if (!frame) frame = requestAnimationFrame(draw);
     }
+    function settle() {
+      stand();
+      update();
+    }
+    let resizeFrame = null;
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    reduced.addEventListener("change", update);
-    document.fonts.ready.then(update);
+    window.addEventListener("resize", () => { resizeFrame ||= requestAnimationFrame(() => { resizeFrame = null; settle(); }); });
+    MOVES.addEventListener("change", settle);
+    document.fonts.ready.then(settle);
+    onRest(() => { follow.rest(); update(); });
+    window.addEventListener("beforeprint", () => show(beats.at(-1)));
+    window.addEventListener("afterprint", update);
+    stand();
     draw();
   }
 
@@ -764,10 +895,13 @@ precision highp float; in vec2 tone; out vec4 o; void main(){ o=vec4(tone,0,0); 
 void main(){ vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(v*2.-1.,0,1); }`;
   const DOTS = `#version 300 es
 precision highp float;
-uniform sampler2D tones, words; uniform vec2 view, page; uniform float top, cell, water, time; out vec4 o;
+uniform sampler2D tones, words; uniform vec2 view, page; uniform vec4 label, title, text; uniform float top, cell, water, time; out vec4 o;
+float near(vec2 p, vec4 r){ return 1.-smoothstep(6.,40.,length(max(max(r.xy-p,p-r.zw),0.))); }
 float bayer(ivec2 p){ ivec2 q=p&7; int x=q.x^q.y, y=q.y, v=((x&1)<<5)|((y&1)<<4)|(((x>>1)&1)<<3)|(((y>>1)&1)<<2)|(((x>>2)&1)<<1)|((y>>2)&1); return (float(v)+.5)/64.; }
 void main(){
   ivec2 c=ivec2(gl_FragCoord.xy), g=ivec2(c.x,int(top)+int(view.y)-1-c.y); vec2 p=(vec2(g)+.5)*cell, t=texelFetch(tones,c,0).rg; vec3 w=texture(words,p/page).rgb;
+  // The words of the walkthrough stand still, so the page moves behind them.
+  float small=max(near(p,label),near(p,text)); w.r=max(w.r,small); w.g=max(w.g,max(small,near(p,title)));
   if(t.g>.5&&w.b<.5){ o=vec4(1.,.4706,.2235,1.); return; }
   // The underside of the surface: lenses of light on a plane that recedes to the horizon.
   float d=p.y-water, k=1./(.5+d/110.), u=(p.x-page.x*.5)/150.*k, v=7.*k;
@@ -813,7 +947,7 @@ void main(){
     let shafts, dots, tones, words, side, corners, count;
     function make() {
       shafts = program(SHAFTS, TONE, ["sun", "view", "turn", "level", "top", "cell"]);
-      dots = program(WHOLE, DOTS, ["tones", "words", "view", "page", "top", "cell", "water", "time"]);
+      dots = program(WHOLE, DOTS, ["tones", "words", "view", "page", "label", "title", "text", "top", "cell", "water", "time"]);
       tones = texture(gl.NEAREST);
       words = texture(gl.LINEAR);
       side = gl.createFramebuffer();
@@ -848,7 +982,7 @@ void main(){
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, quiet);
       },
       /* One slice of the page: width and height in cells, from the row top. */
-      draw(to, { width, height, top, cell, sun, turn, level, page, water, time }) {
+      draw(to, { width, height, top, cell, sun, turn, level, page, water, time, still: [label, title, text] }) {
         /* The last print stays while the context is lost. */
         if (gl.isContextLost()) return;
         gl.bindTexture(gl.TEXTURE_2D, tones);
@@ -870,7 +1004,7 @@ void main(){
         gl.disable(gl.BLEND);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.useProgram(dots.p);
-        numbers(dots, { view, page, top, cell, water, time });
+        numbers(dots, { view, page, label, title, text, top, cell, water, time });
         gl.uniform1i(dots.u.words, 1);
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, words);
@@ -885,7 +1019,7 @@ void main(){
 
   /* The words of the zones where light falls. */
   const WORDS = ".depth-tag, h1, h2, h3, p, .folio, .run-steps a, .outcomes li, .btn";
-  const words = zone => $all(WORDS, zone).filter(el => el.offsetParent && !el.closest(".bench, .story-stage, .visually-hidden"));
+  const words = zone => $all(WORDS, zone).filter(el => el.offsetParent && !el.closest(".bench, .story-stage, .stands .story-copy, .visually-hidden"));
 
   /* The lines that the words of an element cover, inside its zone. A reveal moves
      the element, so its place comes from the layout. */
@@ -908,6 +1042,7 @@ void main(){
       window.dispatchEvent(new Event("scubadive:light"));
     });
     root.classList.toggle("has-print", Boolean(print));
+    root.classList.toggle("sun-stands", Boolean(print) && location.protocol !== "file:");
     const layer = (name, parts) => zones.map(zone => {
       const el = document.createElement("div");
       el.className = name;
@@ -1024,6 +1159,8 @@ void main(){
     const swell = () => clock?.currentTime ?? (clock = $(".surf .back")?.getAnimations?.()[0])?.currentTime ?? 0;
     const wave = u => 0.5 - 0.5 * Math.cos(Math.PI * u), swing = (t, at) => (t < at ? wave(t / at) : 1 - wave((t - at) / (1 - at)));
 
+    const NOWHERE = Array(3).fill([-999, -999, -999, -999]);
+
     /* Each zone on the screen shows its slice of the light. The slice reaches
        further than the window, and moves on when the scroll comes near its end. */
     function show(force = true) {
@@ -1033,7 +1170,7 @@ void main(){
       const tide = () => {
         const time = swell() / 1000, part = (length, at = 0.5) => swing((time % length) / length, at), degree = Math.PI / 180;
         return {
-          ...plate, time,
+          ...plate, time, still: standing?.place() ?? NOWHERE,
           turn: [(2.8 * part(34) - 1.4) * degree, (1.2 - 2.4 * part(22)) * degree, (0.8 * part(7, 0.55) - 0.4) * degree],
           level: [1, 0.85 + 0.15 * part(22), 0.25 + 0.65 * part(7, 0.45)],
         };
@@ -1069,7 +1206,9 @@ void main(){
         run();
       });
       zones.forEach(zone => watcher.observe(zone));
-      window.addEventListener("scroll", () => { frame ||= requestAnimationFrame(() => { frame = 0; show(false); }); }, { passive: true });
+      /* While words stand still, each step of the scroll needs a new print. Without a graphics
+         card the ten prints a second do it. */
+      window.addEventListener("scroll", () => { frame ||= requestAnimationFrame(() => { frame = 0; show(!print.soft && Boolean(standing?.seen())); }); }, { passive: true });
       document.addEventListener("visibilitychange", run);
       window.addEventListener("scubadive:motion", run);
       still.addEventListener("change", run);
@@ -1159,9 +1298,12 @@ void main(){
     /* In a narrow window the boat sails in front of the sun. What is red prints ink
        there: a flag, and the mask of the diver at the stern. */
     const boat = $(".boat");
+    /* How much of the sun is there, as a share of its height. It melts from below, and what
+       is in front of it prints ink only as long as it has the sun behind it. */
+    let whole = 1;
     const flags = () => {
       const { left, top, width } = sun.getBoundingClientRect(), half = width / 2;
-      const over = (x, y) => Math.hypot(x - left - half, y - top - half) < half;
+      const over = (x, y) => Math.hypot(x - left - half, y - top - half) < half && y - top < width * whole;
       $all(".rig i", boat).forEach(flag => {
         const q = flag.firstChild.getBoundingClientRect();
         flag.classList.toggle("on-sun", over((q.left + q.right) / 2, (q.top + q.bottom) / 2));
@@ -1180,13 +1322,15 @@ void main(){
     } catch {
       /* A page from file:// loads no modules. */
     }
+    /* The first screen stands still for the sun, so only where it melts. */
+    if (!pour) root.classList.remove("sun-stands");
     /* How far the disc reaches from its middle, in a row of cells. */
     const reach = (n, y) => Math.round(Math.sqrt((n / 2) ** 2 - (y + 0.5 - n / 2) ** 2));
     /* The sun lies over the light and over the white fish. The ink ones swim in a window
        that has its outline. */
     const water = $all(":scope > :is(.rays, .sealife:not(.on-sun))", hero).at(-1), shade = $(":scope > .on-sun > div", hero);
     const frameFish = (left, top, n, cell) => {
-      const side = to => Array.from({ length: n }, (_, y) => [y, y + 1].map(row => `${(left + (n / 2 + to * reach(n, y)) * cell).toFixed(2)}px ${(top + row * cell).toFixed(2)}px`)).flat();
+      const side = to => Array.from({ length: Math.max(1, Math.round(n * whole)) }, (_, y) => [y, y + 1].map(row => `${(left + (n / 2 + to * reach(n, y)) * cell).toFixed(2)}px ${(top + row * cell).toFixed(2)}px`)).flat();
       if (shade) shade.style.clipPath = `polygon(${[...side(1), ...side(-1).reverse()].join()})`;
     };
     if (!pour) {
@@ -1204,7 +1348,7 @@ void main(){
       return;
     }
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const share = v => Math.min(1, Math.max(0, v)), smooth = v => share(v) ** 2 * (3 - 2 * share(v));
+    const smooth = v => share(v) ** 2 * (3 - 2 * share(v));
     const canvas = name => {
       const el = document.createElement("canvas");
       el.className = name;
@@ -1219,6 +1363,10 @@ void main(){
     const now = { melt: 0, reach: 0, fall: 0, cover: 0, run: 0, hold: 1 };
     const trial = document.createElement("canvas"), read = trial.getContext("2d", { willReadFrequently: true });
     let size, end = 0, last = 0, frame = 0, stale = false;
+    /* Where the melt is (0 to 1, and from CLEAN on no line is left), where the scroll rested,
+       and how far the melt went on by itself from there. */
+    const CLEAN = 0.82;
+    let y = 0, from = 0, on = 0, rests = true;
 
     /* The words rise a little when the page opens. Their place is the one at the end. */
     const rise = el => new DOMMatrix(getComputedStyle(el.closest(".hero-copy > *")).transform).m42;
@@ -1237,6 +1385,7 @@ void main(){
         cell, n, full, drop: full * 1.3, aside: 0, up: row(r.top + r.height / 2) - n / 2,
         rest: row(second.top + second.height * 0.12) + RAGGED, words: [row(box("h1").top), row(box(".hero-copy > :last-child").bottom)],
       };
+      size.stands = parseFloat(getComputedStyle(document.body).getPropertyValue("--stand")) / 100 || 0;
       end = hero.offsetTop + hero.offsetHeight + innerHeight * 0.6;
       size.aside = choose(r.left, h.top);
       const place = (el, left, width) => Object.assign(el.style, { left: `${left}px`, width: `${width * cell}px` });
@@ -1244,7 +1393,8 @@ void main(){
       disc.style.height = `${n * cell}px`;
       place(fall, r.left - h.left, n);
       place(low, r.left - h.left - BETWEEN * cell, n + 2 * BETWEEN);
-      frameFish(r.left - h.left, size.up * cell, n, cell);
+      size.fish = [r.left - h.left, size.up * cell, n, cell];
+      frameFish(...size.fish);
     }
 
     /* Chance decides which lines hang, and how far. One draw under a straight edge
@@ -1308,8 +1458,8 @@ void main(){
       x.fillStyle = getComputedStyle(root).getPropertyValue("--sc-accent");
       for (let y = 0; y < n; y += 1) x.fillRect(half - reach(n, y), y, 2 * reach(n, y), 1);
       if (melt > 0) for (let i = 0; i < half; i += 1) {
-        const grain = 0.2 * noise(i, 3) + 0.8 * noise(Math.floor(i / 5), 4), deep = Math.sqrt(Math.max(0, half ** 2 - (2 * i + 1 - half) ** 2));
-        x.clearRect(2 * i, Math.round(half + deep - 2 * deep * smooth(melt * 1.5 - 0.5 * grain)), 2, n);
+        const grain = 0.2 * noise(i, 3) + 0.8 * noise(Math.floor(i / 5), 4), deep = Math.sqrt(Math.max(0, half ** 2 - (2 * i + 1 - half) ** 2)), gone = smooth(melt * 1.5 - 0.5 * grain);
+        x.clearRect(2 * i, gone < 1 ? Math.round(half + deep - 2 * deep * gone) : 0, 2, n);
       }
     }
 
@@ -1346,15 +1496,30 @@ void main(){
     function tick(time) {
       frame = 0;
       const ms = Math.min(50, time - (last || time)), e = still.matches ? 1 : 1 - Math.exp(-ms / 130);
-      /* On a phone the bench follows the words, so the lines are gone sooner. Past the
-         first screen nothing changes any more. */
-      const y = still.matches ? 0 : Math.min(1, (scrollY / innerHeight) * (innerWidth < 700 ? 1.5 : 1));
+      /* While the first screen stands still (--stand in the style sheet), the lines are gone
+         after about two thirds of that way, and then the words stand there clean. Elsewhere
+         the screen goes away at the same time. On a phone the bench follows the words, so
+         there they are gone sooner. Past the first screen nothing changes any more. */
+      const phone = innerWidth < 700, pace = size.stands ? (phone ? 0.74 : 0.92) / size.stands : phone ? 1.5 : 1;
+      const at = still.matches ? 0 : share(scrollY * pace, 0, innerHeight);
+      /* Nobody reads through half a melt: when the scroll rests in it, the rest runs down by
+         itself, as fast as a calm scroll does it. The way back up starts from there. */
+      const starts = at < 0.03 || at === 1, runs = rests && !starts && y < CLEAN;
+      if (starts) from = on = 0;
+      if (runs) [from, on] = [at, Math.min(CLEAN, Math.max(y, at) + ms / 1500)];
+      y = onward(at, from, on);
       const goal = { melt: share(y * 2), reach: share(y * 2.6), fall: share((y - 0.36) / 0.46), cover: share(y * 5), run: y * 260, hold: 1 - share(y * 6) };
       let far = 0;
       for (const k in goal) { now[k] += (goal[k] - now[k]) * e; far += Math.abs(goal[k] - now[k]); }
       last = time;
+      const there = 1 - smooth(now.melt * 1.5 - 0.25);
+      if (Math.abs(there - whole) > 0.01 || (there !== whole && (there === 1 || !there))) {
+        whole = there;
+        frameFish(...size.fish);
+        flags();
+      }
       draw();
-      if (far > 0.003) wake(); else last = 0;
+      if (far > 0.003 || runs) wake(); else last = 0;
     }
     function wake() { frame ||= requestAnimationFrame(tick); }
     /* Far below, the sun waits with a new size until it comes back. */
@@ -1372,15 +1537,44 @@ void main(){
     root.classList.add("has-sun");
     wake();
     window.addEventListener("scroll", () => {
+      rests = false;
       if (scrollY >= end) return;
       if (stale) settle();
       else if (!still.matches) wake();
     }, { passive: true });
+    onRest(() => {
+      rests = true;
+      if (scrollY < end) wake();
+    });
     window.addEventListener("resize", settle);
     window.addEventListener("load", settle);
-    window.addEventListener("scubadive:light", () => setTimeout(wake, 250));
+    window.addEventListener("scubadive:light", () => setTimeout(() => { if (scrollY < end) wake(); }, 250));
     still.addEventListener("change", settle);
     document.fonts?.ready.then(settle);
+  }
+
+  /* The page is shorter on paper, and Chrome would come back from there at another place. */
+  function initPaper() {
+    let at = 0;
+    window.addEventListener("beforeprint", () => { at = scrollY; });
+    window.addEventListener("afterprint", () => window.scrollTo({ top: at, behavior: "instant" }));
+  }
+
+  /* The keyboard also goes through the first screen while it stands still. The browser
+     scrolls to what gets the focus, and there that brings nothing in, so the page goes on to
+     its place. On the way up, First dive may lie over the link below the editor, and then
+     the page goes back to where the walkthrough is clear. The browser does its part first:
+     two frames later it is done. */
+  function initFocus() {
+    const run = $("#run");
+    document.addEventListener("focusin", ({ target }) => {
+      if (!target.matches(".sc-start :is(a, button):focus-visible")) return;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const { top, bottom } = target.getBoundingClientRect(), over = topOf(run);
+        if (target.closest(".stands") && over < bottom) window.scrollBy({ top: over - innerHeight, behavior: "instant" });
+        else if (held(target) && (bottom > innerHeight || top < 0)) window.scrollTo({ top: pageTop(target) - innerHeight / 2, behavior: "instant" });
+      }));
+    });
   }
 
   /* The last screen belongs to crew.js, which runs after this file. Two things are
@@ -1435,6 +1629,13 @@ void main(){
 
     function lay() {
       grounds.forEach(({ zone, layer }) => {
+        /* Words that stand still have a plate that stands behind them. */
+        if (standing && zone.matches(".stands")) {
+          const [label, title, text] = standing.parts, left = label[0] - 10, top = label[1] - 12;
+          const at = $(".story-copy", zone).offsetLeft + left;
+          layer.innerHTML = `<b class="stays" style="top:${top.toFixed(0)}px;margin:${top.toFixed(0)}px 0 0 ${at.toFixed(0)}px;width:${(Math.max(title[2], text[2]) - left + 10).toFixed(0)}px;height:${(text[3] - top + 20).toFixed(0)}px"></b>`;
+          return;
+        }
         /* The heading of a section drifts, and its plates go with it. A plate
            reaches down to a slab that follows, so no scrap of light is left
            between them. */
@@ -1475,56 +1676,70 @@ void main(){
     layers.forEach(layer => watcher.observe(layer));
   }
 
-  /* Holds: the deeper the dive, the longer each section stays on screen.
+  /* Holds: each section of the deep stays on screen until it has been read.
      A held part pins in the middle of the screen while you keep scrolling,
      and the scroll position plays its content: the command groups page
      through, the loop stages light one by one, the ledger rows light up and
-     the figures count, the wiki groups arrive. Hold length grows with
-     depth. Scrolling back up plays it backwards. A part is held only when it
-     fits on the screen, so tall content and phones scroll normally. */
+     the figures count, the wiki groups arrive. Scrolling back up plays it
+     backwards. A part is held only when it fits on the screen, so tall
+     content scrolls normally. On a phone that leaves the loop and the
+     figures. `extra` is the length in windows. `moves` are the parts of it
+     in which something is on its way, see follower. */
 
   const HOLDS = [
-    { zone: "#language", parts: [".section-head", ".lang-grid"], extra: 1.1, play: playLanguage },
-    { zone: "#inside", parts: [".section-head", ".loop-figure"], extra: 1.3, play: playLoop },
-    { zone: "#evidence", parts: [".section-head", ".evidence-grid"], extra: 1.5, play: playEvidence },
-    { zone: "#wiki", parts: [".section-head", ".wiki-grid"], extra: 1.0, play: playWiki },
+    { zone: "#language", parts: [".section-head", ".lang-grid"], extra: 2, play: playLanguage, moves: [[0, 0.1]] },
+    { zone: "#inside", parts: [".section-head", ".loop-figure"], extra: 2.2, play: playLoop, moves: [0, 0.2, 0.4, 0.6].map(at => [at, at + 0.08]), phone: true },
+    { zone: "#evidence", parts: [".section-head", ".evidence-grid"], extra: 2.4, play: playEvidence, moves: [[0, 0.66]] },
+    { zone: "#evidence", parts: [".evidence-figures"], extra: 1.5, play: playFigures, moves: [[0, 0.56]], phone: true, wide: false },
+    { zone: "#wiki", parts: [".section-head", ".wiki-grid"], extra: 1.2, play: playWiki, moves: [[0, 0.6]] },
   ];
 
+  /* When each of n parts begins, if the last one begins at `last`. */
+  const step = (p, n, last) => Math.min(n - 1, Math.floor(share(p, 0, last) * (n - 1) + 0.0001));
+
   function playLanguage(stage, p) {
+    ink($(".section-head .sc-mark", stage), share(p, 0.02, 0.1));
     const tabs = $all('[role="tab"]', stage);
     if (!tabs.length) return;
-    const i = Math.min(tabs.length - 1, Math.floor(p * tabs.length));
+    const i = step(p, tabs.length, 0.64);
     if (stage.dataset.step !== String(i)) {
       stage.dataset.step = String(i);
       if (tabs[i].getAttribute("aria-selected") !== "true") tabs[i].click();
     }
   }
 
+  /* One marker goes from stage to stage, and the one before goes out. */
   function playLoop(stage, p) {
     const loop = $(".loop-figure", stage);
     const items = $all("li", stage);
-    loop.style.setProperty("--draw", Math.min(1, p * 1.15).toFixed(3));
-    const active = Math.min(items.length - 1, Math.floor(p * items.length));
+    loop.style.setProperty("--draw", share(p, 0, 0.8).toFixed(3));
+    const active = step(p, items.length, 0.6);
     items.forEach((li, i) => {
       li.classList.toggle("is-lit", i <= active);
       li.classList.toggle("is-active", i === active);
+      ink($(".sc-mark", li), i === active ? share(p, i * 0.2 + 0.03, i * 0.2 + 0.08) : 0);
     });
   }
 
   function playEvidence(stage, p) {
+    ink($(".section-head .sc-mark", stage), share(p, 0.02, 0.1));
     const rows = $all(".identity-ledger > div", stage);
-    const lit = Math.ceil(Math.min(1, p * 1.4) * rows.length);
+    const lit = Math.ceil(share(p, 0, 0.5) * rows.length);
     rows.forEach((row, i) => {
       row.classList.toggle("is-on", i < lit);
-      row.classList.toggle("is-now", i === lit - 1 && p < 0.9);
+      row.classList.toggle("is-now", i === lit - 1 && p < 0.6);
     });
+    playFigures(stage, p, 0.1);
+  }
+
+  function playFigures(stage, p, from = 0) {
     $all(".figure", stage).forEach((figure, i) => {
       const value = $(".value", figure);
       const text = value.dataset.final || value.textContent.trim();
       value.dataset.final = text;
       const target = Number(text.replace(/,/g, ""));
       if (!Number.isFinite(target)) return;
-      const t = Math.max(0, Math.min(1, (p - 0.15 - i * 0.12) / 0.45));
+      const t = share(p, from + i * 0.1, from + i * 0.1 + 0.26);
       const n = Math.round(target * (1 - Math.pow(1 - t, 3)));
       value.textContent = t >= 1 ? text : text.includes(",") ? n.toLocaleString("en-US") : String(n);
       figure.classList.toggle("is-on", t > 0);
@@ -1535,20 +1750,18 @@ void main(){
   function playWiki(stage, p) {
     const groups = $all(".wiki-group", stage);
     /* A fraction of a pixel is not a step yet. */
-    const lit = Math.ceil(Math.min(1, p * 1.25) * groups.length - 0.01);
+    const lit = Math.ceil(share(p, 0, 0.6) * groups.length - 0.01);
     groups.forEach((group, i) => {
       group.classList.toggle("is-on", i < lit);
-      group.classList.toggle("is-now", i === lit - 1 && p < 0.9);
+      group.classList.toggle("is-now", i === lit - 1 && p < 0.75);
     });
   }
 
   function initHolds() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const holds = [];
     HOLDS.forEach(spec => {
       const zone = $(spec.zone);
-      const container = zone && $(":scope > .container", zone);
-      const parts = container ? spec.parts.map(sel => $(`:scope > ${sel}`, container)) : [];
+      const parts = zone ? spec.parts.map(sel => $(sel, zone)) : [];
       if (!parts.length || parts.some(part => !part)) return;
       const track = document.createElement("div");
       track.className = "hold-track";
@@ -1561,7 +1774,7 @@ void main(){
       track.append(stage);
       parts.forEach(part => stage.append(part));
       stage.append(meter);
-      holds.push({ ...spec, zone, track, stage, head: parts[0], on: false });
+      holds.push({ phone: false, wide: true, ...spec, track, stage, head: parts.length > 1 ? parts[0] : null, on: false, follow: follower(spec.moves) });
     });
     if (!holds.length) return;
 
@@ -1579,30 +1792,31 @@ void main(){
     }
 
     function layout() {
-      const h = window.innerHeight;
-      const wide = window.innerWidth >= 700;
+      const h = windowHeight(), wide = window.innerWidth >= 700;
+      /* Hold heading and content together when they fit; otherwise hold the content alone
+         and let the heading scroll past first. */
+      const inside = ({ head, stage, track }, yes) => {
+        if (head && (head.parentElement === stage) !== yes) yes ? stage.prepend(head) : track.before(head);
+        return stage.offsetHeight;
+      };
       holds.forEach(hold => {
-        /* Hold heading and content together when they fit; otherwise hold
-           the content alone and let the heading scroll past first. */
-        const head = hold.head;
-        if (head.parentElement !== hold.stage) hold.stage.prepend(head);
-        hold.track.style.height = "";
-        let height = hold.stage.offsetHeight;
-        if (height > h - 48) {
-          hold.track.before(head);
-          height = hold.stage.offsetHeight;
-        }
-        hold.on = wide && height <= h - 48;
-        hold.zone.classList.toggle("is-held", hold.on);
+        const { track, stage } = hold;
+        let height = inside(hold, true);
+        if (hold.head && height > h - 48) height = inside(hold, false);
+        const on = DEEP.matches && (wide ? hold.wide : hold.phone) && height <= h - 48;
+        /* A scene that stops in the middle shows its end. */
+        if (hold.on && !on) hold.play(stage, 1);
+        hold.on = on;
+        track.classList.toggle("holds", on);
         if (!hold.on) {
-          if (head.parentElement !== hold.stage) hold.stage.prepend(head);
-          hold.stage.style.top = "";
+          inside(hold, true);
+          $all(".sc-mark", stage).forEach(mark => ink(mark, 1));
           return;
         }
-        hold.span = Math.round(h * hold.extra);
-        hold.top = Math.max(24, Math.round((h - height) / 2));
-        hold.track.style.height = `${height + hold.span}px`;
-        hold.stage.style.top = `${hold.top}px`;
+        track.style.setProperty("--tall", `${height}px`);
+        track.style.setProperty("--extra", hold.extra);
+        hold.span = Math.max(1, track.offsetHeight - height);
+        hold.top = parseFloat(getComputedStyle(stage).top) || 0;
       });
       window.dispatchEvent(new Event("scubadive:layout"));
     }
@@ -1610,26 +1824,42 @@ void main(){
     let frame = null;
     function update() {
       frame = null;
+      let busy = false;
       holds.forEach(hold => {
         if (!hold.on) return;
         const r = hold.track.getBoundingClientRect();
-        const p = Math.max(0, Math.min(1, (hold.top - r.top) / hold.span));
+        const p = hold.follow((hold.top - r.top) / hold.span, hold.span, r.top < innerHeight && r.bottom > 0);
         hold.stage.style.setProperty("--hold", p.toFixed(3));
         hold.play(hold.stage, p);
+        busy ||= hold.follow.busy;
       });
+      if (busy) schedule();
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
 
-    const settle = () => { reserve(); layout(); update(); };
+    /* The page keeps its height meanwhile. Near its end, Firefox and Safari would move the
+       scroll as soon as it gets shorter. */
+    function settle() {
+      document.body.style.minHeight = `${document.body.offsetHeight}px`;
+      reserve();
+      layout();
+      document.body.style.minHeight = "";
+      update();
+    }
     settle();
     let resizeFrame = null;
-    window.addEventListener("resize", () => {
+    const later = () => {
       if (!resizeFrame) resizeFrame = requestAnimationFrame(() => { resizeFrame = null; settle(); });
-    });
+    };
+    window.addEventListener("resize", later);
+    DEEP.addEventListener("change", later);
     document.fonts?.ready.then(settle);
     window.addEventListener("scroll", schedule, { passive: true });
+    onRest(() => { holds.forEach(hold => hold.follow.rest()); schedule(); });
+    window.addEventListener("beforeprint", () => holds.forEach(hold => hold.on && hold.play(hold.stage, 1)));
+    window.addEventListener("afterprint", schedule);
   }
 
   /* Scroll reveal: below the top of the page, each section comes in as you
@@ -1651,8 +1881,7 @@ void main(){
     [".grammar-tabs", "right"],
     [".grammar-panel:not([hidden])", "right"],
     [".loop-figure li", "up"],
-    [".loop-figure figcaption", "up"],
-    [".fixture-note", "up"],
+    [".loop-notes p", "up"],
     [".module-table tbody tr", "row"],
     [".identity-ledger > div", "left"],
     [".evidence-link", "left"],
@@ -1663,7 +1892,7 @@ void main(){
   ];
 
   function countFigure(figure) {
-    if (figure.closest(".is-held")) return;
+    if (figure.closest(".holds")) return;
     const value = $(".value", figure);
     if (!value || value.dataset.counting) return;
     const text = value.dataset.final || value.textContent.trim();
@@ -1700,13 +1929,7 @@ void main(){
     if (!("IntersectionObserver" in window)) return;
     const items = [];
     REVEAL.forEach(([selector, side]) => {
-      const found = $all(selector).filter(el => !el.closest("[hidden]"));
-      const counts = new Map();
-      found.forEach(el => {
-        const group = el.parentElement;
-        const i = counts.get(group) || 0;
-        counts.set(group, i + 1);
-        el.style.setProperty("--i", String(Math.min(i, 12)));
+      $all(selector).filter(el => !el.closest("[hidden]")).forEach(el => {
         el.dataset.from = side;
         el.classList.add("reveal");
         items.push(el);
@@ -1714,10 +1937,26 @@ void main(){
     });
     if (!items.length) return;
     root.classList.add("has-reveal");
+    /* How fast the page goes, in pixels a millisecond. Somebody who scrolls fast, or jumps,
+       waits for nothing: what is about to come up is there already. */
+    let speed = 0, was = window.scrollY, at = performance.now();
+    window.addEventListener("scroll", () => {
+      const now = performance.now();
+      speed = Math.abs(window.scrollY - was) / Math.max(1, now - at);
+      was = window.scrollY;
+      at = now;
+    }, { passive: true });
     const observer = new IntersectionObserver(entries => {
+      const counts = new Map();
       entries.forEach(entry => {
         const el = entry.target;
         if (entry.isIntersecting) {
+          /* What comes up together comes in one after the other. */
+          const group = el.parentElement;
+          const i = counts.get(group) || 0;
+          counts.set(group, i + 1);
+          el.style.setProperty("--i", String(Math.min(i, 12)));
+          el.classList.toggle("is-quick", speed > 1 || entry.boundingClientRect.top < innerHeight * 0.7);
           el.classList.add("is-in");
           if (el.classList.contains("figure")) countFigure(el);
         } else if (entry.boundingClientRect.top > 0) {
@@ -1727,8 +1966,14 @@ void main(){
           el.classList.remove("is-in");
         }
       });
-    }, { rootMargin: "0px 0px -8% 0px" });
-    items.forEach(el => observer.observe(el));
+    }, { rootMargin: "0px 0px -2% 0px" });
+    const ahead = new IntersectionObserver(entries => {
+      if (speed > 1) entries.forEach(entry => entry.isIntersecting && entry.target.classList.add("is-quick", "is-in"));
+    }, { rootMargin: "0px 0px 80% 0px" });
+    items.forEach(el => {
+      observer.observe(el);
+      if (!el.classList.contains("figure")) ahead.observe(el);
+    });
     initScrub();
   }
 
@@ -1762,16 +2007,18 @@ void main(){
     function update() {
       frame = null;
       const h = vh();
-      if (loop && !loop.closest(".is-held")) {
+      if (loop && !loop.closest(".holds")) {
         const r = loop.getBoundingClientRect();
         const p = clamp((h * 0.85 - r.top) / (h * 0.5));
         loop.style.setProperty("--draw", p.toFixed(3));
         loopItems.forEach((li, i) => li.classList.toggle("is-lit", p >= (i + 0.5) / loopItems.length));
       }
       if (index && runSteps) {
+        /* The first step lights up as it comes in, and each other one when it gets to the
+           top, where its link leads. */
         let current = -1;
         steps.forEach((step, i) => {
-          if (step.getBoundingClientRect().top < h * 0.5) current = i;
+          if (topOf(step) < (i ? Math.min(200, h * 0.3) : h * 0.5)) current = i;
         });
         indexItems.forEach((li, i) => li.classList.toggle("is-current", i === current));
         /* The rail fills down to the marker of the step you are reading. */
@@ -1780,7 +2027,7 @@ void main(){
         index.style.setProperty("--progress", clamp(fill).toFixed(3));
       }
       heads.forEach(head => {
-        if (head.closest(".is-held")) {
+        if (head.closest(".holds")) {
           head.style.removeProperty("--drift-y");
           return;
         }
@@ -1810,9 +2057,24 @@ void main(){
     update();
   }
 
+  /* The first swell of the thermocline is the edge of what comes up over the walkthrough,
+     and dots of Flame glow above it. scene.js draws them. It also keeps the reader at the
+     same place when a phone is turned or the window gets another size. */
+  function initEdge() {
+    const edge = document.createElement("div");
+    edge.className = "run-edge";
+    $("#run")?.prepend(edge);
+    import("./scene.js").then(scene => {
+      chase = scene.chase;
+      scene.glow(edge);
+      scene.stay($all(".site-header, .hero, .section, .story-grid, .hold-track, .site-footer"));
+    }).catch(() => { /* A page from file:// loads no modules. */ });
+  }
+
   function init() {
     initCells();
     initMotion();
+    initWalkthrough();
     initDepthGauge();
     initSonar();
     initRays();
@@ -1821,12 +2083,15 @@ void main(){
     initGrounds();
     initSeaLife();
     initBubbles();
+    /* The scroll picks the tabs, so they work before the scenes do. */
+    wireTabs(".grammar-tabs", ".grammar-panel");
     initHolds();
     initReveal();
     initCopyButtons();
     initBench();
-    initWalkthrough();
-    wireTabs(".grammar-tabs", ".grammar-panel");
+    initFocus();
+    initPaper();
+    initEdge();
   }
 
   if (document.readyState === "loading") {

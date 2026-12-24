@@ -28,7 +28,7 @@ from scubadive.drawings import MAX_CANVASES
 from scubadive.executor import DesktopExecutor
 from scubadive.geometry import SPEED_PRESETS
 from scubadive.platforms.base import MemoryPlatform
-from scubadive.protocol import CLIENT_EVENTS, MAX_EVENT_BYTES, SERVER_EVENTS
+from scubadive.protocol import MAX_EVENT_BYTES
 from scubadive.records import receipt
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,7 +76,7 @@ GRAMMAR = [
     (
         "pointer",
         "Pointer",
-        "Coordinates use picture points, including in rehearsal. Relative moves require an explicit sign.",
+        "Positions start at the top left corner of the screen. With a plus or minus sign, the pointer moves from where it is.",
         [
             (
                 "move X,Y [SPEED]",
@@ -178,7 +178,7 @@ GRAMMAR = [
     (
         "timing",
         "Timing",
-        "Timing waits on the platform clock; confirmation is a local Mac review click.",
+        "Pause between commands. On a Mac, confirm holds a click back for the time you set.",
         [
             ("sleep", "No-op"),
             (
@@ -191,7 +191,7 @@ GRAMMAR = [
             ),
             (
                 "confirm MILLISECONDS X,Y",
-                "Local Mac review click; a later click confirms after the deadline",
+                "Only on a Mac: the next click after that time goes to this point",
             ),
             ("confirm cancel", "Dismiss a pending confirmation"),
         ],
@@ -811,6 +811,7 @@ def page_shell(
     # The home page starts in the air, and ends on the rocks where the crew stands.
     # The other pages have the rocks alone.
     sky = crew_css = crew_js = start = stop = ""
+    first = f"{root}index.html"
     rocks = '\n<div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>'
     if body_class == "home":
         # The sun stands behind all swells, and the boat between them.
@@ -820,21 +821,23 @@ def page_shell(
             f'\n  <div class="boat" aria-hidden="true">{dressed_line("SCUBADIVE")}</div>'
             '\n  <div class="surf" aria-hidden="true"><i class="front"></i><i class="foam"></i></div>'
         )
-        crew_css = f'\n  <link rel="stylesheet" href="{root}assets/crew.css">'
+        crew_css = "".join(f'\n  <link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("crew", "scene"))
         crew_js = f'\n<script src="{root}assets/crew.js" type="module"></script>'
         rocks = ""
         # It also comes to rest softly at both ends (see crew.css).
         start, stop = " sc-start", " sc-stop"
+        # Its menu goes to its own parts, and does not load it again.
+        first = ""
     nav = f"""
 <header class="site-header{start}" id="top">{sky}
   <div class="container">
     <a class="wordmark" href="{root}index.html" aria-label="Scubadive home">{badge_svg()}<span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
-      <a href="{root}index.html#run">Run</a>
-      <a href="{root}index.html#language">Language</a>
-      <a href="{root}index.html#inside">Loop</a>
-      <a href="{root}index.html#evidence">Evidence</a>
-      <a href="{root}index.html#wiki">Wiki</a>
+      <a href="{first}#run">Run</a>
+      <a href="{first}#language">Language</a>
+      <a href="{first}#inside">Loop</a>
+      <a href="{first}#evidence">Evidence</a>
+      <a href="{first}#wiki">Wiki</a>
       <a href="{REPO_URL}" target="_blank" rel="noopener">GitHub</a>
     </nav>
     <button class="motion-toggle" id="motion-toggle" type="button"><span class="to-pause">Pause motion</span><span class="to-play">Play motion</span></button>
@@ -843,12 +846,12 @@ def page_shell(
     footer = f"""{rocks}
 <footer class="site-footer{stop}">
   <div class="container">
-    <p>Scubadive is a clean-room Python desktop agent. MIT licensed.</p>
+    <p>Scubadive lets your AI model use your desktop. Open source, MIT licensed.</p>
     <nav aria-label="Footer">
       <a href="{REPO_URL}" target="_blank" rel="noopener">Repository</a>
       <a href="{root}docs/protocol.html">Protocol</a>
       <a href="{root}findings.html">Findings</a>
-      <a href="{root}index.html#wiki">Wiki</a>
+      <a href="{first}#wiki">Wiki</a>
       <a href="{LABS_URL}" target="_blank" rel="noopener">Part of Scuba Labs</a>
       <a class="ascend" href="#top">Ascend to the surface ↑</a>
     </nav>
@@ -882,14 +885,15 @@ def page_shell(
   <link rel="icon" type="image/png" sizes="32x32" href="{root}assets/favicon-32.png">
   <link rel="apple-touch-icon" href="{root}assets/touch-icon.png">
   <link rel="preload" href="{root}assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{root}assets/tokens.css">{crew_css}
+  <link rel="stylesheet" href="{root}assets/site.css">
   <script>
+    /* After the style sheets: with a script here, Safari too waits for them before it runs site.js. */
     try {{
       if (localStorage.getItem("scubadive-motion") === "paused")
         document.documentElement.dataset.motion = "paused";
     }} catch {{ /* The motion button also works without storage. */ }}
   </script>
-  <link rel="stylesheet" href="{root}assets/tokens.css">{crew_css}
-  <link rel="stylesheet" href="{root}assets/site.css">
 </head>
 <body class="{body_class}">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -941,6 +945,11 @@ def two_lines(title: str) -> str:
     return " <br>".join(open_pairs(html.escape(part)) for part in title.split("|"))
 
 
+def marked(text: str) -> str:
+    """A text with the marker on the words in square brackets."""
+    return re.sub(r"\[([^\]]+)\]", r'<mark class="sc-mark">\1</mark>', html.escape(text))
+
+
 def figure(value: str, label: str) -> str:
     return f'<div class="figure"><span class="value">{html.escape(value)}</span><span class="label">{html.escape(label)}</span></div>'
 
@@ -954,10 +963,10 @@ def desktop_svg(prefix: str = "") -> str:
 
 
 WALKTHROUGH = [
-    ("export", "Find|Export.", "You want a PDF, but the editor has no API. The model finds the File menu on screen and opens it."),
-    ("pdf", "Choose|PDF.", "The model picks PDF from the export options. The dialog shows where the file will go: Documents."),
-    ("name", "Name the|report.", "Scubadive types “Reef survey”. The editor adds .pdf. In a live run, you review the Save click before it happens."),
-    ("documents", "Check|the folder.", "Open the simulated Documents folder and look for Reef survey.pdf."),
+    ("export", "Find|Export.", "You ask for a PDF. The model looks at the screen, opens File and [finds Export.]"),
+    ("pdf", "Choose|PDF.", "The model [picks PDF] from the export options. The dialog shows where the file will go: Documents."),
+    ("name", "Name the|report.", "Scubadive types “Reef survey”. The editor adds .pdf. In a live run, [you review the Save click] before it happens."),
+    ("documents", "Check|the folder.", "The model opens the simulated Documents folder, and [Reef survey.pdf is there.]"),
 ]
 
 
@@ -970,7 +979,7 @@ def build_walkthrough(trace: dict[str, Any]) -> str:
           <div>{depth_tag(5, "Safety stop") if i == 1 else ""}
             <span class="folio">PDF export, step {i} of {len(WALKTHROUGH)}</span>
             <h3>{two_lines(title)}</h3>
-            <p>{html.escape(text)}</p>
+            <p>{marked(text)}</p>
           </div>
         </article>""")
     return f"""
@@ -1081,15 +1090,15 @@ def build_index(
         )
     limits = [
         (
-            "Default command limit",
+            "Longest command",
             f"{Config.max_command_bytes:,} bytes",
         ),
-        ("Protocol frame", f"{MAX_EVENT_BYTES:,} bytes"),
-        ("Canvas list", f"{MAX_CANVASES}"),
-        ("Ink size", "@1 to @10000"),
-        ("Max wait", f"{cmd_mod.MAX_WAIT_SECONDS:.0f} s"),
+        ("Longest message", f"{MAX_EVENT_BYTES:,} bytes"),
+        ("Most canvases", f"{MAX_CANVASES}"),
+        ("Pen size", "@1 to @10000"),
+        ("Longest wait", f"{cmd_mod.MAX_WAIT_SECONDS / 3600:.0f} hours"),
         (
-            "Move presets",
+            "Pointer speeds",
             " / ".join(f"{int(v)}" for v in SPEED_PRESETS.values()) + " pt/s",
         ),
     ]
@@ -1102,12 +1111,12 @@ def build_index(
   <div class="container">
     <div class="section-head">
       <div>{depth_tag(18, "Command language")}<h2 id="language-title">{two_lines("One command|per line.")}</h2></div>
-      <p>The parser ignores blank lines, <code># </code> comments and code fences. If a line is invalid, <code>exec</code> rejects the batch before it runs.</p>
+      <p>{marked("Your model answers in lines such as “click 92,60”, and Scubadive runs them in order. If one line has a mistake, [none of them runs.] In a live run it takes one line at a time.")}</p>
     </div>
     <div class="lang-grid">
       <div>
         <dl class="limits">{limits_html}</dl>
-        <p class="grammar-note">These are syntax and reference limits. Support depends on the platform. Capture needs <code>--vision</code> and desktop input needs <code>--live</code>.</p>
+        <p class="grammar-note">Add <code>--vision</code> to let the model see your screen, and <code>--live</code> to let it click and type.</p>
       </div>
       <div>
         <div class="grammar-tabs" role="tablist" aria-label="Command groups">{"".join(grammar_tabs)}</div>
@@ -1121,8 +1130,8 @@ def build_index(
     # Inside section
     longest = max((m["lines"] for m in modules), default=1) or 1
     module_rows = "".join(
-        f"<tr><td><span>{html.escape(m['path'])}</span></td><td><span>{html.escape(m['role'])}</span></td>"
-        f'<td><span class="lines"><i style="--w:{round(100 * m["lines"] / longest)}%"></i><b>{m["lines"]}</b></span></td></tr>'
+        f"<tr role=\"row\"><td role=\"cell\"><span>{html.escape(m['path'])}</span></td><td role=\"cell\"><span>{html.escape(m['role'])}</span></td>"
+        f'<td role="cell"><span class="lines"><i style="--w:{round(100 * m["lines"] / longest)}%"></i><b>{m["lines"]}</b></span></td></tr>'
         for m in modules
     )
     inside = f"""
@@ -1131,22 +1140,25 @@ def build_index(
   <div class="container">
     <div class="section-head">
       <div>{depth_tag(25, "Session loop")}<h2 id="inside-title">{two_lines("How one click|happens.")}</h2></div>
-      <p>Use a vision model to work with apps that have no automation API. Scubadive translates its instructions into mouse and keyboard actions.</p>
+      <p>A vision model reads the screen and writes a command. Scubadive turns it into mouse and keyboard input, so it works in apps that have no API.</p>
     </div>
     <figure class="loop-figure">
       <ol>
-        <li><strong>Ask</strong><span>Describe the task. With <code>--vision</code>, the model also receives a screenshot.</span></li>
-        <li><strong>Plan</strong><span>Your model proposes a command, such as opening the File menu.</span></li>
-        <li><strong>Review</strong><span>In <code>run --live</code>, approve the command in your terminal before Scubadive sends it.</span></li>
-        <li><strong>Check</strong><span>Look for the result in the app. For a saved report, check the destination folder.</span></li>
+        <li><strong>Ask</strong><span>Describe the task. With <code>--vision</code>, the model also <mark class="sc-mark">gets a screenshot.</mark></span><q>{html.escape(trace["prompt"].split(" and ")[0])}.</q></li>
+        <li><strong>Plan</strong><span>Your model <mark class="sc-mark">proposes a command,</mark> such as opening the File menu.</span><samp>{html.escape(trace["steps"][1]["actions"][0]["command"])}</samp></li>
+        <li><strong>Review</strong><span>In <code>run --live</code>, <mark class="sc-mark">you approve it</mark> in your terminal before Scubadive sends it.</span><samp>Dispatch it? [y/N] y</samp></li>
+        <li><strong>Check</strong><span><mark class="sc-mark">Look for the result</mark> in the app. For a saved report, check the destination folder.</span><samp>{html.escape(trace["steps"][-1]["files"][0])}</samp></li>
       </ol>
-      <figcaption>The walkthrough uses a simulated folder and doesn’t access your files.</figcaption>
-      <p class="fixture-note">The X11 test types in a field on a virtual display, presses Submit and checks the value received by the button callback. <a href="{BLOB_URL}tools/smoke_x11.py">Read the X11 test</a></p>
     </figure>
+    <div class="loop-notes">
+      <p>The walkthrough uses a simulated folder and doesn’t access your files.</p>
+      <p>A test on Linux fills in a real form, presses Submit and checks what arrived. The other systems have no such test yet. <a href="{BLOB_URL}tools/smoke_x11.py">Read the test</a></p>
+      <p>This is the whole program: {pkg_lines:,} lines of Python in {len(modules)} files.</p>
+    </div>
     <div class="table-scroll">
-      <table class="module-table">
-        <thead><tr><th scope="col"><span>Module</span></th><th scope="col"><span>Role</span></th><th scope="col"><span>Lines</span></th></tr></thead>
-        <tbody>{module_rows}</tbody>
+      <table class="module-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span>Module</span></th><th scope="col" role="columnheader"><span>Role</span></th><th scope="col" role="columnheader"><span>Lines</span></th></tr></thead>
+        <tbody role="rowgroup">{module_rows}</tbody>
       </table>
     </div>
   </div>
@@ -1158,11 +1170,11 @@ def build_index(
         ("Original app", "Skydive.app inside ChatGPT.app/Contents/Resources"),
         ("Bundle ID", "com.openai.sky.dive"),
         ("Version", "26.1214.1002552 (build 1002552)"),
-        ("Mach-O", "18.3 MB, arm64, Swift + AppKit/SwiftUI/Metal"),
+        ("Program file", "18.3 MB, arm64, Swift + AppKit/SwiftUI/Metal"),
         ("SHA-256", "1d88c39b3933e46e785f795099e91bcd0ac0dd39a18489d3a60d681844266493"),
         ("App group", "2DC432GLL2.com.openai.sky.Skydive"),
         (
-            "Task store",
+            "Saved tasks",
             "~/Library/Application Support/com.openai.sky.dive/Tasks/<account-hash>/primary.sqlite3",
         ),
     ]
@@ -1174,10 +1186,10 @@ def build_index(
     adapter_count = sum((ROOT / "scubadive/platforms" / f"{name}.py").exists() for name in adapters)
     figures = "".join(
         [
-            figure(str(tests), "test functions in source"),
-            figure(f"{pkg_lines:,}", "lines of Python in the package"),
-            figure("0", "third-party packages needed for rehearsal"),
-            figure(str(adapter_count), "OS adapters, plus the memory simulator"),
+            figure(str(tests), "tests"),
+            figure(f"{pkg_lines:,}", "lines of Python"),
+            figure("0", "other packages to install for a simulated run"),
+            figure(str(adapter_count), "OS adapters: macOS, Linux, WSL and Windows"),
         ]
     )
     evidence = f"""
@@ -1186,7 +1198,7 @@ def build_index(
   <div class="container">
     <div class="section-head">
       <div>{depth_tag(32, "Evidence")}<h2 id="evidence-title">{two_lines("Based on|a Mac app.")}</h2></div>
-      <p>Scubadive is a clean-room version in Python. The numbers count its source and don’t show which platforms pass the tests.</p>
+      <p>{marked("The ChatGPT app for the Mac has another app inside. It is called Skydive, and it clicks and types for the model. Scubadive speaks the same command language, but it is new Python code with [none of Skydive’s code] in it.")}</p>
     </div>
     <div class="evidence-grid">
       <div>
@@ -1195,7 +1207,7 @@ def build_index(
       </div>
       <div>
         <div class="evidence-figures">{figures}</div>
-        <p class="evidence-meta">{evidence_count} evidence files, {html.escape(evidence_size)}, plus {test_lines:,} lines of tests. The reference protocol defines {len(CLIENT_EVENTS)} client events and {len(SERVER_EVENTS)} server events.</p>
+        <p class="evidence-meta">The findings come from {evidence_count} files of evidence ({html.escape(evidence_size)}). The tests are {test_lines:,} lines.</p>
       </div>
     </div>
   </div>
@@ -1217,12 +1229,12 @@ def build_index(
   <div class="container">
     <div class="section-head">
       <div>{depth_tag(10, "First dive")}<h2 id="run-title">{two_lines("Run it|yourself.")}</h2></div>
-      <p>Try the export commands with Python {html.escape(python_req)} or newer. This first run needs no model or desktop permissions. Input is simulated, so it won’t create a PDF.</p>
+      <p>Try the export commands with Python {html.escape(python_req)} or newer. This first run needs no model or desktop permissions. <mark class="sc-mark">Input is simulated,</mark> so it won’t create a PDF.</p>
     </div>
     <div class="run-grid">
       <ol class="run-index">
         <li><span class="step-num">1</span><a class="step-text" href="#checkout"><span>Get the source</span></a></li>
-        <li><span class="step-num">2</span><a class="step-text" href="#execute"><span>Run in memory</span></a></li>
+        <li><span class="step-num">2</span><a class="step-text" href="#execute"><span>Simulate the export</span></a></li>
         <li><span class="step-num">3</span><a class="step-text" href="#compare"><span>Check the result</span></a></li>
       </ol>
       <div class="run-steps">
@@ -1231,13 +1243,13 @@ def build_index(
           <div class="code-slab"><pre id="cmd-clone"><code>{html.escape(clone_cmd).replace("scubamount/", "scubamount/<wbr>")}</code></pre><button class="copy-btn" type="button" data-copy="cmd-clone">Copy</button></div>
         </div>
         <div class="run-step" id="execute">
-          <h3>Run in memory</h3>
-          <p>The CLI turns each literal <code>\\n</code> into a line break.</p>
+          <h3>Simulate the export</h3>
+          <p>These are the commands from the walkthrough. Each <code>\\n</code> starts a new line. Nothing on your screen moves.</p>
           <div class="code-slab"><pre id="cmd-exec"><code>{html.escape(exec_cmd)}</code></pre><button class="copy-btn" type="button" data-copy="cmd-exec">Copy</button></div>
         </div>
         <div class="run-step" id="compare">
           <h3>Check the result</h3>
-          <p>Look for <code>dispatched simulated</code> on each line. The mouse and keyboard events stayed in memory.</p>
+          <p>Each line ends with <code>dispatched</code> and <code>simulated</code>. That means it worked, and your own mouse did nothing.</p>
           <ol class="outcomes">{outcomes}</ol>
           <p>Next, <a href="wiki/models.html">connect your own model</a>. Use a local endpoint to keep screenshots on your machine. Add <code>--vision</code> to show it your screen and <code>--live</code> to let it click.</p>
           <a href="wiki/reference-cli.html">CLI reference</a>
@@ -1264,7 +1276,7 @@ def build_index(
   <div class="container">
     <div class="section-head">
       <div>{depth_tag(40, "Logbook")}<h2 id="wiki-title">{two_lines("Read the|wiki.")}</h2></div>
-      <p>The guides are edited by hand. The reference pages are generated from the source, and CI checks that they match. A manifest lists the byte size and SHA-256 of every page.</p>
+      <p>The guides are edited by hand. A script makes the reference pages from the source, and a check on every push makes sure <mark class="sc-mark">they match the code.</mark></p>
     </div>
     <div class="wiki-grid">
       {wiki_group("Guides", WIKI_GROUPS[0][1])}

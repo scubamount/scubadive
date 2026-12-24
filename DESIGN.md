@@ -24,11 +24,12 @@ developers, told as one descent from the surface to the sea floor.
 
 The site uses Flame Carbon 1.1.0 from
 [Scuba Labs](https://github.com/scubamount/scuba-labs), commit
-`a55dc47b14c887acfa16482677b396e3b96f49ed`. [`flame-carbon.json`](flame-carbon.json)
+`a5544385715a68cd938eacf17b9a2c1b84f80715`. [`flame-carbon.json`](flame-carbon.json)
 lists every file that comes from it, with its SHA-256: the tokens, two typefaces
 with their licenses, the marks, the README header, the signal flags, and the shared
 parts `drip.js` (lines that run), `diver.js` and `crew.js` with `crew.css` (the last
-screen). Those copies are not edited here. `site/assets/tokens.css` holds the
+screen), `scene.js` with `scene.css` (scenes, the marker and the glow). Those copies are
+not edited here. `site/assets/tokens.css` holds the
 values, and `site/assets/site.css` uses them by name.
 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) has the licenses.
 
@@ -40,7 +41,7 @@ values, and `site/assets/site.css` uses them by name.
 | Surface, tile | `#22282D`, `#282D32` | Real parts only: the bench, code slabs, limit and figure cards |
 | Text | `#FFFFFF`, `#CAD0D3` | Type, and data in the drawings |
 | Divider, rule | `#8E9194`, `#525456` | The line around a part, and the line between rows |
-| Flame | `#FF7839` | The sun and what runs from it, the second line of the title, the name at the end, the masks, the main action, the selected or current part, and living light |
+| Flame | `#FF7839` | The sun and what runs from it, the second line of the title, the name at the end, the masks, the marker, the main action, the selected or current part, and living light |
 
 - White is data. Flame is where you are: the current step, stage, row, card
   or depth.
@@ -50,8 +51,12 @@ values, and `site/assets/site.css` uses them by name.
   ordered dots. On Flame a picture prints ink. Behind words and behind the divers it
   is carbon `#3A4147`. The editor in the bench uses flat steps mixed from the tokens
   (`--carbon-2`, `--paper-2`).
-- There are no gradients, no glow, no blur, no shadows and no round corners.
-  Circles occur only in drawings.
+- There are no gradients, no blur, no shadows and no round corners. The one glow, at
+  the thermocline, is made of dots. Circles occur only in drawings.
+- **The marker** is Flame behind two to five words, `<mark class="sc-mark">`, one in a
+  paragraph. The scroll runs it over the words. It lies on what the visitor has to know.
+  The text around it is `#CAD0D3`, and code and values beside it are `#8E9194`. In the
+  generator, `[words]` makes one.
 - Text that waits for its turn is `#8E9194`, 6.2:1 on canvas. No text is below
   4.5:1.
 
@@ -74,6 +79,12 @@ values, and `site/assets/site.css` uses them by name.
   where the second one starts, so the sun seems to pour into “a desktop.” The scroll
   pulls the lines longer, over all words and into the next part. Then they let go
   and the words are clean.
+- **It stands still** meanwhile, for 1.2 windows, or 0.8 on a phone (`--stand`). Only
+  then does the page start, softly. Without the melting sun it starts at once. The stand
+  is a `transform` and the soft start a `translate`. Two scroll animations on one
+  property leave the compositor, and then the screen shakes.
+- **No line stays over a word.** When the scroll rests in the melt, the rest of it runs
+  down by itself, in about a second. The page stays where it is.
 - `initSun` in `site.js` draws it with `drip.js` on three canvases: the disc behind
   the surf, its lower half with lines behind the words, and lines over the words.
   `choose` finds a place for the pattern where the lines cover much of the title, but
@@ -109,6 +120,8 @@ values, and `site/assets/site.css` uses them by name.
   small picture of where the words are: around small text the dots thin out to
   nothing, and behind a heading they are carbon. Each zone shows its slice. Ten
   prints a second are enough, and nothing is printed when no light is on the screen.
+  The words of the walkthrough stand still while the water goes up behind them, so the
+  shader hears with each print where they are.
 - **Without WebGL 2** the same fan is drawn as flat plates that the style sheet
   turns, with one Flame shaft among them.
 - **The line that you follow down** hangs from the sun, on a wide screen in the middle
@@ -152,7 +165,8 @@ its zone first comes into view. The style sheet has the size of each picture.
 - **Open water:** each swimmer has a lane, a height at which no words run. So an
   animal is whole, or it passes behind a part that you can see: the bench, the
   editor, the gauge, a swell or a rock. The style sheet sets the lanes
-  (`--lane-1`, `--lane-2` and so on) for each zone and window size.
+  (`--lane-1`, `--lane-2` and so on) for each zone and window size. In the walkthrough
+  they are above and below the words and the editor (`--above`, `--below`).
 - **Between two sections** the page keeps water for them (`--foot`). The turtle
   and a school pass below First dive, the manta below the command list, the
   lanternfish below the module table and the evidence. Without motion or script
@@ -164,8 +178,8 @@ its zone first comes into view. The style sheet has the size of each picture.
   fish, and a school bobs as one wave, so no two outlines cross.
 - **Grounds:** words lie on canvas, so no bubble, no snow and no Flame crosses
   them while they are read. `initGrounds` lays one plate behind each block of
-  words in the upper zones. The style sheet does it for the step list and for
-  the zones that pin.
+  words in the upper zones. Where words stand still, their plate does too. The style
+  sheet does it for the step list and for the deep zones.
 
 ## The last screen
 
@@ -183,9 +197,11 @@ The sea floor at night, one scene from back to front:
 
 The far rocks are carbon here, or their dots would run into white shoulders and hoses.
 Rocks and divers are printed on one grid: the same cell, and a height in whole cells.
-`--between` gives the scene the height of the window, so that name, divers and footer
-are one picture. The gauge at the right edge keeps its own water. The crew is only on
-the home page. The other pages end on the same rocks in white.
+Name, divers and footer are one picture, and at the end of the page all of it is in the
+window. Only a small phone shows the divers without the name. `--feet` is the height of
+the footer, and `--free` is what the window has left for the divers and for the room above
+their heads (`--between`). The gauge at the right edge keeps its own water. The crew is
+only on the home page. The other pages end on the same rocks in white.
 
 ## The sections
 
@@ -201,20 +217,61 @@ the home page. The other pages end on the same rocks in white.
   black whale tail, Flame selection with black text. It is always labelled
   “Simulated desktop”. The read-out keeps one height through all steps, so the
   first screen stands still while the demo plays.
-- **Walkthrough (5 m):** the editor stays in view while four beats follow File,
-  PDF, Save and Documents. Sonar rings with bearings drift behind it, and the
-  fish swim between the rings and the editor. The same four frames drive the
-  HyperFrames export.
-- **First dive (10 m):** a rail of steps and two code slabs with copy buttons.
+- **Walkthrough (5 m):** the editor and the words beside it stand still, and four beats
+  follow File, PDF, Save and Documents. Sonar rings with bearings drift behind the
+  editor, and the fish swim between the rings and the editor. The same four frames drive
+  the HyperFrames export.
+- **First dive (10 m):** a rail of steps and two code slabs with copy buttons. A link of
+  the rail puts its step 96 px below the top edge, and the rail lights the step that
+  stands there. The practice run has one name on this page: simulated.
 - **Command language (18 m):** limit readouts beside a tabbed command list.
-- **Session loop (25 m):** the request loop as a dive profile, then a bar for the
-  length of each module.
+- **Session loop (25 m):** the request loop as a dive profile. One example goes through
+  its four stages: the request, a command, the question in the terminal, the file. Then a
+  bar for the length of each module. On a phone each module is a block with its bar over
+  the whole width, so the list never moves sideways.
 - **Evidence (32 m):** the identity ledger and four counted figures.
 - **Logbook (40 m):** the wiki index. Pages go by their own headings.
-- **Holds:** the last four sections pin in mid-screen for 1.1, 1.3, 1.5 and 1.0
-  window heights while the scroll plays their content. A part pins only when it
-  fits in the window height minus 48 px, from 700 px width. Keep the type sizes
-  of these sections in step with that limit.
+
+## Scenes
+
+A part that matters stands still while the page goes on, and the scroll plays it,
+forward and backward. The scroll stays the browser's own.
+
+| Scene | Holds | What the scroll does |
+|---|---|---|
+| First screen | 1.2 windows, 0.8 on a phone | The sun runs down over the words and is gone |
+| Walkthrough | 3.2, then 0.4 at rest | Four steps, at 0, 20, 40 and 60% of the way |
+| Command language | 2 | Goes through the six command groups |
+| Session loop | 2.2 | Ask, Plan, Review, Check. One marker goes from stage to stage |
+| Evidence | 2.4, and 1.5 for the figures on a phone | The ledger lights up row by row, and the figures count |
+| Logbook | 1.2 | The groups of the wiki arrive |
+
+- **It rests on its result.** The movement is over after 60 to 70% of the way. The rest
+  of the way shows the result.
+- **It catches up.** After a fling a scene plays its steps in order and leaves none out, as
+  fast as a scroll with 1650 px in a second would (`SPEED`). Somebody who goes on with
+  2000 px in a second still sees each result, in a window of any height, and a test keeps
+  it so. `follower` in `site.js` does it with `chase` from `scene.js`. A jump to another
+  place shows that place at once. A slow computer paints fewer frames, and the scene still
+  takes about as long.
+- **It never stops half way.** When the scroll rests while a marker runs or a figure
+  counts, the scene ends that move. The page stays where it is. A link leads to the start
+  of a scene, and there its first move begins by itself.
+- **The reader keeps the place.** When a phone is turned or the window gets another size,
+  the page goes to the same place of the same part (`stay` in `scene.js`).
+- **What has the keyboard focus is in sight.** On the way up First dive can cover the link
+  below the editor. Then the page goes to where the walkthrough is clear.
+- **First dive comes up over the walkthrough**, which still stands there. Dots of Flame
+  glow above the first swell of its thermocline, and are gone when it has arrived. No
+  other edge has this glow: in the deep the animals have the water between two parts.
+  Where nothing stands still, First dive covers nothing, and the glow has ground of its own
+  below the editor.
+- **A deep section holds** when it fits in the window height minus 48 px, from 700 px
+  width. A phone holds the walkthrough, the loop and the figures. Keep the type sizes of
+  these sections in step with that limit.
+- The first screen and the walkthrough stand still in windows from 620 px height, the
+  lower scenes of the deep from 581 px. In a lower window, with less motion, without
+  scripts and on paper nothing stands still, and every scene shows its end.
 
 ## Motion
 
@@ -232,14 +289,14 @@ the home page. The other pages end on the same rocks in white.
 - All loops are decorative, sit behind the content and take no pointer events.
   Animals pause offscreen. What moves on its own moves by transform, by opacity or
   from one picture of a strip to the next.
-- With reduced motion there are no loops, bubbles, animals, holds or reveals, and
+- With reduced motion there are no loops, bubbles, animals or reveals, no scene holds, and
   the first screen is a still print. So is the last one: its lines have their full
   length from the start. The light and the water stay as a still picture, and
   scrolling still selects each frame of the walkthrough. Without JavaScript all text
   and every section are there, with still prints of the sun and the crew. Without a
   graphics card the crew is a still print too, because its first draw would hold the
   page.
-- In high contrast mode the prints go away.
+- In high contrast mode the prints go away, and each part has a plain ground.
 - The pictures, the gauge, the sonar and the ascent warning are hidden from
   assistive technology, and the pointer goes through them.
 

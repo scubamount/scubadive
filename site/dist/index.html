@@ -26,15 +26,17 @@
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
   <link rel="apple-touch-icon" href="assets/touch-icon.png">
   <link rel="preload" href="assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/crew.css">
+  <link rel="stylesheet" href="assets/scene.css">
+  <link rel="stylesheet" href="assets/site.css">
   <script>
+    /* After the style sheets: with a script here, Safari too waits for them before it runs site.js. */
     try {
       if (localStorage.getItem("scubadive-motion") === "paused")
         document.documentElement.dataset.motion = "paused";
     } catch { /* The motion button also works without storage. */ }
   </script>
-  <link rel="stylesheet" href="assets/tokens.css">
-  <link rel="stylesheet" href="assets/crew.css">
-  <link rel="stylesheet" href="assets/site.css">
 </head>
 <body class="home">
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -47,11 +49,11 @@
   <div class="container">
     <a class="wordmark" href="index.html" aria-label="Scubadive home"><svg viewBox="3 15 58 35" width="46" height="28" aria-hidden="true"><path d="M7 15h50l4 4v21l-8 10H40l-8-8-8 8H11L3 40V19z" fill="#FF7839"/><path d="M12 24l7 7-7 7" fill="none" stroke="#080B0D" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter"/><g transform="translate(29 19) scale(.76)"><path d="M8 4v23l6-6 5 8 4-3-5-7 9-3z" fill="none" stroke="#080B0D" stroke-width="3.1" stroke-linecap="square" stroke-linejoin="miter"/></g></svg><span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
-      <a href="index.html#run">Run</a>
-      <a href="index.html#language">Language</a>
-      <a href="index.html#inside">Loop</a>
-      <a href="index.html#evidence">Evidence</a>
-      <a href="index.html#wiki">Wiki</a>
+      <a href="#run">Run</a>
+      <a href="#language">Language</a>
+      <a href="#inside">Loop</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#wiki">Wiki</a>
       <a href="https://github.com/scubamount/scubadive" target="_blank" rel="noopener">GitHub</a>
     </nav>
     <button class="motion-toggle" id="motion-toggle" type="button"><span class="to-pause">Pause motion</span><span class="to-play">Play motion</span></button>
@@ -293,25 +295,25 @@
           <div><p class="depth-tag"><span class="depth-value">05 m</span><span>Safety stop</span></p>
             <span class="folio">PDF export, step 1 of 4</span>
             <h3>Find <br><span class="sc-open">E</span>xport.</h3>
-            <p>You want a PDF, but the editor has no API. The model finds the File menu on screen and opens it.</p>
+            <p>You ask for a PDF. The model looks at the screen, opens File and <mark class="sc-mark">finds Export.</mark></p>
           </div>
         </article><article class="story-beat" data-view="pdf" data-x="296.0" data-y="165.0">
           <div>
             <span class="folio">PDF export, step 2 of 4</span>
             <h3>Choose <br>PDF.</h3>
-            <p>The model picks PDF from the export options. The dialog shows where the file will go: Documents.</p>
+            <p>The model <mark class="sc-mark">picks PDF</mark> from the export options. The dialog shows where the file will go: Documents.</p>
           </div>
         </article><article class="story-beat" data-view="name" data-x="296.0" data-y="165.0">
           <div>
             <span class="folio">PDF export, step 3 of 4</span>
             <h3>Name the <br>report.</h3>
-            <p>Scubadive types “Reef survey”. The editor adds .pdf. In a live run, you review the Save click before it happens.</p>
+            <p>Scubadive types “Reef survey”. The editor adds .pdf. In a live run, <mark class="sc-mark">you review the Save click</mark> before it happens.</p>
           </div>
         </article><article class="story-beat" data-view="documents" data-x="552.0" data-y="73.0">
           <div>
             <span class="folio">PDF export, step 4 of 4</span>
             <h3>Check <br>the folder.</h3>
-            <p>Open the simulated Documents folder and look for Reef survey.pdf.</p>
+            <p>The model opens the simulated Documents folder, and <mark class="sc-mark">Reef survey.pdf is there.</mark></p>
           </div>
         </article></div>
   </div>
@@ -322,12 +324,12 @@
   <div class="container">
     <div class="section-head">
       <div><p class="depth-tag"><span class="depth-value">10 m</span><span>First dive</span></p><h2 id="run-title">Run it <br>yourself.</h2></div>
-      <p>Try the export commands with Python 3.11 or newer. This first run needs no model or desktop permissions. Input is simulated, so it won’t create a PDF.</p>
+      <p>Try the export commands with Python 3.11 or newer. This first run needs no model or desktop permissions. <mark class="sc-mark">Input is simulated,</mark> so it won’t create a PDF.</p>
     </div>
     <div class="run-grid">
       <ol class="run-index">
         <li><span class="step-num">1</span><a class="step-text" href="#checkout"><span>Get the source</span></a></li>
-        <li><span class="step-num">2</span><a class="step-text" href="#execute"><span>Run in memory</span></a></li>
+        <li><span class="step-num">2</span><a class="step-text" href="#execute"><span>Simulate the export</span></a></li>
         <li><span class="step-num">3</span><a class="step-text" href="#compare"><span>Check the result</span></a></li>
       </ol>
       <div class="run-steps">
@@ -337,13 +339,13 @@
 cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-clone">Copy</button></div>
         </div>
         <div class="run-step" id="execute">
-          <h3>Run in memory</h3>
-          <p>The CLI turns each literal <code>\n</code> into a line break.</p>
+          <h3>Simulate the export</h3>
+          <p>These are the commands from the walkthrough. Each <code>\n</code> starts a new line. Nothing on your screen moves.</p>
           <div class="code-slab"><pre id="cmd-exec"><code>python3 -m scubadive exec --platform memory &#x27;move 92,60\nclick 92,60\nclick 126,165\nclick 296,165\ntext Reef survey\nclick 431,252\nclick 552,73&#x27;</code></pre><button class="copy-btn" type="button" data-copy="cmd-exec">Copy</button></div>
         </div>
         <div class="run-step" id="compare">
           <h3>Check the result</h3>
-          <p>Look for <code>dispatched simulated</code> on each line. The mouse and keyboard events stayed in memory.</p>
+          <p>Each line ends with <code>dispatched</code> and <code>simulated</code>. That means it worked, and your own mouse did nothing.</p>
           <ol class="outcomes"><li><code>move 92,60</code><code>dispatched simulated</code></li><li><code>click 92,60</code><code>dispatched simulated</code></li><li><code>click 126,165</code><code>dispatched simulated</code></li><li><code>click 296,165</code><code>dispatched simulated</code></li><li><code>text Reef survey</code><code>dispatched simulated</code></li><li><code>click 431,252</code><code>dispatched simulated</code></li><li><code>click 552,73</code><code>dispatched simulated</code></li></ol>
           <p>Next, <a href="wiki/models.html">connect your own model</a>. Use a local endpoint to keep screenshots on your machine. Add <code>--vision</code> to show it your screen and <code>--live</code> to let it click.</p>
           <a href="wiki/reference-cli.html">CLI reference</a>
@@ -357,16 +359,16 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
   <div class="container">
     <div class="section-head">
       <div><p class="depth-tag"><span class="depth-value">18 m</span><span>Command language</span></p><h2 id="language-title">One command <br>per line.</h2></div>
-      <p>The parser ignores blank lines, <code># </code> comments and code fences. If a line is invalid, <code>exec</code> rejects the batch before it runs.</p>
+      <p>Your model answers in lines such as “click 92,60”, and Scubadive runs them in order. If one line has a mistake, <mark class="sc-mark">none of them runs.</mark> In a live run it takes one line at a time.</p>
     </div>
     <div class="lang-grid">
       <div>
-        <dl class="limits"><div><dt>Default command limit</dt><dd>8,192 bytes</dd></div><div><dt>Protocol frame</dt><dd>65,536 bytes</dd></div><div><dt>Canvas list</dt><dd>32</dd></div><div><dt>Ink size</dt><dd>@1 to @10000</dd></div><div><dt>Max wait</dt><dd>86400 s</dd></div><div><dt>Move presets</dt><dd>600 / 1200 / 3000 pt/s</dd></div></dl>
-        <p class="grammar-note">These are syntax and reference limits. Support depends on the platform. Capture needs <code>--vision</code> and desktop input needs <code>--live</code>.</p>
+        <dl class="limits"><div><dt>Longest command</dt><dd>8,192 bytes</dd></div><div><dt>Longest message</dt><dd>65,536 bytes</dd></div><div><dt>Most canvases</dt><dd>32</dd></div><div><dt>Pen size</dt><dd>@1 to @10000</dd></div><div><dt>Longest wait</dt><dd>24 hours</dd></div><div><dt>Pointer speeds</dt><dd>600 / 1200 / 3000 pt/s</dd></div></dl>
+        <p class="grammar-note">Add <code>--vision</code> to let the model see your screen, and <code>--live</code> to let it click and type.</p>
       </div>
       <div>
         <div class="grammar-tabs" role="tablist" aria-label="Command groups"><button type="button" role="tab" id="g-tab-pointer" aria-controls="g-panel-pointer" aria-selected="true">Pointer</button><button type="button" role="tab" id="g-tab-keyboard" aria-controls="g-panel-keyboard" aria-selected="false" tabindex="-1">Keyboard</button><button type="button" role="tab" id="g-tab-drawings" aria-controls="g-panel-drawings" aria-selected="false" tabindex="-1">Drawings</button><button type="button" role="tab" id="g-tab-ink" aria-controls="g-panel-ink" aria-selected="false" tabindex="-1">Ink</button><button type="button" role="tab" id="g-tab-timing" aria-controls="g-panel-timing" aria-selected="false" tabindex="-1">Timing</button><button type="button" role="tab" id="g-tab-screens" aria-controls="g-panel-screens" aria-selected="false" tabindex="-1">Screens &amp; session</button></div>
-        <div class="grammar-panel" id="g-panel-pointer" role="tabpanel" aria-labelledby="g-tab-pointer"><p>Coordinates use picture points, including in rehearsal. Relative moves require an explicit sign.</p><ul class="grammar-list"><li><code>move X,Y [SPEED]</code><span>Absolute coordinates; SPEED is deliberate, balanced, fast, or a rate &gt;= 1 pt/s</span></li><li><code>move +DX,-DY [SPEED]</code><span>Relative offset from the current pointer</span></li><li><code>click [left|right|middle] [single|double|triple] [X,Y]</code><span>Optional point moves first; a plain left click dismisses the annotation under the pointer</span></li><li><code>drag X1,Y1 X2,Y2 [left|right|middle] [SPEED]</code><span>Press, move through the path, release</span></li><li><code>scroll scrollDY[,scrollDX]</code><span>Integer pixel deltas</span></li><li><code>down [left|right|middle]</code><span>Press and hold a mouse button</span></li><li><code>up [left|right|middle] [X,Y]</code><span>Release a held button, optionally moving first</span></li></ul></div><div class="grammar-panel" id="g-panel-keyboard" role="tabpanel" aria-labelledby="g-tab-keyboard" hidden><p>Keys and modifiers stay held across commands until release clears them.</p><ul class="grammar-list"><li><code>press KEY [MILLISECONDS]</code><span>Tap a key or a +-joined combo such as command+c</span></li><li><code>hold KEY</code><span>Hold a key or modifier</span></li><li><code>release</code><span>Clear every held key, modifier, and mouse button; takes no arguments</span></li><li><code>text TEXT</code><span>Type literal text; requires no held keys or modifiers</span></li><li><code>hotkey KEY|SYMBOLIC</code><span>Key combo. Native adapters reject symbolic hotkeys.</span></li><li><code>symbolic SYMBOLIC</code><span>Requires symbolic hotkey support on the platform</span></li></ul></div><div class="grammar-panel" id="g-panel-drawings" role="tabpanel" aria-labelledby="g-tab-drawings" hidden><p>Annotations are stored as data and don’t appear on your screen. Colors accept names, #RRGGBB, or #RRGGBBAA.</p><ul class="grammar-list"><li><code>platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]</code><span>Translucent annotation in picture points</span></li><li><code>rect X1,Y1,X2,Y2 [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Nonempty top-left to bottom-right rectangle</span></li><li><code>line X1,Y1,X2,Y2 [COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Two distinct endpoints</span></li><li><code>polyline X1,Y1 X2,Y2 ... [width N] [id NAME]</code><span>Connected stroke through points</span></li><li><code>circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Radius must fit inside the picture</span></li><li><code>arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Angles in degrees; radius must fit inside the picture</span></li><li><code>label X,Y [COLOR] [style STYLE | size N] [font &quot;NAME&quot;] [emphasized] [id NAME] : TEXT</code><span>Text annotation with AppKit text styles</span></li></ul></div><div class="grammar-panel" id="g-panel-ink" role="tabpanel" aria-labelledby="g-tab-ink" hidden><p>A separate ink layer per canvas. Tool sizes run from @1 to @10000.</p><ul class="grammar-list"><li><code>pen2..pen7 [COLOR] [SIZE|@N] down|move|up X,Y ...</code><span>Marker pens</span></li><li><code>text1 [COLOR] [SIZE] X,Y:TEXT</code><span>Only text1 accepts text</span></li><li><code>eraser move X,Y ...</code><span>Erase strokes whose points fall near the eraser path</span></li><li><code>selection copy | cut | paste [X,Y]</code><span>Duplicate, remove, or paste selected strokes</span></li><li><code>bg on [COLOR] | bg off | bg move|down|up [X,Y]</code><span>Text background controls</span></li><li><code>clearAnnotations</code><span>Clear desktop drawings and ink</span></li></ul></div><div class="grammar-panel" id="g-panel-timing" role="tabpanel" aria-labelledby="g-tab-timing" hidden><p>Timing waits on the platform clock; confirmation is a local Mac review click.</p><ul class="grammar-list"><li><code>sleep</code><span>No-op</span></li><li><code>sleepMILLISECONDS</code><span>sleep250, sleep 250, and sleepMilliseconds 250 all work</span></li><li><code>wait TIMESTAMP</code><span>Sleep until a finite, nonnegative monotonic timestamp in seconds</span></li><li><code>confirm MILLISECONDS X,Y</code><span>Local Mac review click; a later click confirms after the deadline</span></li><li><code>confirm cancel</code><span>Dismiss a pending confirmation</span></li></ul></div><div class="grammar-panel" id="g-panel-screens" role="tabpanel" aria-labelledby="g-tab-screens" hidden><p>Screenshots, canvas listing, task state, and session control.</p><ul class="grammar-list"><li><code>screenshot</code><span>Capture the display</span></li><li><code>screenshotToClipboard</code><span>Requires an adapter with image clipboard support</span></li><li><code>screenshotRegion X1,Y1,X2,Y2</code><span>Capture a region</span></li><li><code>screenshotRegionToClipboard X1,Y1,X2,Y2</code><span>Requires an adapter with image clipboard support</span></li><li><code>canvas.list</code><span>List up to 32 attached canvases</span></li><li><code>task activate|dismiss|finish TASK_ID [reason]</code><span>Update task state</span></li><li><code>hangup | stop</code><span>End the session</span></li><li><code>inspect</code><span>Report pointer, holds, and drawing count</span></li></ul></div>
+        <div class="grammar-panel" id="g-panel-pointer" role="tabpanel" aria-labelledby="g-tab-pointer"><p>Positions start at the top left corner of the screen. With a plus or minus sign, the pointer moves from where it is.</p><ul class="grammar-list"><li><code>move X,Y [SPEED]</code><span>Absolute coordinates; SPEED is deliberate, balanced, fast, or a rate &gt;= 1 pt/s</span></li><li><code>move +DX,-DY [SPEED]</code><span>Relative offset from the current pointer</span></li><li><code>click [left|right|middle] [single|double|triple] [X,Y]</code><span>Optional point moves first; a plain left click dismisses the annotation under the pointer</span></li><li><code>drag X1,Y1 X2,Y2 [left|right|middle] [SPEED]</code><span>Press, move through the path, release</span></li><li><code>scroll scrollDY[,scrollDX]</code><span>Integer pixel deltas</span></li><li><code>down [left|right|middle]</code><span>Press and hold a mouse button</span></li><li><code>up [left|right|middle] [X,Y]</code><span>Release a held button, optionally moving first</span></li></ul></div><div class="grammar-panel" id="g-panel-keyboard" role="tabpanel" aria-labelledby="g-tab-keyboard" hidden><p>Keys and modifiers stay held across commands until release clears them.</p><ul class="grammar-list"><li><code>press KEY [MILLISECONDS]</code><span>Tap a key or a +-joined combo such as command+c</span></li><li><code>hold KEY</code><span>Hold a key or modifier</span></li><li><code>release</code><span>Clear every held key, modifier, and mouse button; takes no arguments</span></li><li><code>text TEXT</code><span>Type literal text; requires no held keys or modifiers</span></li><li><code>hotkey KEY|SYMBOLIC</code><span>Key combo. Native adapters reject symbolic hotkeys.</span></li><li><code>symbolic SYMBOLIC</code><span>Requires symbolic hotkey support on the platform</span></li></ul></div><div class="grammar-panel" id="g-panel-drawings" role="tabpanel" aria-labelledby="g-tab-drawings" hidden><p>Annotations are stored as data and don’t appear on your screen. Colors accept names, #RRGGBB, or #RRGGBBAA.</p><ul class="grammar-list"><li><code>platter X1,Y1,X2,Y2 [tint COLOR] [radius N] [id NAME]</code><span>Translucent annotation in picture points</span></li><li><code>rect X1,Y1,X2,Y2 [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Nonempty top-left to bottom-right rectangle</span></li><li><code>line X1,Y1,X2,Y2 [COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Two distinct endpoints</span></li><li><code>polyline X1,Y1 X2,Y2 ... [width N] [id NAME]</code><span>Connected stroke through points</span></li><li><code>circle CX,CY,R [COLOR] [fill COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Radius must fit inside the picture</span></li><li><code>arc CX,CY,R,START,END [COLOR] [stroke COLOR] [width N] [id NAME]</code><span>Angles in degrees; radius must fit inside the picture</span></li><li><code>label X,Y [COLOR] [style STYLE | size N] [font &quot;NAME&quot;] [emphasized] [id NAME] : TEXT</code><span>Text annotation with AppKit text styles</span></li></ul></div><div class="grammar-panel" id="g-panel-ink" role="tabpanel" aria-labelledby="g-tab-ink" hidden><p>A separate ink layer per canvas. Tool sizes run from @1 to @10000.</p><ul class="grammar-list"><li><code>pen2..pen7 [COLOR] [SIZE|@N] down|move|up X,Y ...</code><span>Marker pens</span></li><li><code>text1 [COLOR] [SIZE] X,Y:TEXT</code><span>Only text1 accepts text</span></li><li><code>eraser move X,Y ...</code><span>Erase strokes whose points fall near the eraser path</span></li><li><code>selection copy | cut | paste [X,Y]</code><span>Duplicate, remove, or paste selected strokes</span></li><li><code>bg on [COLOR] | bg off | bg move|down|up [X,Y]</code><span>Text background controls</span></li><li><code>clearAnnotations</code><span>Clear desktop drawings and ink</span></li></ul></div><div class="grammar-panel" id="g-panel-timing" role="tabpanel" aria-labelledby="g-tab-timing" hidden><p>Pause between commands. On a Mac, confirm holds a click back for the time you set.</p><ul class="grammar-list"><li><code>sleep</code><span>No-op</span></li><li><code>sleepMILLISECONDS</code><span>sleep250, sleep 250, and sleepMilliseconds 250 all work</span></li><li><code>wait TIMESTAMP</code><span>Sleep until a finite, nonnegative monotonic timestamp in seconds</span></li><li><code>confirm MILLISECONDS X,Y</code><span>Only on a Mac: the next click after that time goes to this point</span></li><li><code>confirm cancel</code><span>Dismiss a pending confirmation</span></li></ul></div><div class="grammar-panel" id="g-panel-screens" role="tabpanel" aria-labelledby="g-tab-screens" hidden><p>Screenshots, canvas listing, task state, and session control.</p><ul class="grammar-list"><li><code>screenshot</code><span>Capture the display</span></li><li><code>screenshotToClipboard</code><span>Requires an adapter with image clipboard support</span></li><li><code>screenshotRegion X1,Y1,X2,Y2</code><span>Capture a region</span></li><li><code>screenshotRegionToClipboard X1,Y1,X2,Y2</code><span>Requires an adapter with image clipboard support</span></li><li><code>canvas.list</code><span>List up to 32 attached canvases</span></li><li><code>task activate|dismiss|finish TASK_ID [reason]</code><span>Update task state</span></li><li><code>hangup | stop</code><span>End the session</span></li><li><code>inspect</code><span>Report pointer, holds, and drawing count</span></li></ul></div>
       </div>
     </div>
   </div>
@@ -377,22 +379,25 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
   <div class="container">
     <div class="section-head">
       <div><p class="depth-tag"><span class="depth-value">25 m</span><span>Session loop</span></p><h2 id="inside-title">How one click <br>happens.</h2></div>
-      <p>Use a vision model to work with apps that have no automation API. Scubadive translates its instructions into mouse and keyboard actions.</p>
+      <p>A vision model reads the screen and writes a command. Scubadive turns it into mouse and keyboard input, so it works in apps that have no API.</p>
     </div>
     <figure class="loop-figure">
       <ol>
-        <li><strong>Ask</strong><span>Describe the task. With <code>--vision</code>, the model also receives a screenshot.</span></li>
-        <li><strong>Plan</strong><span>Your model proposes a command, such as opening the File menu.</span></li>
-        <li><strong>Review</strong><span>In <code>run --live</code>, approve the command in your terminal before Scubadive sends it.</span></li>
-        <li><strong>Check</strong><span>Look for the result in the app. For a saved report, check the destination folder.</span></li>
+        <li><strong>Ask</strong><span>Describe the task. With <code>--vision</code>, the model also <mark class="sc-mark">gets a screenshot.</mark></span><q>Export this report as a PDF.</q></li>
+        <li><strong>Plan</strong><span>Your model <mark class="sc-mark">proposes a command,</mark> such as opening the File menu.</span><samp>click 92,60</samp></li>
+        <li><strong>Review</strong><span>In <code>run --live</code>, <mark class="sc-mark">you approve it</mark> in your terminal before Scubadive sends it.</span><samp>Dispatch it? [y/N] y</samp></li>
+        <li><strong>Check</strong><span><mark class="sc-mark">Look for the result</mark> in the app. For a saved report, check the destination folder.</span><samp>Reef survey.pdf</samp></li>
       </ol>
-      <figcaption>The walkthrough uses a simulated folder and doesn’t access your files.</figcaption>
-      <p class="fixture-note">The X11 test types in a field on a virtual display, presses Submit and checks the value received by the button callback. <a href="https://github.com/scubamount/scubadive/blob/main/tools/smoke_x11.py">Read the X11 test</a></p>
     </figure>
+    <div class="loop-notes">
+      <p>The walkthrough uses a simulated folder and doesn’t access your files.</p>
+      <p>A test on Linux fills in a real form, presses Submit and checks what arrived. The other systems have no such test yet. <a href="https://github.com/scubamount/scubadive/blob/main/tools/smoke_x11.py">Read the test</a></p>
+      <p>This is the whole program: 6,505 lines of Python in 23 files.</p>
+    </div>
     <div class="table-scroll">
-      <table class="module-table">
-        <thead><tr><th scope="col"><span>Module</span></th><th scope="col"><span>Role</span></th><th scope="col"><span>Lines</span></th></tr></thead>
-        <tbody><tr><td><span>scubadive/commands.py</span></td><td><span>Command dataclass, parser, validator, and reply splitter</span></td><td><span class="lines"><i style="--w:100%"></i><b>1143</b></span></td></tr><tr><td><span>scubadive/executor.py</span></td><td><span>DesktopExecutor: dispatch, hold state, timing, confirmation</span></td><td><span class="lines"><i style="--w:57%"></i><b>649</b></span></td></tr><tr><td><span>scubadive/platforms/linux.py</span></td><td><span>ydotool and grim on Wayland, xdotool on X11</span></td><td><span class="lines"><i style="--w:41%"></i><b>469</b></span></td></tr><tr><td><span>scubadive/drawings.py</span></td><td><span>Glass drawing nodes, canvases, ink strokes, and dismissal</span></td><td><span class="lines"><i style="--w:39%"></i><b>451</b></span></td></tr><tr><td><span>scubadive/store.py</span></td><td><span>SQLite task store with locked public methods</span></td><td><span class="lines"><i style="--w:35%"></i><b>402</b></span></td></tr><tr><td><span>scubadive/session.py</span></td><td><span>Model replies, command execution and optional vision</span></td><td><span class="lines"><i style="--w:35%"></i><b>401</b></span></td></tr><tr><td><span>scubadive/cli.py</span></td><td><span>Argument parser and subcommands</span></td><td><span class="lines"><i style="--w:30%"></i><b>346</b></span></td></tr><tr><td><span>scubadive/platforms/macos.py</span></td><td><span>Quartz input, screencapture PNGs and AppKit image clipboard</span></td><td><span class="lines"><i style="--w:29%"></i><b>333</b></span></td></tr><tr><td><span>scubadive/platforms/wsl.py</span></td><td><span>PowerShell and User32 interop</span></td><td><span class="lines"><i style="--w:27%"></i><b>314</b></span></td></tr><tr><td><span>scubadive/platforms/base.py</span></td><td><span>Platform protocol, capabilities, MemoryPlatform</span></td><td><span class="lines"><i style="--w:26%"></i><b>295</b></span></td></tr><tr><td><span>scubadive/models.py</span></td><td><span>Echo, OpenAI-compatible, command, and script providers</span></td><td><span class="lines"><i style="--w:24%"></i><b>275</b></span></td></tr><tr><td><span>scubadive/codec.py</span></td><td><span>PCM/Opus checks, Annex B parsing, frame-token estimate</span></td><td><span class="lines"><i style="--w:22%"></i><b>252</b></span></td></tr><tr><td><span>scubadive/server.py</span></td><td><span>Threaded HTTP engine over Session</span></td><td><span class="lines"><i style="--w:20%"></i><b>234</b></span></td></tr><tr><td><span>scubadive/protocol.py</span></td><td><span>Scubadive v1 event tuples, 65,536-byte frames, decoder</span></td><td><span class="lines"><i style="--w:15%"></i><b>171</b></span></td></tr><tr><td><span>scubadive/prompts.py</span></td><td><span>System prompt carrying the command-language contract</span></td><td><span class="lines"><i style="--w:12%"></i><b>134</b></span></td></tr><tr><td><span>scubadive/records.py</span></td><td><span>Action records without command text or images; replay sends no input</span></td><td><span class="lines"><i style="--w:11%"></i><b>127</b></span></td></tr><tr><td><span>scubadive/config.py</span></td><td><span>Config and ModelSpec dataclasses with TOML/JSON loading</span></td><td><span class="lines"><i style="--w:11%"></i><b>126</b></span></td></tr><tr><td><span>scubadive/doctor.py</span></td><td><span>Checks the helpers for live input and capture, and prints each fix</span></td><td><span class="lines"><i style="--w:11%"></i><b>126</b></span></td></tr><tr><td><span>scubadive/geometry.py</span></td><td><span>Picture, colors, coordinates, speeds, and identifiers</span></td><td><span class="lines"><i style="--w:10%"></i><b>120</b></span></td></tr><tr><td><span>scubadive/platforms/__init__.py</span></td><td><span>Platform detection and factory</span></td><td><span class="lines"><i style="--w:8%"></i><b>88</b></span></td></tr><tr><td><span>scubadive/__init__.py</span></td><td><span>Public exports and package version</span></td><td><span class="lines"><i style="--w:3%"></i><b>38</b></span></td></tr><tr><td><span>scubadive/platforms/windows.py</span></td><td><span>Windows capability profile over the WSL backend</span></td><td><span class="lines"><i style="--w:1%"></i><b>7</b></span></td></tr><tr><td><span>scubadive/__main__.py</span></td><td><span>python -m scubadive entry</span></td><td><span class="lines"><i style="--w:0%"></i><b>4</b></span></td></tr></tbody>
+      <table class="module-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span>Module</span></th><th scope="col" role="columnheader"><span>Role</span></th><th scope="col" role="columnheader"><span>Lines</span></th></tr></thead>
+        <tbody role="rowgroup"><tr role="row"><td role="cell"><span>scubadive/commands.py</span></td><td role="cell"><span>Command dataclass, parser, validator, and reply splitter</span></td><td role="cell"><span class="lines"><i style="--w:100%"></i><b>1143</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/executor.py</span></td><td role="cell"><span>DesktopExecutor: dispatch, hold state, timing, confirmation</span></td><td role="cell"><span class="lines"><i style="--w:57%"></i><b>649</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/linux.py</span></td><td role="cell"><span>ydotool and grim on Wayland, xdotool on X11</span></td><td role="cell"><span class="lines"><i style="--w:41%"></i><b>469</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/drawings.py</span></td><td role="cell"><span>Glass drawing nodes, canvases, ink strokes, and dismissal</span></td><td role="cell"><span class="lines"><i style="--w:39%"></i><b>451</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/store.py</span></td><td role="cell"><span>SQLite task store with locked public methods</span></td><td role="cell"><span class="lines"><i style="--w:35%"></i><b>402</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/session.py</span></td><td role="cell"><span>Model replies, command execution and optional vision</span></td><td role="cell"><span class="lines"><i style="--w:35%"></i><b>401</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/cli.py</span></td><td role="cell"><span>Argument parser and subcommands</span></td><td role="cell"><span class="lines"><i style="--w:30%"></i><b>346</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/macos.py</span></td><td role="cell"><span>Quartz input, screencapture PNGs and AppKit image clipboard</span></td><td role="cell"><span class="lines"><i style="--w:29%"></i><b>333</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/wsl.py</span></td><td role="cell"><span>PowerShell and User32 interop</span></td><td role="cell"><span class="lines"><i style="--w:27%"></i><b>314</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/base.py</span></td><td role="cell"><span>Platform protocol, capabilities, MemoryPlatform</span></td><td role="cell"><span class="lines"><i style="--w:26%"></i><b>295</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/models.py</span></td><td role="cell"><span>Echo, OpenAI-compatible, command, and script providers</span></td><td role="cell"><span class="lines"><i style="--w:24%"></i><b>275</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/codec.py</span></td><td role="cell"><span>PCM/Opus checks, Annex B parsing, frame-token estimate</span></td><td role="cell"><span class="lines"><i style="--w:22%"></i><b>252</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/server.py</span></td><td role="cell"><span>Threaded HTTP engine over Session</span></td><td role="cell"><span class="lines"><i style="--w:20%"></i><b>234</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/protocol.py</span></td><td role="cell"><span>Scubadive v1 event tuples, 65,536-byte frames, decoder</span></td><td role="cell"><span class="lines"><i style="--w:15%"></i><b>171</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/prompts.py</span></td><td role="cell"><span>System prompt carrying the command-language contract</span></td><td role="cell"><span class="lines"><i style="--w:12%"></i><b>134</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/records.py</span></td><td role="cell"><span>Action records without command text or images; replay sends no input</span></td><td role="cell"><span class="lines"><i style="--w:11%"></i><b>127</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/config.py</span></td><td role="cell"><span>Config and ModelSpec dataclasses with TOML/JSON loading</span></td><td role="cell"><span class="lines"><i style="--w:11%"></i><b>126</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/doctor.py</span></td><td role="cell"><span>Checks the helpers for live input and capture, and prints each fix</span></td><td role="cell"><span class="lines"><i style="--w:11%"></i><b>126</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/geometry.py</span></td><td role="cell"><span>Picture, colors, coordinates, speeds, and identifiers</span></td><td role="cell"><span class="lines"><i style="--w:10%"></i><b>120</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/__init__.py</span></td><td role="cell"><span>Platform detection and factory</span></td><td role="cell"><span class="lines"><i style="--w:8%"></i><b>88</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/__init__.py</span></td><td role="cell"><span>Public exports and package version</span></td><td role="cell"><span class="lines"><i style="--w:3%"></i><b>38</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/platforms/windows.py</span></td><td role="cell"><span>Windows capability profile over the WSL backend</span></td><td role="cell"><span class="lines"><i style="--w:1%"></i><b>7</b></span></td></tr><tr role="row"><td role="cell"><span>scubadive/__main__.py</span></td><td role="cell"><span>python -m scubadive entry</span></td><td role="cell"><span class="lines"><i style="--w:0%"></i><b>4</b></span></td></tr></tbody>
       </table>
     </div>
   </div>
@@ -403,16 +408,16 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
   <div class="container">
     <div class="section-head">
       <div><p class="depth-tag"><span class="depth-value">32 m</span><span>Evidence</span></p><h2 id="evidence-title">Based on <br>a Mac app.</h2></div>
-      <p>Scubadive is a clean-room version in Python. The numbers count its source and don’t show which platforms pass the tests.</p>
+      <p>The ChatGPT app for the Mac has another app inside. It is called Skydive, and it clicks and types for the model. Scubadive speaks the same command language, but it is new Python code with <mark class="sc-mark">none of Skydive’s code</mark> in it.</p>
     </div>
     <div class="evidence-grid">
       <div>
-        <dl class="identity-ledger"><div><dt>Original app</dt><dd>Skydive.app inside ChatGPT.app/Contents/Resources</dd></div><div><dt>Bundle ID</dt><dd>com.openai.sky.dive</dd></div><div><dt>Version</dt><dd>26.1214.1002552 (build 1002552)</dd></div><div><dt>Mach-O</dt><dd>18.3 MB, arm64, Swift + AppKit/SwiftUI/Metal</dd></div><div><dt>SHA-256</dt><dd>1d88c39b3933e46e785f795099e91bcd0ac0dd39a18489d3a60d681844266493</dd></div><div><dt>App group</dt><dd>2DC432GLL2.com.openai.sky.Skydive</dd></div><div><dt>Task store</dt><dd>~/Library/Application Support/com.openai.sky.dive/Tasks/&lt;account-hash&gt;/primary.sqlite3</dd></div></dl>
+        <dl class="identity-ledger"><div><dt>Original app</dt><dd>Skydive.app inside ChatGPT.app/Contents/Resources</dd></div><div><dt>Bundle ID</dt><dd>com.openai.sky.dive</dd></div><div><dt>Version</dt><dd>26.1214.1002552 (build 1002552)</dd></div><div><dt>Program file</dt><dd>18.3 MB, arm64, Swift + AppKit/SwiftUI/Metal</dd></div><div><dt>SHA-256</dt><dd>1d88c39b3933e46e785f795099e91bcd0ac0dd39a18489d3a60d681844266493</dd></div><div><dt>App group</dt><dd>2DC432GLL2.com.openai.sky.Skydive</dd></div><div><dt>Saved tasks</dt><dd>~/Library/Application Support/com.openai.sky.dive/Tasks/&lt;account-hash&gt;/primary.sqlite3</dd></div></dl>
         <div class="evidence-link"><a class="btn" href="findings.html">Read the findings</a></div>
       </div>
       <div>
-        <div class="evidence-figures"><div class="figure"><span class="value">234</span><span class="label">test functions in source</span></div><div class="figure"><span class="value">6,505</span><span class="label">lines of Python in the package</span></div><div class="figure"><span class="value">0</span><span class="label">third-party packages needed for rehearsal</span></div><div class="figure"><span class="value">4</span><span class="label">OS adapters, plus the memory simulator</span></div></div>
-        <p class="evidence-meta">17 evidence files, 20.1 MiB, plus 3,829 lines of tests. The reference protocol defines 18 client events and 7 server events.</p>
+        <div class="evidence-figures"><div class="figure"><span class="value">241</span><span class="label">tests</span></div><div class="figure"><span class="value">6,505</span><span class="label">lines of Python</span></div><div class="figure"><span class="value">0</span><span class="label">other packages to install for a simulated run</span></div><div class="figure"><span class="value">4</span><span class="label">OS adapters: macOS, Linux, WSL and Windows</span></div></div>
+        <p class="evidence-meta">The findings come from 17 files of evidence (20.1 MiB). The tests are 4,129 lines.</p>
       </div>
     </div>
   </div>
@@ -423,7 +428,7 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
   <div class="container">
     <div class="section-head">
       <div><p class="depth-tag"><span class="depth-value">40 m</span><span>Logbook</span></p><h2 id="wiki-title">R<span class="sc-open">e</span>ad the <br>wiki.</h2></div>
-      <p>The guides are edited by hand. The reference pages are generated from the source, and CI checks that they match. A manifest lists the byte size and SHA-256 of every page.</p>
+      <p>The guides are edited by hand. A script makes the reference pages from the source, and a check on every push makes sure <mark class="sc-mark">they match the code.</mark></p>
     </div>
     <div class="wiki-grid">
       <div class="wiki-group"><h3><span>Guides</span></h3><ul><li><a href="wiki/overview.html"><span class="page-name">Overview</span><span class="page-desc">What the project is, how it is laid out, and how to run it.</span></a></li><li><a href="wiki/agent-guide.html"><span class="page-name">Agent guide</span><span class="page-desc">How an LLM/agent should read this wiki and use the package.</span></a></li><li><a href="wiki/architecture.html"><span class="page-name">Architecture</span><span class="page-desc">Module map, data flow, and the session loop.</span></a></li><li><a href="wiki/command-language.html"><span class="page-name">Command language</span><span class="page-desc">The line-based desktop command language and its semantics.</span></a></li></ul></div>
@@ -443,12 +448,12 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
 
 <footer class="site-footer sc-stop">
   <div class="container">
-    <p>Scubadive is a clean-room Python desktop agent. MIT licensed.</p>
+    <p>Scubadive lets your AI model use your desktop. Open source, MIT licensed.</p>
     <nav aria-label="Footer">
       <a href="https://github.com/scubamount/scubadive" target="_blank" rel="noopener">Repository</a>
       <a href="docs/protocol.html">Protocol</a>
       <a href="findings.html">Findings</a>
-      <a href="index.html#wiki">Wiki</a>
+      <a href="#wiki">Wiki</a>
       <a href="https://scubalabs.pages.dev/" target="_blank" rel="noopener">Part of Scuba Labs</a>
       <a class="ascend" href="#top">Ascend to the surface ↑</a>
     </nav>

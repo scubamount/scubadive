@@ -239,11 +239,41 @@ p,
   .home { --sun: 56px; --air: 42px; }
 }
 
+/* The first screen stands still for --stand while the sun melts (see initSun in site.js).
+   Then the page starts softly, as it does everywhere (crew.css). It is longer by both.
+   The stand is a transform and the soft start a translate: two animations on the same
+   property do not run on the compositor, and the screen shakes while the page scrolls. */
+@media screen and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .sun-stands .home { --stand: 120svh; }
+    .sun-stands body.home { padding-top: calc(var(--stand) + var(--sc-start)); }
+
+    .sun-stands .sc-start {
+      animation:
+        sc-start 1ms cubic-bezier(0.3333, 0.6667, 0.6667, 1) backwards,
+        stand 1ms linear backwards;
+      animation-timeline: scroll(root), scroll(root);
+      animation-range: var(--stand) calc(var(--stand) + 2.5 * var(--sc-start)), 0 var(--stand);
+    }
+
+    /* Nothing is hidden above or below while it stands, so the keyboard moves no page there. */
+    .sun-stands :is(.site-header, .hero) :is(a, button, summary, [tabindex]) { scroll-margin-block: 0; }
+
+    @media (max-width: 699px) {
+      .sun-stands .home { --stand: 80svh; }
+    }
+  }
+}
+
+@keyframes stand {
+  from { transform: translateY(calc(-1 * var(--stand))); }
+}
+
 .home .site-header {
   position: relative;
   isolation: isolate;
-  /* The page is longer by this at its start (crew.css), and the way up ends above it. */
-  scroll-margin-top: var(--sc-start, 0px);
+  /* The page is longer by this at its start, and the way up ends above it. */
+  scroll-margin-top: calc(var(--stand, 0px) + var(--sc-start, 0px));
   border-bottom: 0;
   padding-bottom: calc(30px + var(--air));
 }
@@ -469,7 +499,7 @@ p,
   justify-content: center;
 }
 
-nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
+nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   min-width: 44px;
   min-height: 44px;
   display: inline-flex;
@@ -1169,7 +1199,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   line-height: 0.9;
 }
 
-.story-beat p { margin: 0; font-size: clamp(1rem, 1.36vw, 1.18rem); max-width: 35ch; }
+.story-beat p { margin: 0; font-size: clamp(1rem, 1.36vw, 1.18rem); max-width: 35ch; color: var(--sc-muted); }
 
 @media (prefers-reduced-motion: no-preference) {
   .story-stage .viewport { transform: translateY(calc(var(--drift) * -0.16)); }
@@ -1230,6 +1260,93 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   .story-beat { padding-block: 48svh 4svh; }
 }
 
+/* Where nothing stands still, First dive does not cover the walkthrough. The glow at its
+   edge then has ground of its own below the editor. */
+@media screen {
+  #walkthrough:not(.stands):has(+ #run .run-edge) .story-grid { padding-bottom: calc(min(190px, 20vh) + 12px); }
+}
+@media screen and (max-width: 760px) {
+  #walkthrough:not(.stands):has(+ #run .run-edge) .story-grid { padding-bottom: calc(10vh + 12px); }
+}
+
+/* Its words stand still beside the editor and change in place (see initWalkthrough in
+   site.js). The box holds one window for what you see, --way for the four steps, a rest,
+   and one window in which First dive comes up over it. */
+.stands .story-grid {
+  --way: 3.2;
+  height: calc((2.4 + var(--way)) * 100svh);
+}
+
+.stands .story-copy {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-content: center;
+  height: 100svh;
+  padding-bottom: 8svh;
+}
+
+.stands .story-beat {
+  grid-area: 1 / 1;
+  align-content: start;
+  min-height: 0;
+  padding: 0;
+}
+
+/* The one that shows lies on top, so its words can be selected. */
+.stands .story-beat[data-active] { z-index: 1; }
+
+.stands .story-beat > div {
+  position: relative;
+  opacity: 0;
+  transform: translateY(14px);
+  transition-duration: 0.2s;
+}
+
+.stands .story-beat:has(~ [data-active]) > div { transform: translateY(-14px); }
+
+.stands .story-beat[data-active] > div {
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.35s;
+  transition-delay: 0.08s;
+}
+
+.stands .story-beat .depth-tag {
+  position: absolute;
+  bottom: 100%;
+}
+
+.stands .story-beat .sc-mark { animation: none; }
+
+.stands > .grounds { overflow: clip; }
+
+.grounds .stays {
+  position: sticky;
+  display: block;
+}
+
+@media (max-width: 799px) {
+  .stands .story-copy {
+    align-content: start;
+    padding-top: calc(5svh + min(60vw, 41svh) + 74px);
+    padding-bottom: 0;
+  }
+}
+
+/* First dive comes up over the walkthrough. Its water starts below the crest of the first
+   swell, and the dots of the glow end behind it. */
+.stands + #run {
+  margin-top: -100svh;
+  background: linear-gradient(var(--sc-canvas) 0 0) 0 100% / 100% calc(100% - 24px) no-repeat;
+}
+
+.run-edge {
+  position: absolute;
+  inset: 20px 0 auto;
+  height: 0;
+}
+
 /* Sections */
 
 .section {
@@ -1278,9 +1395,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 .run-index,
 #language > .container,
 :is(#inside, #evidence, #wiki) .section-head > *,
-.loop-figure, .table-scroll, .evidence-grid > *, .wiki-group {
+.loop-figure, .loop-notes, .table-scroll, .evidence-grid > *, .wiki-group {
   background: var(--sc-canvas);
-  box-shadow: 0 0 0 16px var(--sc-canvas);
+  box-shadow: var(--sheet, 0 0 0 16px var(--sc-canvas));
 }
 
 /* Below the thermocline the light passes over these sheets as a thin film, so
@@ -1388,10 +1505,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 .limits dd {
   margin: 0;
-  font-weight: 700;
-  font-size: 17px;
+  font-weight: 600;
+  font-size: 16px;
   line-height: 1.25;
-  letter-spacing: -0.01em;
 }
 
 .grammar-tabs {
@@ -1457,6 +1573,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   font-size: var(--sc-label-size);
   line-height: 1.5;
   overflow-wrap: anywhere;
+  color: var(--sc-divider);
 }
 
 .grammar-list span {
@@ -1476,9 +1593,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 /* Inside: the loop reads as a dive profile. */
 
-.loop-figure {
-  margin: 0 0 clamp(40px, 5vw, 72px);
-}
+.loop-figure { margin: 0; }
 
 .loop-figure ol {
   margin: 0;
@@ -1510,17 +1625,17 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 .loop-figure strong {
   display: block;
-  padding-bottom: 8px;
+  padding-bottom: 10px;
   font-weight: 700;
-  font-size: 1.6rem;
+  font-size: clamp(1.6rem, 3.3vw, 3rem);
   line-height: 1.1;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.035em;
 }
 
 .loop-figure strong::before {
   content: counter(stage);
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font: 500 var(--sc-label-size)/1.2 var(--sc-font-mono);
   letter-spacing: 0.03em;
   color: var(--sc-muted);
@@ -1532,7 +1647,25 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   color: var(--sc-muted);
 }
 
-.loop-figure code { white-space: nowrap; color: var(--sc-text); }
+.loop-figure code { white-space: nowrap; color: var(--sc-divider); }
+
+/* Only one marker of the loop is lit. The words under the others stand like the rest. */
+@media screen {
+  .loop-figure .sc-mark { margin-inline: -0.13em; }
+}
+
+/* What the stage looks like for the export: the request, a command, the question in the
+   terminal, the file. */
+.loop-figure :is(q, samp) {
+  display: block;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sc-rule);
+  color: var(--sc-divider);
+}
+
+.loop-figure samp { font: 500 var(--sc-label-size)/1.75 var(--sc-font-mono); }
+.loop-figure q { font-size: 15px; line-height: 1.5; }
 
 @media (max-width: 860px) {
   .loop-figure ol { grid-template-columns: 1fr; }
@@ -1542,23 +1675,36 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
     border-left: 2px dashed var(--sc-rule);
   }
   .loop-figure li::before { top: 2px; left: -9px; }
+  /* The example stands beside the name of its stage. */
+  .loop-figure li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    column-gap: 14px;
+  }
+  .loop-figure span { grid-area: 2 / 1 / auto / -1; max-width: 48ch; }
+  .loop-figure :is(q, samp) {
+    grid-area: 1 / 2;
+    margin: 0;
+    padding: 0 0 12px;
+    border: 0;
+    text-align: right;
+    text-wrap: balance;
+    line-height: 1.4;
+  }
 }
 
-.loop-figure figcaption {
+.loop-notes { margin-top: clamp(40px, 5vw, 72px); }
+
+.loop-notes p {
   width: fit-content;
-  margin-top: var(--sc-space-5);
-  max-width: 74ch;
+  max-width: 72ch;
+  margin: 0 0 var(--sc-space-4);
   color: var(--sc-muted);
   font-size: 1rem;
 }
 
-.fixture-note {
-  width: fit-content;
-  max-width: 72ch;
-  font-size: 1rem;
-}
-
-.fixture-note a {
+.loop-notes a {
   display: flex;
   width: fit-content;
 }
@@ -1592,6 +1738,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 .module-table td:first-child {
   font: 500 var(--sc-label-size)/1.5 var(--sc-font-mono);
   white-space: nowrap;
+  color: var(--sc-divider);
 }
 
 .module-table td:nth-child(2) { color: var(--sc-muted); }
@@ -1655,6 +1802,22 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   text-align: right;
 }
 
+/* On a phone each file is a block: its name, what it does, and its bar over the whole
+   width. Nothing moves sideways. */
+@media (max-width: 720px) {
+  .module-table { min-width: 0; }
+  .module-table, .module-table tbody { display: block; }
+  .module-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .module-table tbody tr {
+    display: grid;
+    gap: 2px;
+    padding: 12px 0 10px;
+    border-bottom: 1px solid var(--sc-rule);
+  }
+  .module-table td:nth-child(n) { width: auto; min-width: 0; padding: 0; border: 0; }
+  .module-table .lines b::after { content: " lines"; color: var(--sc-muted); }
+}
+
 /* The held loop ends where the table starts. */
 #inside .table-scroll { margin-top: clamp(32px, 4vw, 56px); }
 
@@ -1689,6 +1852,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   margin: 0;
   font: 500 var(--sc-label-size)/1.5 var(--sc-font-mono);
   overflow-wrap: anywhere;
+  color: var(--sc-divider);
 }
 
 .evidence-figures {
@@ -1777,6 +1941,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   gap: clamp(32px, 3.2vw, 48px);
   min-width: 0;
 }
+
+/* A link leads to its step, with some water above it. */
+.run-step { scroll-margin-top: 96px; }
 
 .run-step h3 {
   font-weight: 700;
@@ -1914,14 +2081,25 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
    the near rocks, and the names of the projects. */
 #wiki {
   --open-water: clamp(88px, 8.4vw, 132px);
-  /* The names under the divers, the height of the divers, and the room between
-     their heads and the letters. */
+  /* The footer with a little room above the letters, the names under the divers, and
+     what the window has left. That is for the divers and for the room between their
+     heads and the letters, so at the end of the page all of it is in the window. */
+  --feet: 112px;
   --names: 58px;
-  --crew: clamp(166px, 25.4vw - 8px, 540px);
   --letters: calc(17.2vw * 0.82);
-  --between: clamp(70px, 100svh - 112px - var(--names) - var(--crew) - var(--letters), 14vw);
+  --free: calc(100svh - var(--feet) - var(--names) - var(--letters));
+  --crew: clamp(166px, min(25.4vw - 8px, var(--low, 540px)), 540px);
+  --between: clamp(70px, var(--free) - var(--crew), 14vw);
   --scene: calc(var(--names) + var(--crew));
   padding-bottom: 0;
+}
+
+/* The still print has one shape. The divers of crew.js fit into less. */
+#wiki:has(.sc-crew.live) { --low: calc(var(--free) - 70px); }
+
+/* The footer has two rows. */
+@media (max-width: 1269px) {
+  #wiki { --feet: 143px; }
 }
 
 .sc-end.dark {
@@ -1963,17 +2141,17 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 /* The instrument at the right edge keeps its own water. */
 @media (min-width: 1380px) {
-  #wiki { --crew: clamp(200px, 25.4vw - 27px, 540px); }
+  #wiki { --crew: clamp(200px, min(25.4vw - 27px, var(--low, 540px)), 540px); }
   .sc-end .sc-crew { margin-right: 106px; }
 }
 
 /* Rocks and divers are printed on one grid: the height of the divers is a whole
    number of cells. */
 @supports (height: round(1px, 1px)) {
-  #wiki { --crew: round(clamp(166px, 25.4vw - 8px, 540px), var(--cell-3)); }
+  #wiki { --crew: round(clamp(166px, min(25.4vw - 8px, var(--low, 540px)), 540px), var(--cell-3)); }
 
   @media (min-width: 1380px) {
-    #wiki { --crew: round(clamp(200px, 25.4vw - 27px, 540px), var(--cell-3)); }
+    #wiki { --crew: round(clamp(200px, min(25.4vw - 27px, var(--low, 540px)), 540px), var(--cell-3)); }
   }
 
   @media (max-width: 699px) {
@@ -2085,7 +2263,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 .site-footer nav {
   display: flex;
-  gap: 0 var(--sc-space-5);
+  gap: 0 clamp(16px, 1.6vw, 24px);
   flex-wrap: wrap;
 }
 
@@ -2432,6 +2610,24 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   --lane-5: calc(var(--between-2) + var(--apart));
 }
 
+/* While the words and the editor stand still, the animals swim above and below them. The
+   script measures both places. */
+#walkthrough.stands {
+  --room: calc(100svh - var(--below));
+  --lane-1: calc(var(--below) + var(--room) * 0.24);
+  --lane-2: calc(var(--above) * 0.68);
+  --lane-3: calc(var(--below) + var(--room) * 0.6);
+  --lane-4: calc(var(--above) * 0.26);
+  --lane-5: calc(var(--below) + var(--room) * 0.88);
+}
+
+.stands > .sealife {
+  position: sticky;
+  inset: 0 auto auto;
+  height: 100svh;
+  margin-bottom: -100svh;
+}
+
 @media (max-height: 580px) {
   #walkthrough {
     --between-1: calc(100% - 292svh);
@@ -2448,6 +2644,16 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
     --between-1: calc(100% - 180svh + var(--below));
     --between-2: calc(100% - 120svh + var(--below));
     --between-3: calc(100% - 60svh + var(--below));
+  }
+}
+
+@media (max-width: 799px) {
+  #walkthrough.stands {
+    --lane-1: calc(var(--below) + var(--room) * 0.3);
+    --lane-2: calc(var(--below) + var(--room) * 0.62);
+    --lane-3: calc(var(--below) + var(--room) * 0.8);
+    --lane-4: calc(var(--below) + var(--room) * 0.46);
+    --lane-5: calc(var(--below) + var(--room) * 0.92);
   }
 }
 
@@ -2595,8 +2801,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   93%, 100% { opacity: 0; }
 }
 
-/* Scroll reveal. The script adds .has-reveal and marks each item; items
-   stagger by their place in their group (--i). */
+/* Scroll reveal. The script adds .has-reveal and marks each item. Items that
+   come up together stagger by their place among them (--i). */
 @property --fill {
   syntax: "<number>";
   inherits: true;
@@ -2609,9 +2815,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   opacity: 0;
   transform: translate(var(--from-x), var(--from-y));
   transition:
-    opacity 0.6s ease,
-    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
-  transition-delay: calc(var(--i, 0) * 60ms);
+    opacity 0.3s ease,
+    transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 24ms);
 }
 
 /* Side slides on two-column layouts; one column on narrow screens, so
@@ -2627,16 +2833,23 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 }
 
 /* Going out (scrolling back up) is quicker and has no stagger, so nothing
-   lags behind the reader. */
+   lags behind the reader. Somebody who scrolls fast waits for nothing. */
 .has-reveal .reveal:not(.is-in) {
-  transition-duration: 0.35s, 0.45s;
+  transition-duration: 0.25s, 0.35s;
+  transition-delay: 0s;
+}
+
+.has-reveal .reveal.is-quick,
+.has-reveal .loop-figure li.reveal.is-quick::before,
+.has-reveal .module-table tr.reveal.is-quick {
+  transition-duration: 0.08s;
   transition-delay: 0s;
 }
 
 .has-reveal .loop-figure li.reveal::before {
   transform: scale(0);
   transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
-  transition-delay: calc(var(--i, 0) * 60ms + 0.25s);
+  transition-delay: calc(var(--i, 0) * 24ms + 0.12s);
 }
 
 .has-reveal .loop-figure li.reveal.is-in::before {
@@ -2647,10 +2860,10 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   transform: translateX(-12px);
   --fill: 0;
   transition:
-    opacity 0.5s ease,
-    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
-    --fill 1s cubic-bezier(0.2, 0.7, 0.2, 1);
-  transition-delay: calc(var(--i, 0) * 45ms);
+    opacity 0.3s ease,
+    transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+    --fill 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 18ms);
 }
 
 .has-reveal .module-table tr.reveal.is-in {
@@ -2750,12 +2963,20 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 /* Holds (see initHolds in site.js): a deep section pins mid-screen while
    the reader keeps scrolling, and the scroll position plays its content.
-   Without the script, with reduced motion, on phones or when a part is
-   taller than the screen, the section scrolls as normal and shows all. */
+   A phone holds the loop and the figures. Without the script, with reduced
+   motion, in a low window, on paper or when a part is taller than the
+   screen, the section scrolls as normal and shows all. */
 .hold-track { position: relative; }
 
-.is-held .hold-stage {
+/* When something on the page changes, Firefox moves the scroll to keep a part of the page in
+   its place. Here the parts move with the scroll, and it would never stop. */
+.section { overflow-anchor: none; }
+
+.holds { height: calc(var(--tall) + var(--extra) * 100svh); }
+
+.holds > .hold-stage {
   position: sticky;
+  top: max(24px, (100svh - var(--tall)) / 2);
   z-index: 1;
 }
 
@@ -2765,7 +2986,11 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
    through the hold the reader is. */
 .hold-meter { display: none; }
 
-.is-held .hold-meter {
+@media (max-width: 699px) {
+  .holds > .hold-stage > .hold-meter { opacity: 0; }
+}
+
+.holds > .hold-stage > .hold-meter {
   display: block;
   position: absolute;
   top: 0;
@@ -2776,20 +3001,20 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   container-type: size;
 }
 
-.is-held .hold-meter::before,
-.is-held .hold-meter::after {
+.holds > .hold-stage > .hold-meter::before,
+.holds > .hold-stage > .hold-meter::after {
   content: "";
   position: absolute;
 }
 
-.is-held .hold-meter::before {
+.holds > .hold-stage > .hold-meter::before {
   inset: 0;
   background: var(--sc-text);
   transform-origin: 50% 0;
   transform: scaleY(var(--hold, 0));
 }
 
-.is-held .hold-meter::after {
+.holds > .hold-stage > .hold-meter::after {
   top: -4px;
   left: -3px;
   width: 8px;
@@ -2800,7 +3025,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 .has-panel-min .grammar-panel:not([hidden]) { min-height: var(--panel-min); }
 
-.is-held .grammar-panel:not([hidden]) { animation: panel-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.holds .grammar-panel:not([hidden]) { animation: panel-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
 
 @keyframes panel-in {
   from { opacity: 0; transform: translateX(16px); }
@@ -2808,34 +3033,36 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
 /* Loop: the stage being described stands out; earlier ones stay lit. Its
    words lift, and its marker stays on the line. */
-.is-held .loop-figure :is(strong, span, code) { transition: color 0.35s ease, translate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
-.is-held .loop-figure li:not(.is-lit) :is(strong, span, code) { color: var(--waiting); }
-.is-held .loop-figure li:not(.is-lit)::before { border-color: var(--sc-rule); }
-.is-held .loop-figure li.is-active > * { translate: 0 -6px; }
-.is-held .loop-figure li.is-active strong { color: var(--sc-accent); }
+.holds .loop-figure :is(strong, span, code, q, samp) { transition: color 0.35s ease, translate 0.45s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.holds .loop-figure li:not(.is-lit) :is(strong, span) { color: var(--waiting); --sc-quiet: var(--waiting); }
+.holds .loop-figure li:not(.is-lit)::before { border-color: var(--sc-rule); }
+.holds .loop-figure li.is-active > * { translate: 0 -6px; }
+.holds .loop-figure li.is-active strong { color: var(--sc-accent); }
+.holds .loop-figure li.is-active :is(q, samp) { color: var(--sc-text); }
 
 /* Evidence: ledger rows light up one by one; each figure wakes as it
    starts counting. */
-.is-held .identity-ledger > div,
-.is-held .figure,
-.is-held .wiki-group {
+.holds .identity-ledger > div,
+.holds .figure,
+.holds .wiki-group {
   transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.4s ease;
 }
 
-.is-held .figure { transition-property: opacity, transform, border-color, background-color; }
-.is-held :is(.identity-ledger, .figure, .wiki-group) :is(dt, dd, .value, .label, span) { transition: color 0.4s ease; }
-.is-held .identity-ledger > div:not(.is-on) :is(dt, dd) { color: var(--waiting); }
-.is-held .figure:not(.is-on) { transform: scale(0.97); border-color: var(--sc-rule); background: var(--carbon-2); }
-.is-held .figure:not(.is-on) :is(.value, .label) { color: var(--waiting); }
+.holds .figure { transition-property: opacity, transform, border-color, background-color; }
+.holds :is(.identity-ledger, .figure, .wiki-group) :is(dt, dd, .value, .label, span) { transition: color 0.4s ease; }
+.holds .identity-ledger > div:not(.is-on) :is(dt, dd) { color: var(--waiting); }
+.holds .identity-ledger > .is-now :is(dt, dd) { color: var(--sc-text); }
+.holds .figure:not(.is-on) { transform: scale(0.97); border-color: var(--sc-rule); background: var(--carbon-2); }
+.holds .figure:not(.is-on) :is(.value, .label) { color: var(--waiting); }
 .figure.is-now .value { color: var(--sc-accent); }
 
 /* Wiki: groups arrive in turn. */
-.is-held .wiki-group:not(.is-on) { transform: translateY(16px); }
-.is-held .wiki-group:not(.is-on) :is(h3 span, a:not(:hover) span) { color: var(--waiting); }
+.holds .wiki-group:not(.is-on) { transform: translateY(16px); }
+.holds .wiki-group:not(.is-on) :is(h3 span, a:not(:hover) span) { color: var(--waiting); }
 
 /* A mark on the row or group that has just arrived. */
-.is-held .identity-ledger > div::after,
-.is-held .wiki-group h3::after {
+.holds .identity-ledger > div::after,
+.holds .wiki-group h3::after {
   content: "";
   position: absolute;
   left: 0;
@@ -2849,10 +3076,10 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.4s ease;
 }
 
-.is-held .wiki-group h3 { position: relative; }
+.holds .wiki-group h3 { position: relative; }
 
-.is-held .identity-ledger > .is-now::after,
-.is-held .wiki-group.is-now h3::after {
+.holds .identity-ledger > .is-now::after,
+.holds .wiki-group.is-now h3::after {
   transform: none;
   opacity: 1;
 }
@@ -2977,6 +3204,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
 
   .limits div:not(:last-child) { border-width: 0 0 1px; }
 
+  /* The label of the depth bar stands beside the loop while it stands still. */
+  .loop-figure { padding-right: 6px; }
+
   .run-index {
     display: none;
   }
@@ -3004,6 +3234,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   .motion-toggle { min-width: 132px; padding-inline: 8px; }
   .hero-actions .btn { font-size: 14px; }
   .btn--small { font-size: 13.5px; padding-inline: 8px; }
+  /* The label of the depth bar stands beside the words of the deep. */
+  .section > .container { width: calc(100% - 34px); margin-inline: 12px 22px; }
 }
 
 /* No room for the steps beside the buttons: they get a row of their own. */
@@ -3026,12 +3258,39 @@ nav a, .wordmark, .hero-actions a, .run-step a, .fixture-note a, .wiki-back a {
   }
 }
 
+/* On paper nothing stands still or waits: every scene shows its end (beforeprint in
+   site.js), and what moves in the water stays away. */
+@media print {
+  :is(.rays, .sun-low, .sun-fall, .grounds, .sealife, .bubbles, .snow, .depth-gauge, .motion-toggle, .stage-art, .run-edge),
+  .holds > .hold-stage > .hold-meter,
+  .grammar-tabs { display: none; }
+
+  .story-beat > div,
+  .has-reveal .reveal,
+  .has-reveal .reveal::before { opacity: 1 !important; transform: none !important; transition: none !important; }
+
+  /* A browser prints no grounds, but it does print shadows. */
+  .section { --foot: 0px; --sheet: none; }
+  .holds, .stands .story-grid { height: auto; }
+  .holds > .hold-stage, .story-pin, .story-stage, .stands .story-copy { position: static; }
+  .has-panel-min .grammar-panel[hidden] { display: block; }
+
+  .story-grid, .stands .story-copy { display: block; height: auto; padding-block: 0; }
+  .story-beat:nth-child(n) { min-height: 0; padding: 28px 0; }
+  :is(.bench, .story-stage, .story-beat, .section-head, .figure, tr) { break-inside: avoid; }
+  .stands .story-beat .depth-tag { position: static; }
+  .stands + #run { margin-top: 0; background: none; }
+}
+
 /* High contrast paints a plate behind each line of text. Tight display lines
    would cover each other. The prints go away. */
 @media (forced-colors: active) {
   :is(.sky, .boat, .rays, .sun-low, .sun-fall, .sealife, .sea-floor, .snow, .bubbles), #wiki::after { display: none; }
   .sc-end .sc-name { padding-bottom: 24px; }
   .sc-end .sc-crew a { height: auto; }
+  .depth-tag::before { forced-color-adjust: none; }
+  /* A ground of gradients is gone here, and First dive still covers the walkthrough. */
+  .stands + #run { background: Canvas; }
 
   .hero-copy h1,
   .story-beat h3,
