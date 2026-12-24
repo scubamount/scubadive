@@ -1793,16 +1793,22 @@ void main(){
 
     function layout() {
       const h = windowHeight(), wide = window.innerWidth >= 700;
-      /* Hold heading and content together when they fit; otherwise hold the content alone
-         and let the heading scroll past first. */
+      /* Hold heading and content together when they fit, if need be with less space between
+         their lines. Only when that is still too high, hold the content alone and let the
+         heading scroll past first. */
       const inside = ({ head, stage, track }, yes) => {
         if (head && (head.parentElement === stage) !== yes) yes ? stage.prepend(head) : track.before(head);
         return stage.offsetHeight;
       };
       holds.forEach(hold => {
         const { track, stage } = hold;
-        let height = inside(hold, true);
-        if (hold.head && height > h - 48) height = inside(hold, false);
+        let height;
+        for (const [head, tight] of [[true, false], [true, true], [false, false], [false, true]]) {
+          stage.classList.toggle("is-tight", tight);
+          if ($(".grammar-panel", stage)) reserve();
+          height = inside(hold, head || !hold.head);
+          if (height <= h - 48) break;
+        }
         const on = DEEP.matches && (wide ? hold.wide : hold.phone) && height <= h - 48;
         /* A scene that stops in the middle shows its end. */
         if (hold.on && !on) hold.play(stage, 1);
@@ -1810,6 +1816,10 @@ void main(){
         track.classList.toggle("holds", on);
         if (!hold.on) {
           inside(hold, true);
+          if (stage.classList.contains("is-tight")) {
+            stage.classList.remove("is-tight");
+            if ($(".grammar-panel", stage)) reserve();
+          }
           $all(".sc-mark", stage).forEach(mark => ink(mark, 1));
           return;
         }
@@ -1843,7 +1853,6 @@ void main(){
        scroll as soon as it gets shorter. */
     function settle() {
       document.body.style.minHeight = `${document.body.offsetHeight}px`;
-      reserve();
       layout();
       document.body.style.minHeight = "";
       update();

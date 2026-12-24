@@ -2982,6 +2982,14 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 
 .hold-stage > .section-head { margin-bottom: clamp(28px, 4vw, 48px); }
 
+/* In a low window the lines move closer, so that the heading can stay with its scene. */
+.hold-stage.is-tight > .section-head { margin-bottom: 24px; }
+.is-tight .grammar-panel { padding-top: 14px; }
+.is-tight .grammar-panel p { margin-bottom: 10px; }
+.is-tight .grammar-list li { padding-block: 7px; }
+.is-tight .wiki-group h3 { padding-bottom: 8px; }
+.is-tight .wiki-group a { padding-block: 6px 7px; }
+
 /* Hold meter: a thin depth line at the stage's left edge shows how far
    through the hold the reader is. */
 .hold-meter { display: none; }

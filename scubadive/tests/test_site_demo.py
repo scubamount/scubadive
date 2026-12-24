@@ -657,6 +657,36 @@ def test_scenes_hold_and_rest_on_their_result(width, height):
         browser.close()
 
 
+@pytest.mark.parametrize("width,height", [(1512, 790), (1280, 720), (1024, 768)])
+def test_a_scene_keeps_its_heading_in_the_window(width, height):
+    playwright = pytest.importorskip("playwright.sync_api")
+    base = "http://127.0.0.1/scubadive/"
+    with playwright.sync_playwright() as p:
+        chrome = os.environ.get("SCUBADIVE_TEST_BROWSER", p.chromium.executable_path)
+        if not Path(chrome).is_file():
+            pytest.skip("Install Playwright Chromium or set SCUBADIVE_TEST_BROWSER")
+        browser = p.chromium.launch(executable_path=chrome, headless=True)
+        page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="no-preference")
+        page.route("**/*", lambda route: route.fulfill(
+            path=build_site.DIST / route.request.url.removeprefix(base)
+        ) if route.request.url.startswith(base) else route.abort())
+        page.goto(base + "index.html")
+        page.evaluate("document.fonts.ready.then(() => true)")
+        page.wait_for_selector(".run-edge .sc-glow", state="attached")
+        # In the middle of each scene, is its heading whole in the window, and all of the scene with it?
+        for zone in ("language", "inside", "evidence", "wiki"):
+            seen = page.evaluate("""async zone => {
+                const track = document.querySelector(`#${zone} .holds`), stage = track.firstElementChild;
+                track.scrollIntoView({ behavior: 'instant' });
+                window.scrollBy({ top: (track.offsetHeight - stage.offsetHeight) / 2, behavior: 'instant' });
+                await new Promise(done => setTimeout(done, 300));
+                const of = el => el.getBoundingClientRect(), whole = box => box.top >= 0 && box.bottom <= innerHeight;
+                return [whole(of(document.querySelector(`#${zone} h2`))), whole(of(stage))];
+            }""", zone)
+            assert seen == [True, True], zone
+        browser.close()
+
+
 @pytest.mark.parametrize("width,height", [(1440, 900), (1280, 720), (390, 844), (375, 667)])
 def test_a_fast_scroll_still_sees_every_result(width, height):
     playwright = pytest.importorskip("playwright.sync_api")

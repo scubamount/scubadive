@@ -2,7 +2,7 @@
 
 Generated inventory of test modules and test functions under
 `scubadive/tests/`. Run them with `python3 -m pytest scubadive/tests -q`.
-Test functions: **241**. Parameterized cases and skips depend on the run.
+Test functions: **242**. Parameterized cases and skips depend on the run.
 
 
 ## `scubadive/tests/test_cli_server.py` (9 functions)
@@ -244,7 +244,7 @@ Test functions: **241**. Parameterized cases and skips depend on the run.
 - `test_trusted_http_fixture_supplies_changed_observations_only_to_model`
 - `test_task_commands_change_the_external_store_and_survive_reopen`
 
-## `scubadive/tests/test_site_demo.py` (23 functions)
+## `scubadive/tests/test_site_demo.py` (24 functions)
 
 - `test_export_reaches_documents_only_after_save`
 - `test_visual_assistance_never_clicks_or_changes_the_report`
@@ -263,6 +263,7 @@ Test functions: **241**. Parameterized cases and skips depend on the run.
 - `test_replay_in_browser`
 - `test_page_comes_to_rest_softly_at_both_ends`
 - `test_scenes_hold_and_rest_on_their_result`
+- `test_a_scene_keeps_its_heading_in_the_window`
 - `test_a_fast_scroll_still_sees_every_result`
 - `test_the_keyboard_and_the_links_find_their_place`
 - `test_a_link_and_a_turned_phone_find_their_place_in_a_scene`
