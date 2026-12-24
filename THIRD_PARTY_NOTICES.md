@@ -24,6 +24,10 @@ Host Grotesk and Martian Mono are under the SIL Open Font License 1.1.
 Their licence texts are in design-system/fonts/.
 ```
 
+`diver.js` holds distance functions of [Inigo Quilez](https://iquilezles.org/articles/), under the
+MIT License. The text is in [`THIRD-PARTY.txt`](site/assets/THIRD-PARTY.txt), beside the script and
+on the site.
+
 ## Host Grotesk and Martian Mono
 
 The two typefaces in `site/assets/fonts/` are under the SIL Open Font License 1.1. Their

@@ -1,7 +1,7 @@
 {
   "design": "Scuba Labs / Flame Carbon 1.1.0",
   "source": "https://github.com/scubamount/scuba-labs",
-  "commit": "7c63b680f4abe69451243257a6a607b757701c62",
+  "commit": "d890973c223214bf85b38dd577646633632cc5db",
   "project": "scubadive",
   "files": {
     "site/assets/tokens.css": "tokens.css",
@@ -21,7 +21,8 @@
     "docs/brand/badge-dark.svg": "icons/scubadive/badge-dark.svg",
     "docs/brand/flags.json": "flags.json",
     "docs/brand/manifest.json": "manifest.json",
-    "docs/brand/github-header.png": "templates/scubadive/github-header.png"
+    "docs/brand/github-header.png": "templates/scubadive/github-header.png",
+    "site/assets/THIRD-PARTY.txt": "THIRD-PARTY.txt"
   },
   "sha256": {
     "site/assets/tokens.css": "d0d6723a16479225ef18d196921505a6bc130d6a7ea10c35938626eda3f526e7",
@@ -32,7 +33,7 @@
     "site/assets/favicon.svg": "95218051a94386034681c886b716cc6d772bf97797f104c03f8de3673166d059",
     "site/assets/favicon-32.png": "3ded06e7572c2362b5ff10fb68f3e1818cf306b59444f42e98f51d246f9da468",
     "site/assets/touch-icon.png": "f16f9e65c537c1a41f4443337033977b6d390544091e71a814638590bb7728ab",
-    "site/assets/diver.js": "af9464f3344886630138773582fa1fc9b2c9d09bd0e4fe71358385567b6f8d67",
+    "site/assets/diver.js": "182c41a408dfbdb46132eb439bde24f10fbbc2cd66b797aaf4b9b947fd313a69",
     "site/assets/drip.js": "f388c9fb0102ba977b72bd756582fa3f1f054cd11c14347d0262bae883a94a4a",
     "site/assets/crew.js": "667484fbfb7cf9a45eee4b744ba40138ce4372294eeb4d18257a7540cf95bf36",
     "site/assets/crew.css": "f8c56801740bb4827bf8b57447be0576e93aa90fafe44f55fba7e127658e8501",
@@ -40,7 +41,8 @@
     "site/assets/crew-dark.png": "0ba26bcaec372ae2871c8acc1dda78340bf5314793d2918cf108d7a084cfdd2d",
     "docs/brand/badge-dark.svg": "83a8f702e2e84a942e7e6cfba3dc3319ce2209416a6bcf2b14f56993934a1f84",
     "docs/brand/flags.json": "db643d3c14d5ac3e6c20688edcd9d0f494baa0b241d8252b73762e2601655def",
-    "docs/brand/manifest.json": "e00a00aa7fd4fcd7edc28913e5479e5f496ee84704fe1b3543035f62fca88553",
-    "docs/brand/github-header.png": "b43e777c50b9f8c3c3bcae3d0752606a06e2757f415a1acb2ee3d2a0e4f4c48f"
+    "docs/brand/manifest.json": "ad8b57513fdf5f6a739db3112fac68a7f96e7f44e86302eb218d22ff510d1e04",
+    "docs/brand/github-header.png": "b43e777c50b9f8c3c3bcae3d0752606a06e2757f415a1acb2ee3d2a0e4f4c48f",
+    "site/assets/THIRD-PARTY.txt": "f7895527f796e600e34c49a79a6764c66cfa6aa8117c389fe5123b32f115a2ed"
   }
 }
