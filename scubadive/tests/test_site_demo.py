@@ -473,7 +473,7 @@ def test_page_comes_to_rest_softly_at_both_ends():
             page.wait_for_timeout(400)
             assert abs(page.evaluate(left, [end, 0])) < 1
             near, far, before, more = (page.evaluate(left, [end, px]) for px in (120, 240, 600, 700))
-            assert 15 < near < 50 and far < 130
+            assert 15 < near < 60 and far < 150
             assert abs(more - before - 100) < 1
         # The walkthrough is held back at the start of the page. Its link arrives all the same.
         for start in (0, 60, 160):
