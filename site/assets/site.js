@@ -11,6 +11,11 @@
     return Array.from((scope || document).querySelectorAll(selector));
   }
 
+  /* Where an element is on the page. Near both ends the page is held back while it
+     comes to rest (see crew.css), and that does not count. */
+  const held = el => parseFloat(getComputedStyle(el.closest(".sc-start, .sc-stop") || root).translate.split(" ")[1]) || 0;
+  const pageTop = el => el.getBoundingClientRect().top + window.scrollY - held(el);
+
   /* A cell of a print is a whole number of dots of the screen, or some columns come
      out thicker at 125% and 150%. The style sheet gets the two sizes too. */
   const cellOf = size => {
@@ -275,6 +280,15 @@
   function initWalkthrough() {
     const story = $("#walkthrough");
     if (!story) return;
+    /* A browser goes to where a target is drawn. The story is held back while the page
+       is at its start, so its link counts that in. */
+    $all('a[href="#walkthrough"]').forEach(link => link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+      window.scrollTo({ top: pageTop(story) });
+      story.focus({ preventScroll: true });
+    }));
     const beats = $all(".story-beat", story);
     const viewport = $(".viewport", story);
     const cursor = $(".demo-cursor", viewport);
@@ -349,7 +363,7 @@
           return {
             zone,
             depth: Number(zone.dataset.depth),
-            y: mark.getBoundingClientRect().top + window.scrollY,
+            y: pageTop(mark),
           };
         })
         .sort((a, b) => a.y - b.y);
@@ -915,7 +929,6 @@ void main(){
     }
     const floor = $("#inside");
     const token = name => getComputedStyle(root).getPropertyValue(name).trim();
-    const pageTop = el => el.getBoundingClientRect().top + scrollY;
     let drawn = "", plate = null;
 
     /* The corners of a piece: its side (0 left, 1 right, 2 the middle of its point)
@@ -1025,7 +1038,7 @@ void main(){
           level: [1, 0.85 + 0.15 * part(22), 0.25 + 0.65 * part(7, 0.45)],
         };
       };
-      const from = Math.round(scrollY / cell), to = from + view, width = Math.ceil(page[0] / cell);
+      const from = Math.round((scrollY - held(zones[0])) / cell), to = from + view, width = Math.ceil(page[0] / cell);
       rays.forEach(({ firstChild: el }, n) => {
         const first = Math.floor(tops[n] / cell), last = Math.ceil(edges[n] / cell);
         if (from > last || to < first) return;

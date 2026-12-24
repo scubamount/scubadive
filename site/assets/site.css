@@ -242,6 +242,8 @@ p,
 .home .site-header {
   position: relative;
   isolation: isolate;
+  /* The page is longer by this at its start (crew.css), and the way up ends above it. */
+  scroll-margin-top: var(--sc-start, 0px);
   border-bottom: 0;
   padding-bottom: calc(30px + var(--air));
 }

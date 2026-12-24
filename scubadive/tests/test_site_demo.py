@@ -446,6 +446,47 @@ def test_replay_in_browser(width, height):
         browser.close()
 
 
+def test_page_comes_to_rest_softly_at_both_ends():
+    playwright = pytest.importorskip("playwright.sync_api")
+    base = "http://127.0.0.1/scubadive/"
+    # How far the first or the last block is from its place at rest, with this much scroll left.
+    left = """async ([end, scroll]) => {
+        const all = document.documentElement.scrollHeight - innerHeight;
+        scrollTo({top: end ? all - scroll : scroll, behavior: "instant"});
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return end ? document.querySelector("footer").getBoundingClientRect().bottom - innerHeight
+                   : -document.querySelector(".site-header").getBoundingClientRect().top;
+    }"""
+    with playwright.sync_playwright() as p:
+        chrome = os.environ.get("SCUBADIVE_TEST_BROWSER", p.chromium.executable_path)
+        if not Path(chrome).is_file():
+            pytest.skip("Install Playwright Chromium or set SCUBADIVE_TEST_BROWSER")
+        browser = p.chromium.launch(executable_path=chrome, headless=True)
+        page = browser.new_page(viewport={"width": 1280, "height": 800}, reduced_motion="no-preference")
+        page.route("**/*", lambda route: route.fulfill(
+            path=build_site.DIST / route.request.url.removeprefix(base)
+        ) if route.request.url.startswith(base) else route.abort())
+        page.goto(base + "index.html")
+        page.evaluate("document.fonts.ready.then(() => true)")
+        for end in (False, True):
+            page.evaluate(left, [end, 0])
+            page.wait_for_timeout(400)
+            assert abs(page.evaluate(left, [end, 0])) < 1
+            near, far, before, more = (page.evaluate(left, [end, px]) for px in (120, 240, 600, 700))
+            assert 15 < near < 50 and far < 130
+            assert abs(more - before - 100) < 1
+        # The walkthrough is held back at the start of the page. Its link arrives all the same.
+        for start in (0, 60, 160):
+            page.evaluate("y => scrollTo({top: y, behavior: 'instant'})", start)
+            page.locator(".hero-actions a").first.click()
+            page.wait_for_function("Math.abs(document.querySelector('#walkthrough').getBoundingClientRect().top) < 2")
+            assert page.evaluate("document.activeElement.id") == "walkthrough"
+        page.emulate_media(reduced_motion="reduce")
+        assert page.evaluate("getComputedStyle(document.body).paddingBlock") == "0px"
+        assert abs(page.evaluate(left, [False, 120]) - 120) < 1
+        browser.close()
+
+
 def test_walkthrough_and_hyperframes_share_export_frames():
     from tools.export_walkthrough import composition
 

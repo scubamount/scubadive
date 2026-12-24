@@ -810,7 +810,7 @@ def page_shell(
     page_url = SITE_URL if out_rel == "index.html" else SITE_URL + out_rel
     # The home page starts in the air, and ends on the rocks where the crew stands.
     # The other pages have the rocks alone.
-    sky = crew_css = crew_js = ""
+    sky = crew_css = crew_js = start = stop = ""
     rocks = '\n<div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>'
     if body_class == "home":
         # The sun stands behind all swells, and the boat between them.
@@ -823,8 +823,10 @@ def page_shell(
         crew_css = f'\n  <link rel="stylesheet" href="{root}assets/crew.css">'
         crew_js = f'\n<script src="{root}assets/crew.js" type="module"></script>'
         rocks = ""
+        # It also comes to rest softly at both ends (see crew.css).
+        start, stop = " sc-start", " sc-stop"
     nav = f"""
-<header class="site-header" id="top">{sky}
+<header class="site-header{start}" id="top">{sky}
   <div class="container">
     <a class="wordmark" href="{root}index.html" aria-label="Scubadive home">{badge_svg()}<span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
@@ -839,7 +841,7 @@ def page_shell(
   </div>
 </header>"""
     footer = f"""{rocks}
-<footer class="site-footer">
+<footer class="site-footer{stop}">
   <div class="container">
     <p>Scubadive is a clean-room Python desktop agent. MIT licensed.</p>
     <nav aria-label="Footer">
@@ -972,7 +974,7 @@ def build_walkthrough(trace: dict[str, Any]) -> str:
           </div>
         </article>""")
     return f"""
-<section id="walkthrough" tabindex="-1" data-depth="5" aria-labelledby="walkthrough-title">
+<section class="sc-start" id="walkthrough" tabindex="-1" data-depth="5" aria-labelledby="walkthrough-title">
   <h2 class="visually-hidden" id="walkthrough-title">Export a report as a PDF</h2>
   <div class="container story-grid">
     <div class="story-pin">
@@ -1021,7 +1023,7 @@ def build_index(
     hero = f"""
 <main id="main">
 <div class="depth-gauge" aria-hidden="true"><output>00 m</output><div class="scale">{scale}</div><div class="marker"></div><span class="gauge-ata">1.0 ata</span><span class="gauge-alert">Ascend slowly</span></div>
-<section class="hero" data-depth="0">
+<section class="hero sc-start" data-depth="0">
   <div class="container hero-grid">
     <div class="hero-copy">
       {depth_tag(0, "Surface")}
@@ -1257,7 +1259,7 @@ def build_index(
         return f'<div class="wiki-group"><h3><span>{html.escape(title)}</span></h3><ul>{"".join(items)}</ul></div>'
 
     wiki = f"""
-<section class="section" id="wiki" data-depth="40" aria-labelledby="wiki-title">
+<section class="section sc-stop" id="wiki" data-depth="40" aria-labelledby="wiki-title">
   <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container">
     <div class="section-head">
