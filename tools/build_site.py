@@ -754,9 +754,9 @@ CREW = {
     "scuba-os": "https://scubaos.pages.dev/",
     "scubadive": SITE_URL,
     "agent-inflight": "https://scubamount.github.io/agent-inflight/",
-    "sco-core": "https://scuba-sc.github.io/sco-core/",
-    "sc-offline": "https://github.com/scuba-sc/sc-offline",
-    "scuba-sc": "https://github.com/scuba-sc",
+    "scuba-replay": "https://github.com/scubamount/scuba-replay",
+    "scuba-filter": "https://github.com/scubamount/scuba-filter",
+    "model-mesh": "https://github.com/scubamount/model-mesh",
 }
 
 

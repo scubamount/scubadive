@@ -158,9 +158,9 @@ def test_last_screen_links_the_family_on_the_home_page_only():
         ("https://scubaos.pages.dev/", "Scuba OS"),
         ("https://scubamount.github.io/scubadive/", "Scubadive"),
         ("https://scubamount.github.io/agent-inflight/", "Agent Inflight"),
-        ("https://scuba-sc.github.io/sco-core/", "SCO Core"),
-        ("https://github.com/scuba-sc/sc-offline", "SC Offline"),
-        ("https://github.com/scuba-sc", "Scuba-SC"),
+        ("https://github.com/scubamount/scuba-replay", "Scuba Replay"),
+        ("https://github.com/scubamount/scuba-filter", "Scuba Filter"),
+        ("https://github.com/scubamount/model-mesh", "Model Mesh"),
     ]
     assert re.findall(r'aria-current="page">([^<]+)<', crew[1]) == ["Scubadive"]
     assert page.index('id="wiki"') < crew.start() < page.index("<footer")
