@@ -15,10 +15,13 @@ Scubadive needs Python 3.11 or newer and nothing else.
 | Route | Command |
 | --- | --- |
 | One file, no install | Download `scubadive-VERSION.pyz` from the [latest release](https://github.com/scubamount/scubadive/releases/latest), then `python3 scubadive-VERSION.pyz doctor` |
-| pipx or uv | `pipx install scubadive` or `uv tool install scubadive` (from PyPI once published; until then use the wheel from the release) |
+| pipx or uv | `pipx install git+https://github.com/scubamount/scubadive` or `uv tool install git+https://github.com/scubamount/scubadive` |
 | From a checkout | `python3 -m pip install .` |
 
-For live input on macOS, add the Quartz bindings: `pip install 'scubadive[macos]'`.
+For live input on macOS, add the Quartz bindings: install
+`'scubadive[macos] @ git+https://github.com/scubamount/scubadive'` with pipx or uv,
+or `'.[macos]'` from a checkout. The single file needs `pyobjc-framework-Quartz`
+in the Python that runs it.
 
 Then ask your machine what it is missing:
 

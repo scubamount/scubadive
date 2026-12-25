@@ -90,7 +90,7 @@ def _linux_checks() -> list[Check]:
 def _mac_checks() -> list[Check]:
     return [
         Check("PyObjC Quartz", find_spec("Quartz") is not None, "pointer, keys and displays",
-              "pip install 'scubadive[macos]'"),
+              "Add pyobjc-framework-Quartz to this Python; see README, Install."),
         Check("screencapture", _tool("screencapture"), "screenshots", "Ships with macOS."),
         Check("permissions", True, "not checked here",
               "Grant Accessibility and Screen Recording to your terminal in System Settings."),
