@@ -99,9 +99,9 @@ def build_reference_symbols() -> str:
     lines = [
         "# Reference: symbols",
         "",
-        "Generated index of every module, class, and function in `scubadive/`",
-        "(excluding tests). Signatures are shown in Python form. Line numbers",
-        "refer to the source file at generation time.",
+        "Generated index of every module, class, and public function or method",
+        "in `scubadive/` (excluding tests). Signatures are shown in Python form.",
+        "Line numbers refer to the source file at generation time.",
         "",
     ]
     for path in module_files():
@@ -149,10 +149,11 @@ def build_reference_errors() -> str:
     lines = [
         "# Reference: error strings",
         "",
-        "Every string literal passed to `raise` in the package, grouped by",
-        "module, with line numbers. These are the user-visible error strings",
-        "that the executor, parser, drawing store, protocol, and model layers",
-        "produce; tests assert many of them verbatim.",
+        "The string literal that each `raise` in the package passes first,",
+        "grouped by module, with line numbers. Messages joined from several",
+        "strings are not listed, and `ProtocolError` shows its code. These are",
+        "the user-visible error strings that the executor, parser, drawing store,",
+        "protocol, and model layers produce; tests assert many of them verbatim.",
         "",
     ]
     seen: set[str] = set()
@@ -321,6 +322,7 @@ def build_reference_config() -> str:
         "| `SCUBADIVE_DATA_DIR` | Default data directory (contains `scubadive.sqlite3`) |",
         "| `SCUBADIVE_PLATFORM` | Override detection only. Does not enable native input or capture. |",
         "| `SCUBADIVE_MODEL_API_KEY` | Set for command models when an API key is configured |",
+        "| `SCUBADIVE_IMAGE` | Set for command models when a request has an image: path of a temporary PNG |",
         "| `OPENAI_BASE_URL` | Fallback base URL for `openai-compatible` models |",
         "",
         f"Default data dir: `{DEFAULT_DATA_DIR}` (or `$SCUBADIVE_DATA_DIR` when set)",

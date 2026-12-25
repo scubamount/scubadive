@@ -11,14 +11,14 @@ X11, ported onto the current engine, plus a first packaged release.
   `gnome-screenshot` (grim is wlroots-only), geometry comes from XWayland's
   `xrandr`, and input and text go through `ydotool`. Text is sent on stdin, so
   it is typed literally and stays out of the process list. ydotool cannot read
-  the pointer back, so relative moves, plain clicks and scrolls need an
+  the pointer back, so relative moves and plain left clicks need an
   absolute `move` or `click X,Y` first, and live review requires explicit
   coordinates there. Hyprland is unchanged.
 - A missing `ydotoold` is now an error that names the daemon. ydotool 1.x
   exits 0 in that case, so before this every click failed silently.
 - Double- and triple-clicks are one helper call with a 60 ms gap, on Wayland
   and X11, so apps see one gesture.
-- Wheel scrolling works on KDE and GNOME Wayland.
+- Wheel scrolling works on KDE and GNOME Wayland with `exec --live`.
 
 **Windows**
 

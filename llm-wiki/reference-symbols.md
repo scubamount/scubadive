@@ -1,8 +1,8 @@
 # Reference: symbols
 
-Generated index of every module, class, and function in `scubadive/`
-(excluding tests). Signatures are shown in Python form. Line numbers
-refer to the source file at generation time.
+Generated index of every module, class, and public function or method
+in `scubadive/` (excluding tests). Signatures are shown in Python form.
+Line numbers refer to the source file at generation time.
 
 ## `scubadive.__init__`
 
@@ -334,7 +334,7 @@ Source: `scubadive/platforms/base.py` (module docstring: Platform abstraction: e
 
 ## `scubadive.platforms.linux`
 
-Source: `scubadive/platforms/linux.py` (module docstring: Linux input and capture for X11 and Hyprland sessions.)
+Source: `scubadive/platforms/linux.py` (module docstring: Linux input and capture for X11 and for Hyprland, KDE and GNOME on Wayland.)
 
 ### `class LinuxPlatform`
 

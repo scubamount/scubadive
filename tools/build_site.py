@@ -67,7 +67,7 @@ ROLE_OVERRIDES = {
     "scubadive/platforms/__init__.py": "Platform detection and factory",
     "scubadive/platforms/base.py": "Platform protocol, capabilities, MemoryPlatform",
     "scubadive/platforms/macos.py": "Quartz input, screencapture PNGs and AppKit image clipboard",
-    "scubadive/platforms/linux.py": "ydotool and grim on Wayland, xdotool on X11",
+    "scubadive/platforms/linux.py": "ydotool on Wayland (Hyprland, KDE, GNOME), xdotool on X11",
     "scubadive/platforms/wsl.py": "PowerShell and User32 interop",
     "scubadive/platforms/windows.py": "Windows capability profile over the WSL backend",
 }
@@ -158,7 +158,7 @@ GRAMMAR = [
         "Ink",
         "A separate ink layer per canvas. Tool sizes run from @1 to @10000.",
         [
-            ("pen2..pen7 [COLOR] [SIZE|@N] down|move|up X,Y ...", "Marker pens"),
+            ("pen2..pen7 [COLOR] [@N] down|move|up X,Y ...", "Marker pens"),
             ("text1 [COLOR] [SIZE] X,Y:TEXT", "Only text1 accepts text"),
             (
                 "eraser move X,Y ...",
@@ -1090,7 +1090,7 @@ def build_index(
         )
     limits = [
         (
-            "Longest command",
+            "Longest reply",
             f"{Config.max_command_bytes:,} bytes",
         ),
         ("Longest message", f"{MAX_EVENT_BYTES:,} bytes"),
@@ -1098,7 +1098,7 @@ def build_index(
         ("Pen size", "@1 to @10000"),
         ("Longest wait", f"{cmd_mod.MAX_WAIT_SECONDS / 3600:.0f} hours"),
         (
-            "Pointer speeds",
+            "Speed presets",
             " / ".join(f"{int(v)}" for v in SPEED_PRESETS.values()) + " pt/s",
         ),
     ]

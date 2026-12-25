@@ -39,13 +39,17 @@ FINDINGS.md            findings about the original app
 rea-evidence/          raw analysis artifacts (strings, reflection, Mach-O, xrefs)
 docs/PROTOCOL.md       observable wire/command/store contract
 docs/ARCHITECTURE.md   implementation walkthrough
+DESIGN.md              design of the project site
 scubadive/             clean-room package (stdlib only)
 scubadive/platforms/   per-OS backends
 scubadive/tests/       pytest tests and offline fixtures
 tools/build_wiki.py    regenerates the generated pages of this wiki
+tools/build_site.py    builds the project site into site/dist/
 tools/findrefs.py      ARM64 code-reference scanner used for RE
 examples/config.toml   sample user-model configuration
 llm-wiki/              this wiki
+site/                  assets and pages of the project site
+.github/workflows/     checks, project site and release
 ```
 
 ## Design principles

@@ -9,46 +9,46 @@
       "sha256": "9f738842c51ef11f719fd5cc15c2529706261ca3312d74238a84395ac490fc37"
     },
     {
-      "bytes": 3970,
+      "bytes": 4199,
       "curated": true,
       "description": "What the project is, how it is laid out, and how to run it.",
       "path": "overview.md",
-      "sha256": "56b7e692ae19e2f7b35a4b7bf5470a217f20936009298e752583196f1b7b84ca"
+      "sha256": "f061797a4f1b4350a7271c853ed5ec926545273449bc8ec48e2afa527d99954e"
     },
     {
-      "bytes": 3663,
+      "bytes": 3704,
       "curated": true,
       "description": "How an LLM/agent should read this wiki and use the package.",
       "path": "agent-guide.md",
-      "sha256": "b35e24d397f7282ed9f18913c73f7082e1b5bd4369b85b936c4dcdb6f2a08036"
+      "sha256": "2ea6453ed1d173cac27258c4f4c92d68b9b3d6c3928df9fa69f1388e02f3c8d0"
     },
     {
-      "bytes": 7175,
+      "bytes": 7310,
       "curated": true,
       "description": "Module map, data flow, and the session loop.",
       "path": "architecture.md",
-      "sha256": "d0f32b0f55fa44c77cd44db6ada01c9b6f9aaef2b1057e4bec7062024706c825"
+      "sha256": "be4c0fc65a0eba838a6840e9716f67b5379908cffaf7907f0ddeb39dddb46d29"
     },
     {
-      "bytes": 7995,
+      "bytes": 8092,
       "curated": true,
       "description": "The line-based desktop command language and its semantics.",
       "path": "command-language.md",
-      "sha256": "9d7d926098b559394b2e3106b31acb91c969a86cfa7651d7e4c19f0ec7c31e4f"
+      "sha256": "a481cf79cb7cdacb664ef9efeba97265634cfd93b1730ee4786e3980077173c5"
     },
     {
-      "bytes": 3253,
+      "bytes": 3367,
       "curated": true,
       "description": "User-supplied model providers and how to configure or add one.",
       "path": "models.md",
-      "sha256": "ce96f31c225ff00b551640aa192901c9da92d1100bbdfb31b8bb33a00dd457b8"
+      "sha256": "d21c52e1c10ef6586fac0f177c3f80eb9e4ed32c2ffb0159cdca620a6728277f"
     },
     {
-      "bytes": 4578,
+      "bytes": 4656,
       "curated": true,
       "description": "What each platform needs, and what has been tested on it.",
       "path": "platforms.md",
-      "sha256": "7926c056db00b06b112d4ca35a74383c952b8a16ab3d2892c39b1bd19015134e"
+      "sha256": "9d674bee3a0f067bf60aa26c84782bbcabd68c7f13c2c59e79aeafb812022aa2"
     },
     {
       "bytes": 7683,
@@ -72,11 +72,11 @@
       "sha256": "ea9d3d6b200235f0057bbd26d7dff379ffd0891a33d143bc231922fa983d181c"
     },
     {
-      "bytes": 2512,
+      "bytes": 2612,
       "curated": false,
       "description": "Auto-generated Config / ModelSpec fields and defaults.",
       "path": "reference-config.md",
-      "sha256": "b2b05a1e4e7c8529910f9fe9bb1811a48e8afb94b2be2742c4880de72db636a1"
+      "sha256": "a40a4b866a65f6a3b5893334f2164e5103c4789b386f542aa80217a64fa639af"
     },
     {
       "bytes": 1749,
@@ -86,18 +86,18 @@
       "sha256": "9c99c559d85c5372a510f23eaa983ced4489cc5af64c700d551030bfd4657818"
     },
     {
-      "bytes": 16687,
+      "bytes": 16787,
       "curated": false,
       "description": "Auto-generated user-facing error strings with source locations.",
       "path": "reference-errors.md",
-      "sha256": "4f3b83e7a46b9c4036b2b50f189ef97e73c8c7d0e66473d5ecafe5ac34640d1f"
+      "sha256": "1fa8d8f8feeda1b13fe688127044716224bd5e1b5ab0915bec85bd9bde44b047"
     },
     {
-      "bytes": 24724,
+      "bytes": 24762,
       "curated": false,
       "description": "Auto-generated module, class, and function index with docstrings.",
       "path": "reference-symbols.md",
-      "sha256": "70054f4dae1789f46ed11856b3a4fd5f0d68b42a4be6022fd8c6f249b42cdcc1"
+      "sha256": "0f035a6019c806dad8cb237f3a241ce0ffdf12611af65090ff8f4f3dd3a0ed80"
     },
     {
       "bytes": 3535,

@@ -1,4 +1,4 @@
-"""Linux input and capture for X11 and Hyprland sessions."""
+"""Linux input and capture for X11 and for Hyprland, KDE and GNOME on Wayland."""
 
 from __future__ import annotations
 

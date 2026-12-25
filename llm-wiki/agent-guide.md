@@ -22,7 +22,7 @@ the same bytes on every run.
 - **Do not change error strings casually.** They mirror the original app and
   are asserted in `scubadive/tests/`. See `reference-errors.md`.
 - **Keep it stdlib-only** (`pyproject.toml` has `dependencies = []`). Optional
-  external tools (`ffmpeg`, `screencapture`, `osascript`, `ydotool`, `grim`,
+  external tools (`ffmpeg`, `screencapture`, `ydotool`, `grim`,
   `powershell.exe`, PyObjC) must fail visibly when unavailable.
 - **No OpenAI code or assets.** Behavior and wording follow `FINDINGS.md` and
   `docs/PROTOCOL.md`.
@@ -33,11 +33,13 @@ the same bytes on every run.
   python3 -m pytest scubadive/tests -q
   python3 -m compileall -q scubadive
   python3 tools/build_wiki.py --check
+  python3 tools/build_site.py --check
   ```
-- **If you change the CLI, config dataclasses, event tuples, schema, error
-  strings, or tests**, regenerate the wiki:
+- **If you change the source, the tests or a guide**, regenerate the wiki,
+  then the site:
   ```sh
   python3 tools/build_wiki.py
+  python3 tools/build_site.py
   ```
   Curated pages (this file, overview, architecture, command-language, models,
   platforms, recipes, glossary) are edited by hand.
@@ -45,7 +47,7 @@ the same bytes on every run.
 ## Quick facts agents get wrong
 
 - `move` uses `X,Y` with commas; relative uses explicit signs (`move +10,-5`).
-  Drawing commands use a single four-value tuple (`line 0,0,10,10`).
+  `platter`, `rect` and `line` take a single four-value tuple (`line 0,0,10,10`).
 - `click X,Y` moves first. A **plain left click** on a drawing dismisses it and
   returns `{"dismissed": [...], "message": "Dismissed annotation."}` and does
   **not** send the click to the OS.

@@ -23,6 +23,7 @@ scubadive/
   codec.py             PCM/Opus, Annex B AVC/HEVC, frame-token estimate
   records.py           action metadata and non-executing playback
   cli.py               argparse CLI, input review, recording and replay
+  doctor.py            helpers for live input and capture, with each fix
   server.py            stdlib HTTP engine (ThreadingHTTPServer)
   platforms/
     __init__.py        detect_platform, get_platform, has_tool
@@ -95,9 +96,10 @@ on failure. The session closes only a store it created.
   to the confirm point and clicks (`"completed"`). `confirm cancel` returns
   `{"cancelled": true}`.
 - Pointer timing in `_move_duration_ms`: explicit speed uses
-  `distance/speed*1000` (speed > 3000 immediate); preset `fast` is immediate;
-  other presets use `base * log1p(distance/600)/ln(2)` where
-  `base = 600/preset*1000` ms.
+  `distance/speed*1000` (speed > 3000 immediate). Without a speed, the
+  `cursor_speed` preset `fast` is immediate and the others use
+  `base * log1p(distance/600)/ln(2)` where `base = 600/preset*1000` ms.
+  The result reports the time. Native adapters place the pointer at once.
 - Screenshots append to `screenshots` and increment `screenshot_counter`;
   native region commands require a crop from the source. A simulated capture
   on the memory backend contains no pixels.
@@ -132,8 +134,9 @@ on failure. The session closes only a store it created.
 - `EchoModel` reads `spec.extra["replies"]` (popped) or `spec.extra["reply"]`.
 - `OpenAICompatibleModel` POSTs JSON to `<base>/chat/completions`
   (`_messages_to_openai` converts `image` messages to `image_url` data URLs),
-  applies `temperature`, merges `spec.extra` keys except echo keys, resolves
-  the API key (`api_key` then `api_key_env`), and maps errors to `ModelError`.
+  applies `temperature`, merges `spec.extra` keys except `timeout` and the echo
+  keys, resolves the API key (`api_key` then `api_key_env`), and maps errors to
+  `ModelError`.
 - `CommandModel` runs `spec.command` with a JSON prompt payload on stdin and
   returns stdout; `ScriptModel` calls a Python callable.
 - `ChatModel` is a dataclass with `spec` and `complete`; `ModelResponse` is
@@ -163,7 +166,7 @@ and lifecycle (`create_task`, `get_task`, `list_tasks`, `save_task`,
 `finish_task`, `delete_task`), notes (`set_note/get_note/list_notes/
 delete_note/clear_memory`), history (`append_history` with
 `<session>/window0/itemNNNNNN` ids, `history()`), and `snapshot()`. `state`
-revision increments on every mutation via `_bump_state`.
+revision increments on every change of a task via `_bump_state`.
 
 ## Interfaces
 
@@ -190,6 +193,8 @@ revision increments on every mutation via `_bump_state`.
 - Codec/drawings/protocol tests (`test_codec_drawings_protocol.py`).
 - CLI/HTTP tests (`test_cli_server.py`).
 - Dry-run platform tests (`test_platforms.py`).
+- Live review, native adapters, records, session lifecycle, wiki and site
+  (`llm-wiki/reference-tests.md` lists every module and test).
 
 `tools/smoke_install.py` checks an installed wheel outside the source tree.
 `tools/smoke_x11.py` requires an isolated virtual X server. A dry run or an

@@ -59,7 +59,7 @@
   <article class="wiki-article">
     <p class="wiki-back"><a href="../index.html#wiki">Back to the wiki index</a></p>
     <h1 id="reference-error-strings">Reference: error strings</h1>
-<p>Every string literal passed to <code>raise</code> in the package, grouped by module, with line numbers. These are the user-visible error strings that the executor, parser, drawing store, protocol, and model layers produce; tests assert many of them verbatim.</p>
+<p>The string literal that each <code>raise</code> in the package passes first, grouped by module, with line numbers. Messages joined from several strings are not listed, and <code>ProtocolError</code> shows its code. These are the user-visible error strings that the executor, parser, drawing store, protocol, and model layers produce; tests assert many of them verbatim.</p>
 <h2 id="scubadive-cli"><code>scubadive.cli</code></h2>
 <ul><li>L97: <code>Native input requires --live. Omit --platform for rehearsal.</code></li><li>L101: <code>Select a native platform for --live or --vision.</code></li><li>L126: <code>For literal capture commands use exec --live --vision.</code></li><li>L170: <code>Configure a model or use --model echo for the offline demo.</code></li><li>L173: <code>The echo ID is reserved for the offline demo.</code></li><li>L181: <code>The echo demo cannot use live input or vision.</code></li><li>L183: <code>Live model actions require an interactive terminal for review.</code></li><li>L219: <code>A request is required.</code></li></ul>
 <h2 id="scubadive-codec"><code>scubadive.codec</code></h2>
