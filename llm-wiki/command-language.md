@@ -34,9 +34,10 @@ Rules:
 | `drag X1,Y1 X2,Y2 ... [left\|right\|middle] [SPEED]` | Down at start, move through points, up |
 | `scroll DY[,DX]` | Integer pixels. Zero on both axes is a local no-op. |
 
-Timing: explicit SPEED → `distance/speed*1000` ms; speed > 3000 or preset
-`fast` → immediate; presets otherwise logarithmic calibrated at 600 points
-(`base * log1p(distance/600)/ln(2)`).
+Timing: explicit SPEED, also a preset name → `distance/speed*1000` ms;
+speed > 3000 → immediate; no SPEED → `balanced`, logarithmic, calibrated at
+600 points (`base * log1p(distance/600)/ln(2)`). The result of `move` reports
+the time as `duration_ms`. Native adapters place the pointer at once.
 
 Plain **left single click** on a drawing: dismisses the annotation under the
 pointer, returns `{"dismissed": [...], "message": "Dismissed annotation."}`
@@ -124,7 +125,7 @@ canvas raises `... exists on both the desktop and a canvas. Use unique drawing I
 ## Ink
 
 ```
-pen2..pen7 [COLOR] [SIZE|@N] down|move|up X,Y ...
+pen2..pen7 [COLOR] [@N] down|move|up X,Y ...
 text1 [COLOR] [SIZE] X,Y:TEXT
 eraser move X,Y ...
 selection copy | cut | paste [X,Y]
@@ -154,4 +155,4 @@ cutting.`, `Copy or cut ink on this display before pasting.` Strokes errors:
 - `cli.cmd_parse --strict` uses the strict path; `--width/--height` enable
   picture validation.
 
-See `reference-errors.md` for the exhaustive literal error list.
+See `reference-errors.md` for the literal error strings.

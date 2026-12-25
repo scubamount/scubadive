@@ -19,7 +19,7 @@ reply = "circle 80,60,12 red\nclick 80,60\nclick 80,60"
 [[models]]
 id = "local"
 provider = "openai-compatible"
-model = "qwen2.5-vl:7b"
+model = "qwen2.5vl:7b"
 base_url = "http://localhost:11434/v1"
 # api_key_env = "OLLAMA_API_KEY"
 temperature = 0.2

@@ -38,7 +38,7 @@ Engine -> client (`scubadive.protocol.SERVER_EVENTS`):
 | `computer.commands` | Line-based desktop commands for the client to execute. |
 | `computer.command.results` | Execution results (`commandType`, `command`, `ok`, `error`). |
 | `memory.history.page` | History page chunk. |
-| `session.closed` | Close code/reason. |
+| `session.closed` | Close code/reason. A name of this package, not in the evidence. |
 
 Error codes observed: `oversized`, `invalid_json`, `invalid_event`,
 `unsupported_event`, `too_many_canvases`, `revision_conflict`,
@@ -70,8 +70,9 @@ move +DX,-DY [SPEED]
 desktop point/second. Omit SPEED to use the current preset. Ordinary moves on
 a local capture target use logarithmic timing calibrated to the presets at 600
 points; timed moves with an explicit SPEED use distance / speed. Moves above
-the fast rate happen immediately. Absolute coordinates must be inside the
-picture; a relative move must end inside a display.
+the fast rate happen immediately. The result reports the time as `duration_ms`;
+native adapters place the pointer at once. Absolute coordinates must be inside
+the picture; a relative move must end inside a display.
 
 ### Mouse
 
@@ -178,7 +179,7 @@ label   X,Y [COLOR] [style STYLE | size N] [font "NAME"] [emphasized] [id NAME] 
 ### Ink
 
 ```
-pen2..pen7 [COLOR] [SIZE|@N] down|move|up X,Y ...
+pen2..pen7 [COLOR] [@N] down|move|up X,Y ...
 text1 [COLOR] [SIZE] X,Y:TEXT
 eraser move X,Y ...
 selection copy | cut | paste [X,Y]

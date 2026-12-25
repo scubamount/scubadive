@@ -14,7 +14,7 @@ Clean-room module map for `scubadive/`. Every module is stdlib-only.
    (system prompt)      │  session.py  │─────▶│  store.py    │ TaskStore (SQLite)
                         │  Session     │      └──────────────┘
                         └──┬───────┬───┘
-       commands.py ───────▶│       │◀───── protocol.py (event vocabulary)
+       commands.py ───────▶│       │
        geometry.py         ▼       ▼
                     ┌──────────┐  ┌──────────────┐
                     │executor.py│ │ platforms/   │ Platform backends
@@ -24,9 +24,9 @@ Clean-room module map for `scubadive/`. Every module is stdlib-only.
                          ▼
                     drawings.py  (glass nodes, canvases, ink)
 
-   cli.py ─▶ commands / executor / session / server
+   cli.py ─▶ commands / executor / session / server / records / doctor
    server.py ─▶ Session over HTTP (stdlib ThreadingHTTPServer)
-   codec.py: standalone media helpers (no internal deps)
+   protocol.py, codec.py: standalone event and media helpers (no internal deps)
 ```
 
 ## Data flow of one turn (`Session.send`)
@@ -79,11 +79,14 @@ is strict; `parse_reply` is lenient and returns `(commands, error)`.
 
 ### Pointer timing
 
-- Explicit SPEED: `distance / speed * 1000` ms; speed > 3000 pt/s (fast) is
-  immediate.
-- Preset (`deliberate`=600, `balanced`=1200, `fast`=3000): `fast` is
-  immediate; otherwise `base * log1p(distance/600)/log(2)` where
- `base = 600/preset*1000` ms, logarithmic timing calibrated at 600 points.
+- Explicit SPEED, also a preset name: `distance / speed * 1000` ms;
+  speed > 3000 pt/s is immediate.
+- No SPEED, preset `cursor_speed` (`deliberate`=600, `balanced`=1200,
+  `fast`=3000): `fast` is immediate; otherwise
+  `base * log1p(distance/600)/log(2)` where `base = 600/preset*1000` ms,
+  logarithmic timing calibrated at 600 points.
+- The result reports the time as `duration_ms`. Native adapters place the
+  pointer at once.
 
 ## Drawings (`DrawingStore`)
 
@@ -124,7 +127,7 @@ backend that records actions instead of touching the OS.
 
 ## Interfaces
 
-- **CLI** (`cli.py`): `platforms, models, parse, exec, run, replay, prompt, serve`.
+- **CLI** (`cli.py`): `doctor, platforms, models, parse, exec, run, replay, prompt, serve`.
   `parse`/`exec` accept text from argv or stdin and expand literal `\n` into
   line breaks when the argument contains no real newline.
 - **HTTP** (`server.py`): `GET /health`, `GET /v1/models`, `POST /v1/session`,

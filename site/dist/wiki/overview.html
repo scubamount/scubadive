@@ -71,13 +71,17 @@ python3 -m scubadive replay two-clicks.jsonl</code></pre>
 rea-evidence/          raw analysis artifacts (strings, reflection, Mach-O, xrefs)
 docs/PROTOCOL.md       observable wire/command/store contract
 docs/ARCHITECTURE.md   implementation walkthrough
+DESIGN.md              design of the project site
 scubadive/             clean-room package (stdlib only)
 scubadive/platforms/   per-OS backends
 scubadive/tests/       pytest tests and offline fixtures
 tools/build_wiki.py    regenerates the generated pages of this wiki
+tools/build_site.py    builds the project site into site/dist/
 tools/findrefs.py      ARM64 code-reference scanner used for RE
 examples/config.toml   sample user-model configuration
-llm-wiki/              this wiki</code></pre>
+llm-wiki/              this wiki
+site/                  assets and pages of the project site
+.github/workflows/     checks, project site and release</code></pre>
 <h2 id="design-principles">Design principles</h2>
 <ul><li><strong>Clean-room</strong>: original code and wording; no OpenAI code or assets. Observed error strings and limits are reproduced because they are the contract.</li><li><strong>Stdlib only</strong>: <code>urllib</code>, <code>sqlite3</code>, <code>subprocess</code>, <code>http.server</code>, <code>json</code>, <code>tomllib</code>, <code>dataclasses</code>. <code>ffmpeg</code> is optional (Opus helpers only). PyObjC Quartz is needed for the native macOS adapter.</li><li><strong>Pluggable models</strong>: any OpenAI-compatible endpoint, local CLI, Python callable, or the offline echo model.</li><li><strong>Testable offline</strong>: <code>MemoryPlatform</code> records simulated input; the echo model makes end-to-end tests deterministic.</li></ul>
 <h2 id="known-omissions-out-of-clean-room-scope">Known omissions (out of clean-room scope)</h2>

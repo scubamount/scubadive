@@ -46,6 +46,7 @@ Dataclass fields and defaults from `scubadive.config`.
 | `SCUBADIVE_DATA_DIR` | Default data directory (contains `scubadive.sqlite3`) |
 | `SCUBADIVE_PLATFORM` | Override detection only. Does not enable native input or capture. |
 | `SCUBADIVE_MODEL_API_KEY` | Set for command models when an API key is configured |
+| `SCUBADIVE_IMAGE` | Set for command models when a request has an image: path of a temporary PNG |
 | `OPENAI_BASE_URL` | Fallback base URL for `openai-compatible` models |
 
 Default data dir: `~/.local/share/scubadive` (or `$SCUBADIVE_DATA_DIR` when set)

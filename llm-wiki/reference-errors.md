@@ -1,9 +1,10 @@
 # Reference: error strings
 
-Every string literal passed to `raise` in the package, grouped by
-module, with line numbers. These are the user-visible error strings
-that the executor, parser, drawing store, protocol, and model layers
-produce; tests assert many of them verbatim.
+The string literal that each `raise` in the package passes first,
+grouped by module, with line numbers. Messages joined from several
+strings are not listed, and `ProtocolError` shows its code. These are
+the user-visible error strings that the executor, parser, drawing store,
+protocol, and model layers produce; tests assert many of them verbatim.
 
 ## `scubadive.cli`
 

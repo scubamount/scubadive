@@ -43,10 +43,11 @@ parts. A request containing an image does not prove the model used it.
 
 Use only a program you trust. It runs with the caller's permissions and inherits
 the process environment. Rehearsal does not sandbox the provider. It receives
-JSON on stdin: `model`, `messages`, `prompt` and `reasoning`. Each message has
-`role` and `content`; optional `name` and `image` carry a name and base64 PNG.
-The `prompt` string contains text only. Write one desktop command per line to
-stdout. A nonzero exit is a provider error.
+JSON on stdin: `model`, `messages`, `prompt`, `reasoning` and `image_path`. Each
+message has `role` and `content`; optional `name` and `image` carry a name and
+base64 PNG. The `prompt` string contains text only. `image_path`, also in
+`$SCUBADIVE_IMAGE`, is a temporary PNG of the newest image, or null without one.
+Write one desktop command per line to stdout. A nonzero exit is a provider error.
 
 ### Python model
 
@@ -60,4 +61,4 @@ See the [session example](recipes.md) and [configuration reference](reference-co
 2. Register its name in `ModelRegistry.get` (map to your class).
 3. Add a test in `scubadive/tests/test_models.py` (local `HTTPServer` fixture
    pattern avoids network).
-4. Re-run `python3 tools/build_wiki.py` if you changed `ModelSpec`/`Config`.
+4. Run `python3 tools/build_wiki.py`, then `python3 tools/build_site.py`.
