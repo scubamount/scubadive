@@ -122,6 +122,9 @@ def test_prints_have_the_colours_of_their_ground():
     assert prints["floor-far-crew"] == prints["floor-mid-crew"] == {ink, carbon}
     assert prints["floor-far"] == prints["floor-mid"] == prints["floor-near"] == {ink, white}
     assert carbon in prints["minnow-d"]
+    # The snow is never white, and only the sparks at the floor have the Flame of living light.
+    flecks = {name: prints.pop(name) for name in ("snow-far", "snow-mid", "snow-near", "sparks")}
+    assert flecks == {"snow-far": {"525456", "8e9194"}, "snow-mid": {"525456", "8e9194"}, "snow-near": {"525456", "8e9194"}, "sparks": {flame}}
     assert all(white in tones for name, tones in prints.items() if not name.endswith(("-sun", "-crew")) and name != "sun")
 
 
@@ -138,6 +141,9 @@ def test_prints_fit_the_style_sheet():
     assert all(size[name] == size[name.removesuffix("-sun").removesuffix("-crew")] for name in size)
     assert {size[f"floor-{layer}"] for layer in ("far", "mid", "near")} == {(640, 100)}
     assert set(re.findall(r'url\("prints/([\w-]+)\.png"\)', css)) == set(size)
+    # Each layer of the snow falls by the height of its tile, so its loop has no seam.
+    falls = re.findall(r"--fall: (\d+)px; --steps: (\d+);.*?url\(\"prints/(snow-\w+)\.png", css)
+    assert len(falls) == 3 and all(size[name][1] == int(fall) == int(steps) for fall, steps, name in falls)
     script = (build_site.ASSETS / "site.js").read_text(encoding="utf-8")
     kinds = {kind for group in re.findall(r"kind: \[([^\]]+)\]", script) for kind in re.findall(r'"([\w-]+)"', group)}
     assert kinds == {kind for kind, *_ in strips}

@@ -86,13 +86,37 @@
   document.body.append(ruler);
   const windowHeight = () => ruler.offsetHeight || innerHeight;
 
+  /* What follows the scroll shares one frame: first everybody measures, then everybody
+     changes something. Otherwise each change makes the browser lay out the page again for
+     the next one that measures. */
+  const due = new Map();
+  let turn = 0;
+  function inFrame(measure, change) {
+    due.set(measure, change);
+    turn ||= requestAnimationFrame(() => {
+      turn = 0;
+      const all = [...due];
+      due.clear();
+      const found = all.map(([measure]) => measure());
+      all.forEach(([, change], i) => change(found[i]));
+    });
+  }
+
+  /* A value that is there already is not written again. */
+  const put = (el, name, value) => {
+    if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+  };
+  const say = (el, text) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+
   /* The words of the walkthrough while they stand still: their labels, title and text, each as
      left, top, right and bottom. parts is the place in their box, and place() the one on the
      page, which changes with the scroll. */
   let standing = null;
 
   /* The marker runs over its words, from 0 to 1. */
-  const ink = (mark, v) => mark?.style.setProperty("--sc-ink", `${(v * 100).toFixed(1)}%`);
+  const ink = (mark, v) => mark && put(mark, "--sc-ink", `${(v * 100).toFixed(1)}%`);
 
   /* A cell of a print is a whole number of dots of the screen, or some columns come
      out thicker at 125% and 150%. The style sheet gets the two sizes too. */
@@ -372,14 +396,14 @@
       window.addEventListener("load", () => document.fonts.ready.then(() => window.scrollTo({ top: pageTop(story), behavior: "instant" })));
     }
     const beats = $all(".story-beat", story), grid = $(".story-grid", story), copy = $(".story-copy", story);
-    const viewport = $(".viewport", story);
+    const viewport = $(".viewport", story), rings = $(".stage-art", story);
     const cursor = $(".demo-cursor", viewport);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     /* Where each step begins on the way. The last one shows the result for the rest of it. */
     const STARTS = [0, 0.2, 0.4, 0.6], follow = follower(STARTS.map(start => [start, start + 0.09]));
     /* The first beat is active in the markup. It must not slide in while the
        gauge measures where its depth tag stands. */
-    let frame, current = beats[0], stands = false;
+    let current = beats[0], stands = false;
 
     function show(beat) {
       if (beat === current) return;
@@ -418,28 +442,37 @@
       window.dispatchEvent(new Event("scubadive:layout"));
     }
 
-    function draw() {
-      frame = null;
+    function measure() {
       const bounds = story.getBoundingClientRect();
-      if (bounds.top > innerHeight || bounds.bottom < 0) return;
-      const high = copy.offsetHeight;
+      if (bounds.top > innerHeight || bounds.bottom < 0) return null;
+      const line = innerHeight * (matchMedia("(max-width: 799px)").matches ? 0.77 : 0.5);
+      return {
+        bounds, high: copy.offsetHeight, long: grid.offsetHeight,
+        beat: stands ? null : beats.find(item => item.getBoundingClientRect().bottom > line) || beats.at(-1),
+      };
+    }
+
+    function draw(found) {
+      if (!found) return;
+      const { bounds, high, long, beat } = found;
       if (stands) {
         /* At the end of the way it all stands there a little longer, and then the next part covers it. */
-        const way = grid.offsetHeight - high * (2 + REST), p = follow(-bounds.top / way, way);
+        const way = long - high * (2 + REST), p = follow(-bounds.top / way, way);
         const step = STARTS.findLastIndex(start => start <= p);
         show(beats[step]);
         ink($(".sc-mark", current), share(p, STARTS[step] + 0.03, STARTS[step] + 0.09));
         if (follow.busy) update();
       } else {
-        const line = innerHeight * (matchMedia("(max-width: 799px)").matches ? 0.77 : 0.5);
-        show(beats.find(item => item.getBoundingClientRect().bottom > line) || beats.at(-1));
+        show(beat);
       }
       const travel = Math.max(1, bounds.height - (stands ? 2 * high : innerHeight));
-      story.style.setProperty("--drift", reduced.matches ? "0px" : `${(share(-bounds.top / travel) - 0.5) * 110}px`);
+      const drift = reduced.matches ? 0 : (share(-bounds.top / travel) - 0.5) * 110;
+      put(rings, "--drift", `${drift}px`);
+      put(viewport, "--drift", `${drift * -0.16}px`);
     }
 
     function update() {
-      if (!frame) frame = requestAnimationFrame(draw);
+      inFrame(measure, draw);
     }
     function settle() {
       stand();
@@ -454,7 +487,7 @@
     window.addEventListener("beforeprint", () => show(beats.at(-1)));
     window.addEventListener("afterprint", update);
     stand();
-    draw();
+    draw(measure());
   }
 
   /* Depth gauge: reads the depth of the section at the middle of the viewport
@@ -478,12 +511,12 @@
     const zones = $all("[data-depth]");
     if (!gauge || !zones.length) return;
     const readout = $("output", gauge);
-    const ata = $(".gauge-ata", gauge);
+    const ata = $(".gauge-ata", gauge), marker = $(".marker", gauge);
     const deepest = Math.max(...zones.map(z => Number(z.dataset.depth)));
     const sign = document.createElement("span");
     sign.className = "gauge-zone";
     gauge.append(sign);
-    let frame, alarm, signTimer, anchors = [];
+    let alarm, signTimer, anchors = [];
     let last = { depth: 0, time: performance.now() };
     let shown = null;
 
@@ -534,9 +567,7 @@
       signTimer = window.setTimeout(() => gauge.classList.remove("is-new-zone"), 2600);
     }
 
-    function draw() {
-      frame = null;
-      const { depth, at } = measure();
+    function draw({ depth, at }) {
       const now = performance.now();
       const seconds = Math.max(0.016, (now - last.time) / 1000);
       const ascent = (last.depth - depth) / seconds;
@@ -546,14 +577,14 @@
         window.clearTimeout(alarm);
         alarm = window.setTimeout(() => gauge.classList.remove("is-fast"), 1400);
       }
-      gauge.style.setProperty("--dive", (depth / deepest).toFixed(4));
-      readout.textContent = `${String(Math.round(depth)).padStart(2, "0")} m`;
-      if (ata) ata.textContent = `${(1 + depth / 10).toFixed(1)} ata`;
+      put(marker, "--dive", (depth / deepest).toFixed(4));
+      say(readout, `${String(Math.round(depth)).padStart(2, "0")} m`);
+      if (ata) say(ata, `${(1 + depth / 10).toFixed(1)} ata`);
       announce(at);
     }
 
     function update() {
-      if (!frame) frame = requestAnimationFrame(draw);
+      inFrame(measure, draw);
     }
     function relocate() {
       locate();
@@ -565,7 +596,7 @@
     window.addEventListener("load", relocate);
     window.addEventListener("scubadive:layout", relocate);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relocate);
-    draw();
+    draw(measure());
   }
 
   /* Sonar: when a section comes into view, its depth tag pings, its rule
@@ -750,6 +781,14 @@
         }
         layer.append(animal);
         const mover = { animal, item, time, zone, jelly };
+        if (!jelly) {
+          /* A zone is much higher than the window. This stands still in the lane of a swimmer,
+             as high as its school, and says whether anybody can see the lane. */
+          mover.lane = document.createElement("b");
+          mover.lane.className = "lane";
+          mover.lane.style.setProperty("--y", `var(--lane-${lane})`);
+          layer.append(mover.lane);
+        }
         movers.push(mover);
         /* The same school once more, in ink, in a window that has the outline of the
            sun (see initSun). Both copies start and rest together. */
@@ -801,6 +840,11 @@
     let frame = 0;
     window.addEventListener("resize", () => { frame ||= requestAnimationFrame(() => { frame = 0; tune(); }); });
     pauseOutOfView(layers);
+    const lanes = movers.filter(mover => mover.lane);
+    pauseOutOfView(lanes.map(mover => mover.lane), at => {
+      const { animal, shade } = lanes.find(mover => mover.lane === at);
+      return shade ? [animal, shade] : [animal];
+    });
   }
 
   /* The light: one fan of shafts from a sun above the top-left corner, in
@@ -915,8 +959,10 @@ void main(){
      graphics card. */
   let light = null;
 
-  /* Returns null where WebGL 2 is missing or a shader does not compile. */
-  function lightPrinter(again) {
+  /* Returns null where WebGL 2 is missing. The page never waits for the two programs: until
+     they are built nothing is drawn, and then ready() is called. Where one cannot be built,
+     failed() is. */
+  function lightPrinter({ again, ready, failed }) {
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: false, antialias: false, preserveDrawingBuffer: true });
     if (!gl) return null;
@@ -924,19 +970,18 @@ void main(){
       const s = gl.createShader(type);
       gl.shaderSource(s, source);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       return s;
     };
-    const program = (vertex, fragment, names) => {
+    const program = (vertex, fragment) => {
       const p = gl.createProgram();
       gl.attachShader(p, shader(gl.VERTEX_SHADER, vertex));
       gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment));
       gl.bindAttribLocation(p, 0, "spot");
       gl.bindAttribLocation(p, 1, "kind");
       gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-      return { p, u: Object.fromEntries(names.map(n => [n, gl.getUniformLocation(p, n)])) };
+      return { p };
     };
+    const places = (program, names) => { program.u = Object.fromEntries(names.map(n => [n, gl.getUniformLocation(program.p, n)])); };
     const texture = filter => {
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
@@ -944,10 +989,30 @@ void main(){
         .forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
       return t;
     };
-    let shafts, dots, tones, words, side, corners, count;
+    let shafts, dots, tones, words, side, corners, count, built = false, timer = 0;
+    /* A question about a program that is not built yet makes the page stand still. The
+       extension says without waiting whether it is. */
+    function ask() {
+      if (gl.isContextLost()) return;
+      const later = gl.getExtension("KHR_parallel_shader_compile");
+      if (later && [shafts, dots].some(({ p }) => !gl.getProgramParameter(p, later.COMPLETION_STATUS_KHR))) {
+        timer = setTimeout(ask, 16);
+        return;
+      }
+      if ([shafts, dots].some(({ p }) => !gl.getProgramParameter(p, gl.LINK_STATUS))) {
+        if (!gl.isContextLost()) failed();
+        return;
+      }
+      places(shafts, ["sun", "view", "turn", "level", "top", "cell"]);
+      places(dots, ["tones", "words", "view", "page", "label", "title", "text", "top", "cell", "water", "time"]);
+      built = true;
+      ready();
+    }
     function make() {
-      shafts = program(SHAFTS, TONE, ["sun", "view", "turn", "level", "top", "cell"]);
-      dots = program(WHOLE, DOTS, ["tones", "words", "view", "page", "label", "title", "text", "top", "cell", "water", "time"]);
+      built = false;
+      clearTimeout(timer);
+      shafts = program(SHAFTS, TONE);
+      dots = program(WHOLE, DOTS);
       tones = texture(gl.NEAREST);
       words = texture(gl.LINEAR);
       side = gl.createFramebuffer();
@@ -958,13 +1023,10 @@ void main(){
       gl.blendFunc(gl.ONE, gl.ONE);
       count = 0;
       canvas.width = canvas.height = 0;
+      timer = setTimeout(ask);
     }
     const numbers = ({ u }, all) => Object.entries(all).forEach(([k, v]) => (Array.isArray(v) ? gl[`uniform${v.length}f`](u[k], ...v) : gl.uniform1f(u[k], v)));
-    try {
-      make();
-    } catch {
-      return null;
-    }
+    make();
     canvas.addEventListener("webglcontextlost", event => event.preventDefault());
     canvas.addEventListener("webglcontextrestored", () => { make(); again(); });
     /* Firefox gives the name of the graphics card at once, the others only through the extension. */
@@ -984,7 +1046,7 @@ void main(){
       /* One slice of the page: width and height in cells, from the row top. */
       draw(to, { width, height, top, cell, sun, turn, level, page, water, time, still: [label, title, text] }) {
         /* The last print stays while the context is lost. */
-        if (gl.isContextLost()) return;
+        if (!built || gl.isContextLost()) return;
         gl.bindTexture(gl.TEXTURE_2D, tones);
         if (canvas.width < width || canvas.height < height) {
           canvas.width = Math.max(canvas.width, width);
@@ -1033,14 +1095,23 @@ void main(){
     }));
   }
 
-  function initRays() {
+  function initRays(able = true) {
     const zones = $all("[data-depth]").filter(zone => Number(zone.dataset.depth) < 25);
     if (!zones.length) return;
-    const print = light = lightPrinter(() => {
-      drawn = "";
-      place();
-      window.dispatchEvent(new Event("scubadive:light"));
-    });
+    const print = light = able ? lightPrinter({
+      again() {
+        drawn = "";
+        place();
+        window.dispatchEvent(new Event("scubadive:light"));
+      },
+      ready: () => show(),
+      /* The drawn light takes the place of the print, and the grounds lie on it as always. */
+      failed() {
+        rays.forEach(el => el.remove());
+        initRays(false);
+        zones.forEach(zone => $(":scope > .guide-light", zone).after(...$all(":scope > .grounds", zone)));
+      },
+    }) : null;
     root.classList.toggle("has-print", Boolean(print));
     root.classList.toggle("sun-stands", Boolean(print) && location.protocol !== "file:");
     const layer = (name, parts) => zones.map(zone => {
@@ -1163,25 +1234,28 @@ void main(){
 
     /* Each zone on the screen shows its slice of the light. The slice reaches
        further than the window, and moves on when the scroll comes near its end. */
-    function show(force = true) {
+    const look = () => ({ at: scrollY - held(zones[0]), still: standing?.place() ?? NOWHERE, words: !print.soft && Boolean(standing?.seen()) });
+    function show(force = true, { at, still, words } = look()) {
       if (!plate) return;
-      const { cell, page, tops, edges } = plate, view = Math.ceil(innerHeight / cell), more = Math.round(view * 0.4);
+      /* While words stand still there is a new print in each frame, so the slice needs little
+         beyond the window, and a smaller one costs less. */
+      const { cell, page, tops, edges } = plate, view = Math.ceil(innerHeight / cell), more = Math.round(view * (words ? 0.12 : 0.4));
       let now;
       const tide = () => {
         const time = swell() / 1000, part = (length, at = 0.5) => swing((time % length) / length, at), degree = Math.PI / 180;
         return {
-          ...plate, time, still: standing?.place() ?? NOWHERE,
+          ...plate, time, still,
           turn: [(2.8 * part(34) - 1.4) * degree, (1.2 - 2.4 * part(22)) * degree, (0.8 * part(7, 0.55) - 0.4) * degree],
           level: [1, 0.85 + 0.15 * part(22), 0.25 + 0.65 * part(7, 0.45)],
         };
       };
-      const from = Math.round((scrollY - held(zones[0])) / cell), to = from + view, width = Math.ceil(page[0] / cell);
+      const from = Math.round(at / cell), to = from + view, width = Math.ceil(page[0] / cell);
       rays.forEach(({ firstChild: el }, n) => {
         const first = Math.floor(tops[n] / cell), last = Math.ceil(edges[n] / cell);
         if (from > last || to < first) return;
         const height = Math.min(last - first, view + 2 * more), near = more / 3;
         let top = Number(el.dataset.top ?? NaN);
-        const fits = top <= Math.max(first, from - near) && top + height >= Math.min(last, to + near);
+        const fits = height === el.height && top <= Math.max(first, from - near) && top + height >= Math.min(last, to + near);
         if (fits && !force) return;
         if (!fits) {
           top = Math.max(first, Math.min(last - height, from - more));
@@ -1195,11 +1269,12 @@ void main(){
     if (print) {
       /* The light moves slowly, so ten prints a second are enough. */
       const seen = new Set(), still = window.matchMedia("(prefers-reduced-motion: reduce)");
-      let timer = 0, frame = 0;
+      let timer = 0;
+      const again = () => { show(true); run(); };
       const run = () => {
         clearTimeout(timer);
         if (resting() || still.matches || document.hidden || !seen.size || !rays[0].offsetParent) return;
-        timer = setTimeout(() => requestAnimationFrame(() => { show(); run(); }), 83);
+        timer = setTimeout(() => requestAnimationFrame(again), 83);
       };
       const watcher = new IntersectionObserver(entries => {
         entries.forEach(({ target, isIntersecting }) => { seen[isIntersecting ? "add" : "delete"](target); });
@@ -1208,7 +1283,8 @@ void main(){
       zones.forEach(zone => watcher.observe(zone));
       /* While words stand still, each step of the scroll needs a new print. Without a graphics
          card the ten prints a second do it. */
-      window.addEventListener("scroll", () => { frame ||= requestAnimationFrame(() => { frame = 0; show(!print.soft && Boolean(standing?.seen())); }); }, { passive: true });
+      const moved = found => show(found.words, found);
+      window.addEventListener("scroll", () => inFrame(look, moved), { passive: true });
       document.addEventListener("visibilitychange", run);
       window.addEventListener("scubadive:motion", run);
       still.addEventListener("change", run);
@@ -1304,21 +1380,30 @@ void main(){
     const flags = () => {
       const { left, top, width } = sun.getBoundingClientRect(), half = width / 2;
       const over = (x, y) => Math.hypot(x - left - half, y - top - half) < half && y - top < width * whole;
-      $all(".rig i", boat).forEach(flag => {
-        const q = flag.firstChild.getBoundingClientRect();
+      const rig = $all(".rig i", boat), places = rig.map(flag => flag.firstChild.getBoundingClientRect()), b = boat.getBoundingClientRect();
+      rig.forEach((flag, i) => {
+        const q = places[i];
         flag.classList.toggle("on-sun", over((q.left + q.right) / 2, (q.top + q.bottom) / 2));
       });
-      const b = boat.getBoundingClientRect();
       boat.classList.toggle("on-sun", over(b.left + b.width * 0.92, b.top + b.height * 0.65));
     };
     flags();
     window.addEventListener("resize", flags);
     window.addEventListener("load", flags);
-    let pour, letters;
+    let pour, letters, begun = false;
     try {
       const lines = await import("./drip.js");
       letters = lines.letters;
-      pour = lines.drip(() => wake());
+      /* The lines can come later than the page, because a program has to be built for them.
+         Until then the still print stands there. */
+      const able = await new Promise(done => {
+        pour = lines.drip(ok => {
+          done(ok !== false);
+          if (begun && ok !== false) wake(true);
+        });
+        if (pour?.ready !== false) done(true);
+      });
+      if (!able) pour = null;
     } catch {
       /* A page from file:// loads no modules. */
     }
@@ -1362,7 +1447,7 @@ void main(){
     const BETWEEN = 5, RAGGED = 20, PLACES = 300, HANG = { bleed: 1, rest: 0.15 };
     const now = { melt: 0, reach: 0, fall: 0, cover: 0, run: 0, hold: 1 };
     const trial = document.createElement("canvas"), read = trial.getContext("2d", { willReadFrequently: true });
-    let size, end = 0, last = 0, frame = 0, stale = false;
+    let size, end = 0, last = 0, frame = 0, stale = false, painted = null, version = 0, shown = "";
     /* Where the melt is (0 to 1, and from CLEAN on no line is left), where the scroll rested,
        and how far the melt went on by itself from there. */
     const CLEAN = 0.82;
@@ -1380,6 +1465,8 @@ void main(){
       };
       const second = box("h1 .mark");
       picture.width = picture.height = n;
+      painted = null;
+      shown = "";
       const full = row(h.bottom + innerHeight * 0.6);
       size = {
         cell, n, full, drop: full * 1.3, aside: 0, up: row(r.top + r.height / 2) - n / 2,
@@ -1428,7 +1515,7 @@ void main(){
       edge.height = 2;
       edge.getContext("2d").fillStyle = "#FF7839";
       edge.getContext("2d").fillRect(0, 0, wide, 2);
-      pour.draw(trial, edge, { width: wide, height: high, ...HANG, drop, only: 2 });
+      pour.draw(trial, edge, { width: wide, height: high, ...HANG, drop, only: 2, once: true });
       const cells = read.getImageData(0, 0, wide, high).data, long = Array.from({ length: wide }, (_, x) => {
         let y = 0;
         while (y < high && (y < 2 || cells[(y * wide + x) * 4 + 3])) y += 1;
@@ -1465,11 +1552,17 @@ void main(){
 
     /* The pattern belongs to the columns of a canvas. So each print is made on a sheet
        of its own that is wider by size.aside, with the disc in column shift. The part
-       from column from on goes to the page. */
-    const sheets = {};
+       from column from on goes to the page. All sheets have the width of the widest one:
+       drip.js keeps the lines of one width, and another one makes the page wait for the
+       graphics card. */
+    const sheets = {}, drawn = {};
     function print(name, to, { width = size.n, height, shift = 0, from = 0, top = size.up, ...options }) {
       const sheet = (sheets[name] ||= document.createElement("canvas")), c = to.getContext("2d"), left = size.aside;
-      pour.draw(sheet, picture, { ...HANG, live: true, drop: size.drop, ...options, width: left + from + width, height, at: [left + shift, top] });
+      /* The graphics card gets the disc again only when it has changed since the last print
+         on this sheet. */
+      const live = drawn[name] !== version;
+      drawn[name] = version;
+      pour.draw(sheet, picture, { ...HANG, live, drop: size.drop, ...options, width: left + size.n + 2 * BETWEEN, height, at: [left + shift, top] });
       if (to.width !== width || to.height !== height) Object.assign(to, { width, height });
       else if (name !== "more") c.clearRect(0, 0, width, height);
       c.drawImage(sheet, left + from, 0, width, height, 0, 0, width, height);
@@ -1477,9 +1570,16 @@ void main(){
 
     function draw() {
       /* All contexts of a page are lost together. The last print stays until they are back. */
-      if (light?.lost()) return;
+      if (light?.lost() || pour.ready === false) return;
+      /* Past the first moves the scroll goes on, and here nothing changes any more. */
+      const state = Object.values(now).join();
+      if (state === shown) return;
+      shown = state;
       const { cell, n, up, full, rest, words: [top, bottom] } = size, { melt, hold, ...pull } = now, height = Math.round(full + (rest - full) * hold);
-      paint(melt);
+      if (melt !== painted) {
+        paint(painted = melt);
+        version += 1;
+      }
       print("disc", disc, { ...pull, height: n, top: 0, cover: 1 });
       low.style.height = fall.style.height = `${height * cell}px`;
       print("low", low, { ...pull, width: n + 2 * BETWEEN, height, shift: BETWEEN, cover: 1, only: hold > 0.99 ? 1 : 0, hush: [height - bottom, height - top] });
@@ -1512,6 +1612,7 @@ void main(){
       let far = 0;
       for (const k in goal) { now[k] += (goal[k] - now[k]) * e; far += Math.abs(goal[k] - now[k]); }
       last = time;
+      if (far <= 0.003) Object.assign(now, goal);
       const there = 1 - smooth(now.melt * 1.5 - 0.25);
       if (Math.abs(there - whole) > 0.01 || (there !== whole && (there === 1 || !there))) {
         whole = there;
@@ -1521,7 +1622,13 @@ void main(){
       draw();
       if (far > 0.003 || runs) wake(); else last = 0;
     }
-    function wake() { frame ||= requestAnimationFrame(tick); }
+    function wake(anew = false) {
+      if (anew) {
+        shown = "";
+        painted = null;
+      }
+      frame ||= requestAnimationFrame(tick);
+    }
     /* Far below, the sun waits with a new size until it comes back. */
     function settle() {
       stale = scrollY >= end;
@@ -1535,6 +1642,7 @@ void main(){
     water.after(low);
     hero.append(fall);
     root.classList.add("has-sun");
+    begun = true;
     wake();
     window.addEventListener("scroll", () => {
       rests = false;
@@ -1548,7 +1656,7 @@ void main(){
     });
     window.addEventListener("resize", settle);
     window.addEventListener("load", settle);
-    window.addEventListener("scubadive:light", () => setTimeout(() => { if (scrollY < end) wake(); }, 250));
+    window.addEventListener("scubadive:light", () => setTimeout(() => { if (scrollY < end) wake(true); }, 250));
     still.addEventListener("change", settle);
     document.fonts?.ready.then(settle);
   }
@@ -1668,10 +1776,11 @@ void main(){
     });
   }
 
-  function pauseOutOfView(layers) {
+  /* Each of these rests while its place, or that of its layer, is far from the window. */
+  function pauseOutOfView(layers, whom = layer => [layer]) {
     if (!("IntersectionObserver" in window)) return;
     const watcher = new IntersectionObserver(entries => {
-      entries.forEach(entry => entry.target.classList.toggle("is-resting", !entry.isIntersecting));
+      entries.forEach(entry => whom(entry.target).forEach(el => el.classList.toggle("is-resting", !entry.isIntersecting)));
     }, { rootMargin: "240px 0px" });
     layers.forEach(layer => watcher.observe(layer));
   }
@@ -1712,7 +1821,7 @@ void main(){
   function playLoop(stage, p) {
     const loop = $(".loop-figure", stage);
     const items = $all("li", stage);
-    loop.style.setProperty("--draw", share(p, 0, 0.8).toFixed(3));
+    put($("ol", loop), "--draw", share(p, 0, 0.8).toFixed(3));
     const active = step(p, items.length, 0.6);
     items.forEach((li, i) => {
       li.classList.toggle("is-lit", i <= active);
@@ -1741,7 +1850,7 @@ void main(){
       if (!Number.isFinite(target)) return;
       const t = share(p, from + i * 0.1, from + i * 0.1 + 0.26);
       const n = Math.round(target * (1 - Math.pow(1 - t, 3)));
-      value.textContent = t >= 1 ? text : text.includes(",") ? n.toLocaleString("en-US") : String(n);
+      say(value, t >= 1 ? text : text.includes(",") ? n.toLocaleString("en-US") : String(n));
       figure.classList.toggle("is-on", t > 0);
       figure.classList.toggle("is-now", t > 0 && t < 1);
     });
@@ -1774,7 +1883,7 @@ void main(){
       track.append(stage);
       parts.forEach(part => stage.append(part));
       stage.append(meter);
-      holds.push({ phone: false, wide: true, ...spec, track, stage, head: parts.length > 1 ? parts[0] : null, on: false, follow: follower(spec.moves) });
+      holds.push({ phone: false, wide: true, ...spec, track, stage, meter, head: parts.length > 1 ? parts[0] : null, on: false, follow: follower(spec.moves) });
     });
     if (!holds.length) return;
 
@@ -1812,6 +1921,7 @@ void main(){
         const on = DEEP.matches && (wide ? hold.wide : hold.phone) && height <= h - 48;
         /* A scene that stops in the middle shows its end. */
         if (hold.on && !on) hold.play(stage, 1);
+        hold.shown = null;
         hold.on = on;
         track.classList.toggle("holds", on);
         if (!hold.on) {
@@ -1831,23 +1941,24 @@ void main(){
       window.dispatchEvent(new Event("scubadive:layout"));
     }
 
-    let frame = null;
-    function update() {
-      frame = null;
+    const measure = () => holds.map(hold => hold.on && hold.track.getBoundingClientRect());
+    function update(places) {
       let busy = false;
-      holds.forEach(hold => {
-        if (!hold.on) return;
-        const r = hold.track.getBoundingClientRect();
+      holds.forEach((hold, i) => {
+        const r = places[i];
+        if (!hold.on || !r) return;
         const p = hold.follow((hold.top - r.top) / hold.span, hold.span, r.top < innerHeight && r.bottom > 0);
-        hold.stage.style.setProperty("--hold", p.toFixed(3));
-        hold.play(hold.stage, p);
+        /* A scene that shows the same place again has nothing to change. */
+        if (p !== hold.shown) {
+          hold.shown = p;
+          put(hold.meter, "--hold", p.toFixed(3));
+          hold.play(hold.stage, p);
+        }
         busy ||= hold.follow.busy;
       });
       if (busy) schedule();
     }
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
+    const schedule = () => inFrame(measure, update);
 
     /* The page keeps its height meanwhile. Near its end, Firefox and Safari would move the
        scroll as soon as it gets shorter. */
@@ -1855,7 +1966,7 @@ void main(){
       document.body.style.minHeight = `${document.body.offsetHeight}px`;
       layout();
       document.body.style.minHeight = "";
-      update();
+      update(measure());
     }
     settle();
     let resizeFrame = null;
@@ -1867,7 +1978,11 @@ void main(){
     document.fonts?.ready.then(settle);
     window.addEventListener("scroll", schedule, { passive: true });
     onRest(() => { holds.forEach(hold => hold.follow.rest()); schedule(); });
-    window.addEventListener("beforeprint", () => holds.forEach(hold => hold.on && hold.play(hold.stage, 1)));
+    window.addEventListener("beforeprint", () => holds.forEach(hold => {
+      if (!hold.on) return;
+      hold.play(hold.stage, 1);
+      hold.shown = null;
+    }));
     window.addEventListener("afterprint", schedule);
   }
 
@@ -2011,59 +2126,62 @@ void main(){
     const heads = $all(".section .section-head");
     const cline = $(".thermocline");
     const rocks = $(".sea-floor");
-    let frame = null;
+    const track = loop && $("ol", loop);
+    /* Each heading with the plates behind it, which drift with it. */
+    const drifting = heads.map(head => ({ head, grounds: $(":scope > .grounds", head.closest(".section")), by: 0 }));
 
-    function update() {
-      frame = null;
-      const h = vh();
-      if (loop && !loop.closest(".holds")) {
-        const r = loop.getBoundingClientRect();
-        const p = clamp((h * 0.85 - r.top) / (h * 0.5));
-        loop.style.setProperty("--draw", p.toFixed(3));
-        loopItems.forEach((li, i) => li.classList.toggle("is-lit", p >= (i + 0.5) / loopItems.length));
-      }
+    function measure() {
+      const h = vh(), box = el => el.getBoundingClientRect();
+      const found = { h };
+      if (loop && !loop.closest(".holds")) found.loop = box(loop);
       if (index && runSteps) {
         /* The first step lights up as it comes in, and each other one when it gets to the
            top, where its link leads. */
-        let current = -1;
-        steps.forEach((step, i) => {
-          if (topOf(step) < (i ? Math.min(200, h * 0.3) : h * 0.5)) current = i;
-        });
-        indexItems.forEach((li, i) => li.classList.toggle("is-current", i === current));
+        found.current = steps.findLastIndex((step, i) => topOf(step) < (i ? Math.min(200, h * 0.3) : h * 0.5));
         /* The rail fills down to the marker of the step you are reading. */
-        const li = indexItems[current];
-        const fill = li ? (li.offsetTop + li.offsetHeight / 2) / Math.max(1, index.clientHeight) : 0;
-        index.style.setProperty("--progress", clamp(fill).toFixed(3));
+        const li = indexItems[found.current];
+        found.fill = li ? (li.offsetTop + li.offsetHeight / 2) / Math.max(1, index.clientHeight) : 0;
       }
-      heads.forEach(head => {
-        if (head.closest(".holds")) {
+      found.heads = heads.map(head => (head.closest(".holds") ? null : box(head)));
+      if (cline) found.cline = topOf(cline);
+      if (rocks) found.rocks = topOf(rocks);
+      return found;
+    }
+
+    function update({ h, loop: r, current, fill, heads: places, cline: water, rocks: floor }) {
+      if (r) {
+        const p = clamp((h * 0.85 - r.top) / (h * 0.5));
+        put(track, "--draw", p.toFixed(3));
+        loopItems.forEach((li, i) => li.classList.toggle("is-lit", p >= (i + 0.5) / loopItems.length));
+      }
+      if (index && runSteps) {
+        indexItems.forEach((li, i) => li.classList.toggle("is-current", i === current));
+        put(index, "--progress", clamp(fill).toFixed(3));
+      }
+      drifting.forEach((part, i) => {
+        const { head, grounds } = part, r = places[i];
+        if (!r) {
+          part.by = 0;
           head.style.removeProperty("--drift-y");
           return;
         }
-        const r = head.getBoundingClientRect();
         if (r.bottom < -100 || r.top > h + 100) return;
-        const drift = `${((r.top + r.height / 2 - h / 2) * -0.08).toFixed(1)}px`;
-        head.style.setProperty("--drift-y", drift);
+        /* The place of the heading has its last drift in it. Without that, one step finds the
+           drift where the heading comes to rest. */
+        part.by = Number(((r.top - part.by + r.height / 2 - h / 2) * -0.08 / 1.08).toFixed(1)) || 0;
+        put(head, "--drift-y", `${part.by}px`);
         /* Not on the section: every part of it would get a new style. */
-        $(":scope > .grounds", head.closest(".section"))?.style.setProperty("--drift-y", drift);
+        if (grounds) put(grounds, "--drift-y", `${part.by}px`);
       });
-      if (cline) {
-        const p = clamp((h * 0.98 - cline.getBoundingClientRect().top) / (h * 0.62));
-        cline.style.setProperty("--open", ((1 - p) ** 2).toFixed(3));
-      }
-      if (rocks) {
-        const below = rocks.getBoundingClientRect().top - h;
-        if (below < h) rocks.style.setProperty("--below", clamp((below + 100) / (h * 0.5)).toFixed(3));
-      }
+      if (cline) put(cline, "--open", ((1 - clamp((h * 0.98 - water) / (h * 0.62))) ** 2).toFixed(3));
+      if (rocks && floor - h < h) put(rocks, "--below", clamp((floor - h + 100) / (h * 0.5)).toFixed(3));
     }
 
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
+    const schedule = () => inFrame(measure, update);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     root.classList.add("has-scrub");
-    update();
+    update(measure());
   }
 
   /* The first swell of the thermocline is the edge of what comes up over the walkthrough,
