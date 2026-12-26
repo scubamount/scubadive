@@ -2,7 +2,7 @@
 
 # Scubadive
 
-**Give your AI a desktop.** Connect your own model to the mouse, keyboard
+**Give your AI a desktop.** Connect a model to the mouse, keyboard
 and screen through Python. It uses the same menus and dialogs you do, so an
 app needs no API.
 
@@ -92,7 +92,7 @@ python3 -m scubadive --config examples/config.toml models
 python3 -m scubadive --config examples/config.toml run --model echo "rehearse"
 ```
 
-To try your own model, set `base_url` and `model` to match a running
+To try another model, set `base_url` and `model` to match a running
 OpenAI-compatible server. This request sends text to that server. It still
 uses a simulated mouse.
 

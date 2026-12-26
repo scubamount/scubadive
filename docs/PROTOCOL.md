@@ -221,7 +221,7 @@ session store. A literal executor without a store returns an error.
   reached the application. Check the target before retrying. An automatic
   release that fails on exit adds a `release` row with `reason=cleanup_error`.
 
-## 4. Models (user supplied)
+## 4. Models
 
 `Config.models` entries (`ModelSpec`) with providers:
 

@@ -2,11 +2,11 @@
   "generated_by": "tools/build_wiki.py",
   "pages": [
     {
-      "bytes": 2019,
+      "bytes": 2005,
       "curated": false,
       "description": "Entry point and page list.",
       "path": "index.md",
-      "sha256": "9f738842c51ef11f719fd5cc15c2529706261ca3312d74238a84395ac490fc37"
+      "sha256": "f5c3ccd5382fec8db383b193df9d12f9ed648b279f0215c85ef0380495d24f1a"
     },
     {
       "bytes": 4199,
@@ -39,7 +39,7 @@
     {
       "bytes": 3367,
       "curated": true,
-      "description": "User-supplied model providers and how to configure or add one.",
+      "description": "Model providers and how to configure or add one.",
       "path": "models.md",
       "sha256": "d21c52e1c10ef6586fac0f177c3f80eb9e4ed32c2ffb0159cdca620a6728277f"
     },
@@ -93,11 +93,11 @@
       "sha256": "1fa8d8f8feeda1b13fe688127044716224bd5e1b5ab0915bec85bd9bde44b047"
     },
     {
-      "bytes": 24762,
+      "bytes": 24748,
       "curated": false,
       "description": "Auto-generated module, class, and function index with docstrings.",
       "path": "reference-symbols.md",
-      "sha256": "0f035a6019c806dad8cb237f3a241ce0ffdf12611af65090ff8f4f3dd3a0ed80"
+      "sha256": "60379891802a39d5cec571fb2c31466ebb460be702f254318306a0b819c971c1"
     },
     {
       "bytes": 3535,

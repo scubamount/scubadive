@@ -849,7 +849,7 @@ def page_shell(
     footer = f"""{rocks}
 <footer class="site-footer{stop}">
   <div class="container">
-    <p>Scubadive lets your AI model use your desktop. Open source, MIT licensed.</p>
+    <p>Scubadive lets an AI model use your desktop. Open source, MIT licensed.</p>
     <nav aria-label="Footer">
       <a href="{REPO_URL}" target="_blank" rel="noopener">Repository</a>
       <a href="{root}docs/protocol.html">Protocol</a>
@@ -1040,7 +1040,7 @@ def build_index(
     <div class="hero-copy">
       {depth_tag(0, "Surface")}
       <h1>{open_pairs("Give your AI")} <br><span class="mark">{open_pairs("a desktop.")}</span></h1>
-      <p>Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source and written in Python.</p>
+      <p>Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source and written in Python.</p>
       <p class="tagline"><span>Use a local model, and approve each command.</span></p>
       <div class="hero-actions">
         <a class="btn btn--accent" href="#walkthrough"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 0 13 7 1 14Z" fill="currentColor"/></svg>Watch it work</a>
@@ -1114,7 +1114,7 @@ def build_index(
   <div class="container">
     <div class="section-head">
       <div>{depth_tag(18, "Command language")}<h2 id="language-title">{two_lines("One command|per line.")}</h2></div>
-      <p>{marked("Your model answers in lines such as “click 92,60”, and Scubadive runs them in order. If one line has a mistake, [none of them runs.] In a live run it takes one line at a time.")}</p>
+      <p>{marked("The model answers in lines such as “click 92,60”, and Scubadive runs them in order. If one line has a mistake, [none of them runs.] In a live run it takes one line at a time.")}</p>
     </div>
     <div class="lang-grid">
       <div>
@@ -1148,7 +1148,7 @@ def build_index(
     <figure class="loop-figure">
       <ol>
         <li><strong>Ask</strong><span>Describe the task. With <code>--vision</code>, the model also <mark class="sc-mark">gets a screenshot.</mark></span><q>{html.escape(trace["prompt"].split(" and ")[0])}.</q></li>
-        <li><strong>Plan</strong><span>Your model <mark class="sc-mark">proposes a command,</mark> such as opening the File menu.</span><samp>{html.escape(trace["steps"][1]["actions"][0]["command"])}</samp></li>
+        <li><strong>Plan</strong><span>The model <mark class="sc-mark">proposes a command,</mark> such as opening the File menu.</span><samp>{html.escape(trace["steps"][1]["actions"][0]["command"])}</samp></li>
         <li><strong>Review</strong><span>In <code>run --live</code>, <mark class="sc-mark">you approve it</mark> in your terminal before Scubadive sends it.</span><samp>Dispatch it? [y/N] y</samp></li>
         <li><strong>Check</strong><span><mark class="sc-mark">Look for the result</mark> in the app. For a saved report, check the destination folder.</span><samp>{html.escape(trace["steps"][-1]["files"][0])}</samp></li>
       </ol>
@@ -1254,7 +1254,7 @@ def build_index(
           <h3>Check the result</h3>
           <p>Each line ends with <code>dispatched</code> and <code>simulated</code>. That means it worked, and your own mouse did nothing.</p>
           <ol class="outcomes">{outcomes}</ol>
-          <p>Next, <a href="wiki/models.html">connect your own model</a>. Use a local endpoint to keep screenshots on your machine. Add <code>--vision</code> to show it your screen and <code>--live</code> to let it click.</p>
+          <p>Next, <a href="wiki/models.html">connect a model</a>. Use a local endpoint to keep screenshots on your machine. Add <code>--vision</code> to show it your screen and <code>--live</code> to let it click.</p>
           <a href="wiki/reference-cli.html">CLI reference</a>
         </div>
       </div>
@@ -1293,7 +1293,7 @@ def build_index(
     body = hero + build_walkthrough(trace) + run + language + inside + evidence + wiki
     return page_shell(
         title="Scubadive: Give your AI a desktop.",
-        description="Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.",
+        description="Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.",
         body=body,
         out_rel="index.html",
         body_class="home",

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scubadive: Give your AI a desktop.</title>
-  <meta name="description" content="Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.">
+  <meta name="description" content="Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.">
   <link rel="canonical" href="https://scubamount.github.io/scubadive/">
   <meta property="og:title" content="Scubadive: Give your AI a desktop.">
-  <meta property="og:description" content="Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.">
+  <meta property="og:description" content="Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://scubamount.github.io/scubadive/">
   <meta property="og:site_name" content="Scubadive">
@@ -17,7 +17,7 @@
   <meta property="og:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Scubadive: Give your AI a desktop.">
-  <meta name="twitter:description" content="Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.">
+  <meta name="twitter:description" content="Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.">
   <meta name="twitter:image" content="https://scubamount.github.io/scubadive/assets/og-card-83bd2c2e62db.png">
   <meta name="twitter:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
   <meta name="theme-color" content="#080B0D">
@@ -67,7 +67,7 @@
     <div class="hero-copy">
       <p class="depth-tag"><span class="depth-value">00 m</span><span>Surface</span></p>
       <h1>Give your AI <br><span class="mark">a des<span class="sc-open">k</span>top.</span></h1>
-      <p>Scubadive lets your own AI model see your screen and use your mouse and keyboard. It is open source and written in Python.</p>
+      <p>Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source and written in Python.</p>
       <p class="tagline"><span>Use a local model, and approve each command.</span></p>
       <div class="hero-actions">
         <a class="btn btn--accent" href="#walkthrough"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 0 13 7 1 14Z" fill="currentColor"/></svg>Watch it work</a>
@@ -347,7 +347,7 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
           <h3>Check the result</h3>
           <p>Each line ends with <code>dispatched</code> and <code>simulated</code>. That means it worked, and your own mouse did nothing.</p>
           <ol class="outcomes"><li><code>move 92,60</code><code>dispatched simulated</code></li><li><code>click 92,60</code><code>dispatched simulated</code></li><li><code>click 126,165</code><code>dispatched simulated</code></li><li><code>click 296,165</code><code>dispatched simulated</code></li><li><code>text Reef survey</code><code>dispatched simulated</code></li><li><code>click 431,252</code><code>dispatched simulated</code></li><li><code>click 552,73</code><code>dispatched simulated</code></li></ol>
-          <p>Next, <a href="wiki/models.html">connect your own model</a>. Use a local endpoint to keep screenshots on your machine. Add <code>--vision</code> to show it your screen and <code>--live</code> to let it click.</p>
+          <p>Next, <a href="wiki/models.html">connect a model</a>. Use a local endpoint to keep screenshots on your machine. Add <code>--vision</code> to show it your screen and <code>--live</code> to let it click.</p>
           <a href="wiki/reference-cli.html">CLI reference</a>
         </div>
       </div>
@@ -359,7 +359,7 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
   <div class="container">
     <div class="section-head">
       <div><p class="depth-tag"><span class="depth-value">18 m</span><span>Command language</span></p><h2 id="language-title">One command <br>per line.</h2></div>
-      <p>Your model answers in lines such as “click 92,60”, and Scubadive runs them in order. If one line has a mistake, <mark class="sc-mark">none of them runs.</mark> In a live run it takes one line at a time.</p>
+      <p>The model answers in lines such as “click 92,60”, and Scubadive runs them in order. If one line has a mistake, <mark class="sc-mark">none of them runs.</mark> In a live run it takes one line at a time.</p>
     </div>
     <div class="lang-grid">
       <div>
@@ -384,7 +384,7 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
     <figure class="loop-figure">
       <ol>
         <li><strong>Ask</strong><span>Describe the task. With <code>--vision</code>, the model also <mark class="sc-mark">gets a screenshot.</mark></span><q>Export this report as a PDF.</q></li>
-        <li><strong>Plan</strong><span>Your model <mark class="sc-mark">proposes a command,</mark> such as opening the File menu.</span><samp>click 92,60</samp></li>
+        <li><strong>Plan</strong><span>The model <mark class="sc-mark">proposes a command,</mark> such as opening the File menu.</span><samp>click 92,60</samp></li>
         <li><strong>Review</strong><span>In <code>run --live</code>, <mark class="sc-mark">you approve it</mark> in your terminal before Scubadive sends it.</span><samp>Dispatch it? [y/N] y</samp></li>
         <li><strong>Check</strong><span><mark class="sc-mark">Look for the result</mark> in the app. For a saved report, check the destination folder.</span><samp>Reef survey.pdf</samp></li>
       </ol>
@@ -432,7 +432,7 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
     </div>
     <div class="wiki-grid">
       <div class="wiki-group"><h3><span>Guides</span></h3><ul><li><a href="wiki/overview.html"><span class="page-name">Overview</span><span class="page-desc">What the project is, how it is laid out, and how to run it.</span></a></li><li><a href="wiki/agent-guide.html"><span class="page-name">Agent guide</span><span class="page-desc">How an LLM/agent should read this wiki and use the package.</span></a></li><li><a href="wiki/architecture.html"><span class="page-name">Architecture</span><span class="page-desc">Module map, data flow, and the session loop.</span></a></li><li><a href="wiki/command-language.html"><span class="page-name">Command language</span><span class="page-desc">The line-based desktop command language and its semantics.</span></a></li></ul></div>
-      <div class="wiki-group"><h3><span>Topics</span></h3><ul><li><a href="wiki/models.html"><span class="page-name">Models</span><span class="page-desc">User-supplied model providers and how to configure or add one.</span></a></li><li><a href="wiki/platforms.html"><span class="page-name">Platforms and evidence</span><span class="page-desc">What each platform needs, and what has been tested on it.</span></a></li><li><a href="wiki/recipes.html"><span class="page-name">Recipes</span><span class="page-desc">Copy-paste usage recipes for CLI, Python, HTTP, and models.</span></a></li><li><a href="wiki/glossary.html"><span class="page-name">Glossary</span><span class="page-desc">Terms used across the codebase and findings.</span></a></li></ul></div>
+      <div class="wiki-group"><h3><span>Topics</span></h3><ul><li><a href="wiki/models.html"><span class="page-name">Models</span><span class="page-desc">Model providers and how to configure or add one.</span></a></li><li><a href="wiki/platforms.html"><span class="page-name">Platforms and evidence</span><span class="page-desc">What each platform needs, and what has been tested on it.</span></a></li><li><a href="wiki/recipes.html"><span class="page-name">Recipes</span><span class="page-desc">Copy-paste usage recipes for CLI, Python, HTTP, and models.</span></a></li><li><a href="wiki/glossary.html"><span class="page-name">Glossary</span><span class="page-desc">Terms used across the codebase and findings.</span></a></li></ul></div>
       <div class="wiki-group"><h3><span>Reference</span></h3><ul><li><a href="wiki/reference-cli.html"><span class="page-name">CLI</span><span class="page-desc">CLI command and option reference (from scubadive.cli).</span></a></li><li><a href="wiki/reference-config.html"><span class="page-name">Configuration</span><span class="page-desc">Config / ModelSpec fields and defaults.</span></a></li><li><a href="wiki/reference-events.html"><span class="page-name">Wire events</span><span class="page-desc">Scubadive v1 event vocabulary and limits.</span></a></li><li><a href="wiki/reference-errors.html"><span class="page-name">Error strings</span><span class="page-desc">User-facing error strings with source locations.</span></a></li><li><a href="wiki/reference-schema.html"><span class="page-name">Task store schema</span><span class="page-desc">SQLite schema and TaskRecord fields.</span></a></li><li><a href="wiki/reference-tests.html"><span class="page-name">Tests</span><span class="page-desc">Test inventory grouped by test module.</span></a></li><li><a href="wiki/reference-symbols.html"><span class="page-name">Symbols</span><span class="page-desc">Module, class, and function index with docstrings.</span></a></li></ul></div>
     </div>
   </div>
@@ -448,7 +448,7 @@ cd scubadive</code></pre><button class="copy-btn" type="button" data-copy="cmd-c
 
 <footer class="site-footer sc-stop">
   <div class="container">
-    <p>Scubadive lets your AI model use your desktop. Open source, MIT licensed.</p>
+    <p>Scubadive lets an AI model use your desktop. Open source, MIT licensed.</p>
     <nav aria-label="Footer">
       <a href="https://github.com/scubamount/scubadive" target="_blank" rel="noopener">Repository</a>
       <a href="docs/protocol.html">Protocol</a>

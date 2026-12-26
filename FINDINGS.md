@@ -176,7 +176,7 @@ canvases, ...`):
 
 ## 3. Clean-room reimplementation scope
 
-`scubadive/` in this repo rebuilds the same loop natively with **user-supplied models**
+`scubadive/` in this repo rebuilds the same loop natively with **pluggable models**
 (OpenAI-compatible chat APIs, local Ollama/vLLM/LM Studio/llama.cpp, CLI commands,
 offline echo) and platform backends for **macOS, Linux/Omarchy, WSL, Windows**.
 It re-implements the documented pieces that define observable behavior: the
