@@ -74,12 +74,17 @@ def test_setup_command_matches_replay(tmp_path, monkeypatch, capsys):
 
 
 def test_share_card_uses_the_desktop_illustration():
-    page = build_site.build_site_outputs()["index.html"].decode()
+    outputs = build_site.build_site_outputs()
+    page = outputs["index.html"].decode()
     assert build_site.desktop_svg() in page
     assert "Give your AI" in page and "Watch it work" in page and "Run it yourself" in page
     assert "One lands" not in page
     png = (build_site.ASSETS / "og-card.png").read_bytes()
     assert struct.unpack(">II", png[16:24]) == (1200, 630)
+    # A new card has a new address.
+    name = f"assets/og-card-{hashlib.sha256(png).hexdigest()[:12]}.png"
+    assert outputs[name] == png
+    assert page.count(f'content="{build_site.SITE_URL}{name}"') == 2
 
 
 def test_design_files_are_unchanged_and_carry_their_licenses():
