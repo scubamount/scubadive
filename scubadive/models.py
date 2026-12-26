@@ -1,4 +1,4 @@
-"""Chat model providers with pluggable user-supplied models.
+"""Chat model providers with pluggable models.
 
 Every provider turns a list of ChatMessage into a ChatModel reply. The
 built-in providers are:

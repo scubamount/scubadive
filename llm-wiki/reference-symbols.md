@@ -201,7 +201,7 @@ Source: `scubadive/geometry.py` (module docstring: Shared geometry: picture size
 
 ## `scubadive.models`
 
-Source: `scubadive/models.py` (module docstring: Chat model providers with pluggable user-supplied models.)
+Source: `scubadive/models.py` (module docstring: Chat model providers with pluggable models.)
 
 ### `class ModelError`(Exception)
 

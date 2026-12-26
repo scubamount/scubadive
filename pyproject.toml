@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "scubadive"
 version = "0.2.0"
-description = "Give your AI a desktop: connect your own model to the mouse, keyboard and screen on macOS, Windows and Linux"
+description = "Give your AI a desktop: connect a model to the mouse, keyboard and screen on macOS, Windows and Linux"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

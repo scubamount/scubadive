@@ -635,12 +635,15 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   width: 4px;
   pointer-events: none;
   background: var(--sc-surface);
+  container-type: size;
 }
 
+/* The scroll moves it in every frame. A transform does that without a new layout. */
 .depth-gauge .marker {
   position: absolute;
-  inset: 0 0 auto;
-  height: calc(var(--dive, 0) * 100%);
+  inset: 0;
+  transform: scaleY(var(--dive, 0));
+  transform-origin: 0 0;
   background: var(--sc-accent);
 }
 
@@ -691,10 +694,10 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 
   .depth-gauge .marker {
     inset: auto 0 auto auto;
-    top: calc(58px + var(--dive, 0) * (100% - 110px));
+    top: 58px;
     width: 27px;
     height: 13px;
-    transform: translateY(-50%);
+    transform: translateY(calc(var(--dive, 0) * (100cqh - 110px) - 50%));
     clip-path: polygon(0 5px, 18px 5px, 27px 0, 27px 13px, 18px 8px, 0 8px);
   }
 
@@ -752,7 +755,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .depth-gauge .marker { transition: top 0.25s ease-out, height 0.25s ease-out; }
+  .depth-gauge .marker { transition: transform 0.25s ease-out; }
 }
 
 /* Zone sign: the gauge names each zone for a moment as you cross into it.
@@ -1120,7 +1123,6 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   /* The rings reach up behind the bench, and end under the first swell of the
      thermocline. */
   clip-path: inset(-600px 0 -30px);
-  --drift: 0px;
 }
 
 .story-grid {
@@ -1150,8 +1152,15 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   z-index: 1;
 }
 
+/* What the scroll moves in each frame is no concern of the parts inside: they would all
+   get a new style. A pseudo-element that needs one of these takes it with inherit. */
+@property --drift { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --drift-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --draw { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --hold { syntax: "<number>"; inherits: false; initial-value: 0; }
+
 /* Sonar rings with their bearings drift behind the editor, never behind the
-   text. */
+   text. They are drawings, so each has a layer of its own that only moves. */
 .stage-art::before, .stage-art::after {
   position: absolute;
   content: "";
@@ -1160,7 +1169,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   aspect-ratio: 1;
   top: -38%;
   right: -12%;
-  transform: translateY(var(--drift));
+  --drift: inherit;
+  transform: translateY(var(--drift, 0px));
+  will-change: transform;
 }
 
 .stage-art::after {
@@ -1168,7 +1179,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   left: -14%;
   right: auto;
   width: 70%;
-  transform: translateY(calc(-1 * var(--drift)));
+  transform: translateY(calc(-1 * var(--drift, 0px)));
 }
 
 .story-stage .viewport {
@@ -1202,7 +1213,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 .story-beat p { margin: 0; font-size: clamp(1rem, 1.36vw, 1.18rem); max-width: 35ch; color: var(--sc-muted); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .story-stage .viewport { transform: translateY(calc(var(--drift) * -0.16)); }
+  .story-stage .viewport { transform: translateY(var(--drift, 0px)); }
   .story-stage .desktop { transition: transform 0.76s cubic-bezier(0.2, 0.75, 0.25, 1); }
   .story-stage [data-view="export"] .desktop { transform: translate(19%, 6%) scale(1.43); }
   .story-stage [data-view="pdf"] .desktop { transform: translate(2%, 0%) scale(1.22); }
@@ -2436,7 +2447,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 }
 
 /* The heading of a section drifts, and its ground goes with it. */
-.grounds .drifts { transform: translateY(var(--drift-y, 0px)); }
+.grounds .drifts { --drift-y: inherit; transform: translateY(var(--drift-y, 0px)); }
 
 /* Marine snow: where the dots of the light end, the dots of the snow begin.
    Three layers of single cells and small clumps, far to near, fall at their own
@@ -2455,12 +2466,13 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   position: absolute;
   inset: calc(-1 * var(--fall)) 0 0;
   background: var(--flecks);
+  image-rendering: pixelated;
   will-change: transform;
 }
 
-.snow i:nth-child(1) { --fall: 633px; --steps: 633; --pace: 144s; --flecks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1021' height='633' shape-rendering='crispEdges'%3E%3Cpath fill='%23525456' d='M247 610h2v2h-2zM561 137h2v2h-2zM382 489h2v2h-2zM644 598h2v2h-2zM71 17h2v2h-2zM934 484h2v2h-2zM269 568h2v2h-2zM243 200h2v2h-2zM738 485h2v2h-2zM557 566h2v2h-2zM491 410h2v2h-2zM658 158h2v2h-2zM241 159h2v2h-2zM892 539h2v2h-2zM403 19h2v2h-2zM691 69h2v2h-2zM167 609h2v2h-2zM47 312h2v2h-2zM802 35h2v2h-2zM847 279h2v2h-2zM488 613h2v2h-2zM740 400h2v2h-2zM735 441h2v2h-2zM408 594h2v2h-2zM459 141h2v2h-2zM903 378h2v2h-2zM103 40h2v2h-2zM143 510h2v2h-2zM226 268h2v2h-2zM992 450h2v2h-2zM801 312h2v2h-2zM435 523h2v2h-2zM857 399h2v2h-2zM591 363h2v2h-2zM550 603h2v2h-2zM241 348h2v2h-2zM702 33h2v2h-2zM880 290h2v2h-2zM624 171h2v2h-2zM719 338h2v2h-2zM991 558h2v2h-2zM930 589h2v2h-2zM586 110h2v2h-2zM734 220h2v2h-2zM277 295h2v2h-2zM131 68h2v2h-2zM497 499h2v2h-2zM94 356h2v2h-2zM823 72h2v2h-2zM424 158h2v2h-2zM24 304h2v2h-2zM441 429h2v2h-2zM897 125h2v2h-2zM49 50h2v2h-2zM342 568h2v2h-2zM906 289h2v2h-2zM521 245h2v2h-2zM11 82h2v2h-2z'/%3E%3Cpath fill='%238E9194' d='M114 552h2v2h-2zM36 206h2v2h-2zM998 421h2v2h-2zM302 273h2v2h-2zM163 47h2v2h-2zM892 351h2v2h-2zM325 372h2v2h-2zM985 145h2v2h-2zM701 576h2v2h-2zM109 523h2v2h-2zM281 445h2v2h-2zM653 247h2v2h-2zM962 312h2v2h-2zM451 268h2v2h-2zM537 314h2v2h-2zM565 351h2v2h-2zM15 429h2v2h-2zM597 326h2v2h-2zM24 389h2v2h-2zM65 344h2v2h-2zM481 365h2v2h-2zM699 365h2v2h-2zM627 289h2v2h-2zM759 505h2v2h-2zM26 607h2v2h-2zM990 382h2v2h-2z'/%3E%3C/svg%3E"); --b: 397px 287px; --c: 713px 451px; }
-.snow i:nth-child(2) { --fall: 849px; --steps: 849; --pace: 105s; --flecks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1187' height='849' shape-rendering='crispEdges'%3E%3Cpath fill='%23525456' d='M468 383h2v2h-2zM772 133h2v2h-2zM399 725h2v2h-2zM93 91h2v2h-2zM284 257h2v2h-2zM1041 218h2v2h-2zM824 661h2v2h-2zM66 474h2v2h-2zM1002 468h2v2h-2zM803 510h2v2h-2zM397 416h2v2h-2zM187 500h2v2h-2zM483 781h2v2h-2zM44 721h2v2h-2zM550 536h2v2h-2zM838 489h2v2h-2zM780 747h2v2h-2zM236 682h2v2h-2zM533 103h2v2h-2zM133 399h2v2h-2zM122 350h2v2h-2zM484 711h2v2h-2zM1062 216h2v2h-2zM295 625h2v2h-2zM135 556h2v2h-2zM80 504h2v2h-2zM401 155h2v2h-2zM938 750h2v2h-2zM915 296h2v2h-2zM1145 369h2v2h-2zM876 142h2v2h-2zM328 786h2v2h-2zM203 548h2v2h-2zM646 722h2v2h-2zM735 663h2v2h-2zM1017 519h2v2h-2zM408 320h2v2h-2zM311 368h2v2h-2zM1086 295h2v2h-2zM1048 676h2v2h-2z'/%3E%3Cpath fill='%238E9194' d='M150 831h2v2h-2zM1043 722h2v2h-2zM1120 229h2v2h-2zM708 253h2v2h-2zM28 306h2v2h-2zM706 229h2v2h-2zM550 38h2v2h-2zM871 264h2v2h-2zM775 309h2v2h-2zM857 183h2v2h-2zM815 123h2v2h-2zM344 683h2v2h-2zM56 210h2v2h-2zM333 311h2v2h-2zM242 17h2v2h-2zM783 354h2v2h-2zM352 586h2v2h-2zM896 241h2v2h-2zM288 423h2v2h-2zM1159 460h2v2h-2zM837 431h2v2h-2zM168 606h2v2h-2zM147 299h2v2h-2zM198 38h2v2h-2zM178 683h2v2h-2zM222 786h2v2h-2zM1070 543h2v2h-2zM741 161h2v2h-2zM1038 503h2v2h-2zM132 198h2v2h-2zM38 147h2v2h-2zM701 399h2v2h-2zM251 765h2v2h-2zM617 363h2v2h-2zM670 378h2v2h-2zM10 665h2v2h-2zM128 636h2v2h-2zM71 781h2v2h-2zM356 186h2v2h-2zM695 445h2v2h-2zM174 209h2v2h-2zM174 211h2v2h-2zM174 213h2v2h-2zM462 513h2v2h-2zM464 513h2v2h-2zM464 515h2v2h-2zM466 515h2v2h-2zM253 115h2v2h-2zM253 117h2v2h-2zM253 119h2v2h-2zM931 667h2v2h-2zM931 669h2v2h-2zM933 669h2v2h-2zM904 530h2v2h-2zM906 530h2v2h-2zM904 532h2v2h-2zM906 532h2v2h-2zM189 736h2v2h-2zM191 736h2v2h-2zM191 738h2v2h-2zM193 738h2v2h-2z'/%3E%3C/svg%3E"); --b: 521px 361px; --c: 889px 603px; }
-.snow i:nth-child(3) { --fall: 1101px; --steps: 1101; --pace: 72s; --flecks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1531' height='1101' shape-rendering='crispEdges'%3E%3Cpath fill='%23525456' d='M222 1083h3v3h-3zM509 559h3v3h-3zM1509 527h3v3h-3zM600 152h3v3h-3zM1352 925h3v3h-3zM624 959h3v3h-3zM1405 816h3v3h-3zM810 246h3v3h-3zM543 461h3v3h-3zM650 737h3v3h-3zM537 742h3v3h-3zM1299 1061h3v3h-3zM310 333h3v3h-3zM1133 567h3v3h-3z'/%3E%3Cpath fill='%238E9194' d='M341 25h3v3h-3zM1338 147h3v3h-3zM255 694h3v3h-3zM60 174h3v3h-3zM565 422h3v3h-3zM786 830h3v3h-3zM1198 902h3v3h-3zM1248 197h3v3h-3zM1316 232h3v3h-3zM1189 749h3v3h-3zM375 197h3v3h-3zM1000 1056h3v3h-3zM1380 400h3v3h-3zM558 930h3v3h-3zM1282 450h3v3h-3zM996 580h3v3h-3zM1028 525h3v3h-3zM213 252h3v3h-3zM187 574h3v3h-3zM578 246h3v3h-3zM61 335h3v3h-3zM847 237h3v3h-3zM1409 1080h3v3h-3zM1204 194h3v3h-3zM874 987h3v3h-3zM1407 348h3v3h-3zM1099 795h3v3h-3zM936 637h3v3h-3zM997 945h3v3h-3zM899 859h3v3h-3zM529 975h3v3h-3zM811 487h3v3h-3zM924 1005h3v3h-3zM140 297h3v3h-3zM1005 550h3v3h-3zM1174 907h3v3h-3zM43 834h3v3h-3zM870 46h3v3h-3zM715 757h3v3h-3zM968 543h3v3h-3zM732 623h3v3h-3zM732 626h3v3h-3zM732 629h3v3h-3zM390 91h3v3h-3zM393 91h3v3h-3zM390 94h3v3h-3zM393 94h3v3h-3zM1150 965h3v3h-3zM1153 968h3v3h-3zM199 798h3v3h-3zM202 798h3v3h-3zM75 398h3v3h-3zM78 401h3v3h-3zM55 4h3v3h-3zM55 7h3v3h-3zM55 10h3v3h-3zM1072 737h3v3h-3zM1075 740h3v3h-3zM237 75h3v3h-3zM237 78h3v3h-3zM240 78h3v3h-3zM411 7h3v3h-3zM411 10h3v3h-3zM414 10h3v3h-3zM516 1029h3v3h-3zM519 1032h3v3h-3zM377 513h3v3h-3zM377 516h3v3h-3zM380 516h3v3h-3zM1240 683h3v3h-3zM1243 686h3v3h-3zM1481 759h3v3h-3zM1484 759h3v3h-3zM1153 328h3v3h-3zM1153 331h3v3h-3zM1153 334h3v3h-3zM1324 408h3v3h-3zM1327 411h3v3h-3zM1008 790h3v3h-3zM1008 793h3v3h-3zM1011 793h3v3h-3zM798 647h3v3h-3zM801 647h3v3h-3zM801 650h3v3h-3zM804 650h3v3h-3zM1258 68h3v3h-3zM1258 71h3v3h-3zM1261 71h3v3h-3zM1321 883h3v3h-3zM1324 883h3v3h-3zM1324 886h3v3h-3zM1327 886h3v3h-3zM699 187h3v3h-3zM702 190h3v3h-3zM1421 292h3v3h-3zM1421 295h3v3h-3zM1424 295h3v3h-3zM920 261h3v3h-3zM920 264h3v3h-3zM920 267h3v3h-3z'/%3E%3C/svg%3E"); --b: 617px 517px; --c: 1103px 768px; }
+.snow i:nth-child(1) { --fall: 633px; --steps: 633; --pace: 144s; --flecks: url("prints/snow-far.png"); --b: 397px 287px; --c: 713px 451px; }
+.snow i:nth-child(2) { --fall: 849px; --steps: 849; --pace: 105s; --flecks: url("prints/snow-mid.png"); --b: 521px 361px; --c: 889px 603px; }
+.snow i:nth-child(3) { --fall: 1101px; --steps: 1101; --pace: 72s; --flecks: url("prints/snow-near.png"); --b: 617px 517px; --c: 1103px 768px; }
 #evidence .snow i { background: var(--flecks), var(--flecks) var(--b); }
 #wiki .snow i { background: var(--flecks), var(--flecks) var(--b), var(--flecks) var(--c); }
 
@@ -2472,7 +2484,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   height: 320px;
   z-index: -1;
   pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='720' height='320' shape-rendering='crispEdges'%3E%3Cpath fill='%23FF7839' d='M645 138h3v3h-3zM375 279h2v2h-2zM484 135h3v3h-3zM61 88h2v2h-2zM388 248h2v2h-2zM397 286h2v2h-2zM595 135h2v2h-2zM229 216h2v2h-2zM194 207h2v2h-2zM81 79h3v3h-3zM640 235h2v2h-2zM143 8h2v2h-2z'/%3E%3C/svg%3E") 50% 100% / 720px 320px repeat-x;
+  image-rendering: pixelated;
+  background: url("prints/sparks.png") 50% 100% / 720px 320px repeat-x;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2772,8 +2785,21 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   :is(#run, #language, #inside, #evidence) { --foot: var(--section); }
 }
 
+/* The height of its lane, with room for the largest school. */
+.sealife .lane {
+  position: absolute;
+  top: var(--y);
+  width: 1px;
+  height: 480px;
+  margin-top: -240px;
+}
+
 .sealife:not(.is-ready) * { animation: none !important; }
-:is(.sealife, .bubbles).is-resting * { animation-play-state: paused !important; }
+/* What rests is out of sight. Hidden, it needs no layers on the graphics card. */
+:is(.sealife, .bubbles, .swimmer).is-resting { visibility: hidden; }
+:is(.sealife, .bubbles).is-resting *,
+.swimmer.is-resting,
+.swimmer.is-resting * { animation-play-state: paused !important; }
 
 @keyframes swim {
   from { transform: translateX(calc(-1 * var(--off, 240px))); }
@@ -2888,6 +2914,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   width: 100%;
   background: var(--sc-text);
   transform-origin: 0 50%;
+  --draw: inherit;
   transform: scaleX(var(--draw, 0));
   pointer-events: none;
 }
@@ -3013,6 +3040,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 .holds > .hold-stage > .hold-meter::after {
   content: "";
   position: absolute;
+  --hold: inherit;
 }
 
 .holds > .hold-stage > .hold-meter::before {

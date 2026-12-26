@@ -10,7 +10,7 @@ Pages:
 - [`agent-guide.md`](agent-guide.md): How an LLM/agent should read this wiki and use the package.
 - [`architecture.md`](architecture.md): Module map, data flow, and the session loop.
 - [`command-language.md`](command-language.md): The line-based desktop command language and its semantics.
-- [`models.md`](models.md): User-supplied model providers and how to configure or add one.
+- [`models.md`](models.md): Model providers and how to configure or add one.
 - [`platforms.md`](platforms.md): What each platform needs, and what has been tested on it.
 - [`recipes.md`](recipes.md): Copy-paste usage recipes for CLI, Python, HTTP, and models.
 - [`glossary.md`](glossary.md): Terms used across the codebase and findings.

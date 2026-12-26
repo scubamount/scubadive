@@ -35,7 +35,7 @@ CURATED = [
         "command-language.md",
         "The line-based desktop command language and its semantics.",
     ),
-    ("models.md", "User-supplied model providers and how to configure or add one."),
+    ("models.md", "Model providers and how to configure or add one."),
     ("platforms.md", "What each platform needs, and what has been tested on it."),
     ("recipes.md", "Copy-paste usage recipes for CLI, Python, HTTP, and models."),
     ("glossary.md", "Terms used across the codebase and findings."),
