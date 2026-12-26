@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import html
 import json
 import posixpath
@@ -40,7 +41,9 @@ REPO_URL = "https://github.com/scubamount/scubadive"
 BLOB_URL = REPO_URL + "/blob/main/"
 SITE_URL = "https://scubamount.github.io/scubadive/"
 LABS_URL = "https://scubalabs.pages.dev/"
-OG_IMAGE_URL = SITE_URL + "assets/og-card.png"
+# Whoever shows a link preview keeps the picture by its address, so a new card has a new one.
+OG_IMAGE = f"assets/og-card-{hashlib.sha256((ASSETS / 'og-card.png').read_bytes()).hexdigest()[:12]}.png"
+OG_IMAGE_URL = SITE_URL + OG_IMAGE
 OG_IMAGE_ALT = (
     "Give your AI a desktop. An orange sun melts into the sea and runs over the words. "
     "A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor."
@@ -1306,6 +1309,7 @@ def build_assets() -> dict[str, bytes]:
         if path.is_file():
             rel = path.relative_to(ASSETS).as_posix()
             files[f"assets/{rel}"] = path.read_bytes()
+    files[OG_IMAGE] = files["assets/og-card.png"]
     return files
 
 
