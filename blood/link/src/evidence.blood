@@ -1,0 +1,63 @@
+namespace link
+
+// Build 10 uses token Dice similarity. A second label is a conflict even
+// when its score would be too low for a suggestion on its own.
+priv struct Example { priv label: u32, priv words: Vec<str> }
+
+@derive(Copy)
+priv enum Evidence {
+    Missing
+    Conflict
+    Weak
+    App { label: u32 }
+}
+
+priv fn examples() -> Vec<Example> {
+    let samples: Vec<(u32, str)> = [
+        (1, "web browser"), (1, "browse internet"), (2, "chrome"), (3, "safari"),
+        (4, "finder files"), (4, "folders downloads"), (4, "directory directories"),
+        (5, "notes note"), (5, "notebook memos"),
+        (6, "calendar schedule"), (6, "appointments meetings"), (6, "agenda events"),
+        (7, "mail inbox"), (7, "email emails"), (7, "correspondence inbox"),
+        (8, "calculator arithmetic"), (8, "math calculations"),
+        (8, "percentage percentages"), (8, "calculate arithmetic"),
+        (9, "plain text editor"), (9, "textedit document"),
+        (10, "notepad"), (11, "explorer"),
+    ]
+    [Example { label: pair.0, words: pair.1.split(" ") } for pair in samples]
+}
+
+priv fn classify(samples: Vec<Example>, words: Vec<view str>) -> Evidence {
+    let best: u64 = 0
+    let winner: u32 = 0
+    for example in samples {
+        let hits: u64 = 0
+        for word in example.words {
+            if words.contains(word) { hits += 1 }
+        }
+        if hits == 0 { continue }
+        if winner != 0 && winner != example.label { return .Conflict }
+        winner = example.label
+        best = std.num.max(best, 2000 * hits / (words.len() + example.words.len()))
+    }
+    if best == 0 { return .Missing }
+    if best < 180 { return .Weak }
+    .App(winner)
+}
+
+priv fn app_for(label: u32, windows: bool) -> Option<str> {
+    if windows {
+        return match label {
+            4 | 11 => .Some("File Explorer"),
+            8 => .Some("Calculator"),
+            9 | 10 => .Some("Notepad"),
+            _ => .None,
+        }
+    }
+    match label {
+        1 => .Some("Browser"), 2 => .Some("Chrome"), 3 => .Some("Safari"),
+        4 => .Some("Finder"), 5 => .Some("Notes"), 6 => .Some("Calendar"),
+        7 => .Some("Mail"), 8 => .Some("Calculator"), 9 => .Some("TextEdit"),
+        _ => .None,
+    }
+}

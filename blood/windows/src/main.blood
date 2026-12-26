@@ -1,0 +1,106 @@
+namespace linkwin
+
+@derive(Copy)
+priv struct Pipes { input: u64, output: u64 }
+
+priv fn connected(pipes: Pipes, mut available: Dword) -> bool needs { Win } {
+    Win.peek(pipes.input, 0, 0, 0, mut available, 0) != 0
+}
+
+priv fn packet(pipes: Pipes, deadline: u64) -> Option<str> needs { Win } {
+    let data = std.bytes.Bytes.with_capacity(96)
+    let byte = Vec.filled<u8>(1, 0)
+    let available = Dword {}
+    let done = Dword {}
+    while Win.now() < deadline {
+        if !connected(pipes, mut available) { return .None }
+        if available.value == 0 {
+            Win.sleep(10)
+            continue
+        }
+        if Win.read(pipes.input, mut byte, 1, mut done, 0) == 0 || done.value != 1 { return .None }
+        if byte[0] == '\n' { return try data.to_str() }
+        if byte[0] < 32 || byte[0] > 126 || data.len() == 95 { return .None }
+        data.push_byte(byte[0])
+    }
+    .None
+}
+
+priv fn respond(pipes: Pipes, status: str) -> u8 needs { Win } {
+    let line = "LINK/1 $status\n"
+    let done = Dword {}
+    if Win.write(pipes.output, line, line.len().to_u32(), mut done, 0) == 0 || done.value.to_u64() != line.len() { return 4 }
+    0
+}
+
+priv fn heartbeat(pipes: Pipes, deadline: u64) -> bool needs { Win } {
+    let bytes = Vec.filled<u8>(16, 0)
+    if Win.random(0, mut bytes, 16, 2) != 0 { return false }
+    let id = challenge(bytes)
+    let until = std.num.min(deadline, Win.now() + 3000)
+    if id.len() != 32 || respond(pipes, "READY $id") != 0 { return false }
+    let .Some(line) = packet(pipes, until) else { return false }
+    live(id, line, Win.now(), until)
+}
+
+priv fn receive(source: str) -> u8 needs { Win } {
+    let pipes = Pipes { input: Win.stream(0xfffffff6), output: Win.stream(0xfffffff5) }
+    if Win.file_type(pipes.input) != 3 || Win.file_type(pipes.output) != 3 { return 4 }
+    let deadline = Win.now() + 45000
+    let console = Win.console()
+    let .Some(first) = packet(pipes, deadline) else { return respond(pipes, if Win.now() >= deadline { "EXPIRED" } else { "INVALID" }) }
+    let n = count(first)
+    if n == 0 { return respond(pipes, "INVALID") }
+    for _ in 0..n {
+        let frame = if n == 1 { std.mem.take(mut first) } else { packet(pipes, deadline) ?? "" }
+        if Win.now() >= deadline { return respond(pipes, "EXPIRED") }
+        let .Some(step) = request(frame) else { return respond(pipes, "INVALID") }
+        if !ready(console) { return respond(pipes, "UNAVAILABLE") }
+        let status = match step {
+            .Ping => "CONSOLE",
+            .Act(action) => review(pipes, console, source, frame[7..], action, deadline),
+        }
+        if respond(pipes, status) != 0 { return 4 }
+        if status != "CONSOLE" && status != "FOCUSED" && status != "FRONT" { break }
+    }
+    0
+}
+
+pub fn main() -> u8 fails { std.sys.IoError } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() == 1 && args[0] == "--help" {
+            std.sys.Stdio.write_out("scubadive-link --inspect                 Validate one LF-framed plan from stdin without actions.\nscubadive-link --receive [--source ALIAS] Serve one local pipe task at the Windows console.\n")?
+            return 0
+        }
+        if args.len() == 1 && args[0] == "--inspect" {
+            let bytes = std.sys.Stdio.read_all_bytes(9 * 96) catch {
+                std.sys.IoError { kind, .. } => {
+                    if kind == .Invalid {
+                        std.sys.Stdio.write_out("INVALID\n")?
+                        return 2
+                    }
+                    std.sys.Stdio.eprintln("Could not read the plan from stdin.")
+                    return 4
+                },
+            }
+            let n = inspect(bytes.to_str() ?? "")
+            if n == 0 {
+                std.sys.Stdio.write_out("INVALID\n")?
+                return 2
+            }
+            std.sys.Stdio.write_out("VALID $n\n")?
+            return 0
+        }
+        if (args.len() == 1 || (args.len() == 3 && args[1] == "--source" && source_ok(args[2]))) && args[0] == "--receive" {
+            if std.os.target() is .Windows {
+                let source = if args.len() == 3 { args[2].clone() } else { "local pipe" }
+                provide { Win } { return receive(source) }
+            }
+            std.sys.Stdio.eprintln("--receive requires an interactive Windows console.")
+            return 2
+        }
+        std.sys.Stdio.eprintln("Usage: scubadive-link --inspect | --receive [--source ALIAS]")
+        2
+    }
+}

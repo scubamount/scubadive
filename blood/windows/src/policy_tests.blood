@@ -1,0 +1,90 @@
+namespace linkwin
+
+test "only canonical steps, bounded tasks and complete LF frames pass inspection" {
+    assert inspect("LINK/1 PING\n") == 1
+    assert inspect("LINK/2 TASK 2\nLINK/1 Open Notepad\nLINK/1 Focus Notepad editor\n") == 2
+    assert inspect("LINK/2 TASK 8\n${"LINK/1 PING\n".repeat(8)}") == 8
+    for bad in ["LINK/1 PING", "LINK/1 PING\r\n", "LINK/1 PING\n\n", "LINK/1 Focus Notepad editor!\n", "LINK/1 Open Notepad file\n", "LINK/1 YES\n", "LINK/1 LIVE 0\n", "LINK/1 Focus zero\n", "LINK/2 TASK 02\nLINK/1 PING\nLINK/1 PING\n", "LINK/2 TASK 2\nLINK/1 PING\n", "LINK/2 TASK 9\n${"LINK/1 PING\n".repeat(9)}", "LINK/1 PING\nLINK/1 PING\n"] {
+        assert inspect(bad) == 0
+    }
+}
+
+test "canonical actions bind the intended executable and control operation" {
+    assert request("LINK/1 Open Notepad") == .Some(.Act(Action { app: .Notepad, verb: .Open }))
+    assert request("LINK/1 Focus Notepad") == .Some(.Act(Action { app: .Notepad, verb: .Focus }))
+    assert request("LINK/1 Focus Notepad editor") == .Some(.Act(Action { app: .Notepad, verb: .Editor }))
+    assert request("LINK/1 Open Calculator") == .Some(.Act(Action { app: .Calculator, verb: .Open }))
+    assert request("LINK/1 Focus Calculator") == .Some(.Act(Action { app: .Calculator, verb: .Focus }))
+    assert request("LINK/1 Focus Calculator zero") == .Some(.Act(Action { app: .Calculator, verb: .Zero }))
+    assert request("LINK/1 Open File Explorer") == .Some(.Act(Action { app: .Explorer, verb: .Open }))
+    assert request("LINK/1 Focus File Explorer") == .Some(.Act(Action { app: .Explorer, verb: .Focus }))
+    assert request("LINK/1 Open Notepad editor").is_none()
+    assert request("LINK/1 Focus Calculator one").is_none()
+    assert request("LINK/1 Open Explorer").is_none()
+}
+
+test "late steps share task time and a subsecond remainder never requests an infinite WTS wait" {
+    assert expires(1000, 45000) == 31000
+    let deadline = expires(35000, 45000)
+    assert deadline == 45000
+    assert prompt_seconds(35001, deadline) == 9
+    assert prompt_seconds(44000, deadline) == 1
+    assert prompt_seconds(44001, deadline) == 0
+    assert prompt_seconds(46000, deadline) == 0
+    assert consent(6, 45000, deadline) == .Some("EXPIRED")
+}
+
+test "local label cannot add prompt lines or options" {
+    assert source_ok("Mac-2_local")
+    assert source_ok("a".repeat(32))
+    for bad in ["", "a".repeat(33), "-x", "label\nYes", "Machine name", "source:"] { assert !source_ok(bad) }
+}
+
+test "session zero, detached, elevated, locked and alternate desktops fail closed" {
+    assert console_ok(1, 1, 0, true, true)
+    assert !console_ok(0, 0, 0, true, true)
+    assert !console_ok(std.u32.MAX, std.u32.MAX, 0, true, true)
+    assert !console_ok(1, 2, 0, true, true)
+    assert !console_ok(1, 1, 1, true, true)
+    assert !console_ok(1, 1, 0, false, true)
+    assert !console_ok(1, 1, 0, true, false)
+}
+
+test "only an explicit in-time Yes may reach the separate liveness check" {
+    assert consent(6, 29999, 30000).is_none()
+    assert consent(6, 30000, 30000) == .Some("EXPIRED")
+    assert consent(32000, 1000, 30000) == .Some("EXPIRED")
+    assert consent(7, 1000, 30000) == .Some("DENIED")
+    assert consent(0, 1000, 30000) == .Some("UNAVAILABLE")
+    let id = challenge([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 255])
+    assert id == "000102030405060708090a0b0c0d0eff"
+    assert live(id, "LINK/1 LIVE $id", 2999, 3000)
+    assert !live(id, "LINK/1 LIVE $id", 3000, 3000)
+    assert !live(id, "LINK/1 LIVE ${"0".repeat(32)}", 1, 3000)
+    assert !live(id, "LINK/1 READY $id", 1, 3000)
+}
+
+test "ambiguous targets, recycled handles and false focus successes are rejected" {
+    let one = Window { hwnd: 1, pid: 7 }
+    let two = Window { hwnd: 1, pid: 8 }
+    assert selected([one]) == .Some(one)
+    assert selected([one, two]).is_none()
+    let edit = Action { app: .Notepad, verb: .Editor }
+    assert verified(edit, .Some(one), .Some(one), true) == "FOCUSED"
+    assert verified(edit, .Some(one), .Some(one), false) == "UNVERIFIED"
+    assert verified(edit, .Some(one), .Some(two), true) == "UNVERIFIED"
+    assert verified(Action { app: .Explorer, verb: .Open }, .None, .None, false) == "UNVERIFIED"
+    assert verified(Action { app: .Notepad, verb: .Focus }, .Some(one), .Some(one), false) == "FRONT"
+}
+
+test "UIA properties must match the selected app, type and focusability" {
+    assert eligible(.Editor, 7, 7, 50004, 0, 0, 1, 1)
+    assert eligible(.Editor, 7, 7, 50030, 0, 0, 1, 1)
+    assert eligible(.Zero, 7, 7, 50000, 0, 0, 1, 1)
+    assert !eligible(.Editor, 7, 7, 50000, 0, 0, 1, 1)
+    assert !eligible(.Zero, 7, 8, 50000, 0, 0, 1, 1)
+    assert !eligible(.Zero, 7, 7, 50000, 1, 0, 1, 1)
+    assert !eligible(.Zero, 7, 7, 50000, 0, 1, 1, 1)
+    assert !eligible(.Zero, 7, 7, 50000, 0, 0, 0, 1)
+    assert !eligible(.Zero, 7, 7, 50000, 0, 0, 1, 0)
+}

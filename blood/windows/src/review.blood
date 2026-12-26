@@ -1,0 +1,86 @@
+namespace linkwin
+
+priv fn confirm(console: u32, source: str, step: str, path: str, deadline: u64) -> u32 needs { Win } {
+    let title = std.sys.utf8_to_utf16_nul("Scubadive Link")
+    let text = std.sys.utf8_to_utf16_nul("Allow once: $step?\n$path\n\nLocal relay label: $source\nThis step only. Expires within 30 seconds.")
+    if !ready(console) { return 0 }
+    let seconds = prompt_seconds(Win.now(), deadline)
+    if seconds == 0 { return 32000 }
+    let answer = Dword {}
+    // MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2. The wire never supplies this value.
+    if Win.prompt(0, console, title, ((title.len() - 1) * 2).to_u32(), text, ((text.len() - 1) * 2).to_u32(), 0x124, seconds, mut answer, 1) == 0 { return 0 }
+    answer.value
+}
+
+priv fn dispatch(console: u32, path: [u16], action: Action, target: Option<Window>, api: u64, item: u64, task_end: u64) -> str needs { Win } {
+    if target is .Some(w) {
+        if control(action) {
+            let focused = focus_control(api, item)
+            if !ready(console) || Win.now() >= task_end { return "UNVERIFIED" }
+            let observed = window(Win.front(), path, action.app)
+            return verified(action, target, observed, focused && Win.front() == w.hwnd && Win.now() < task_end)
+        }
+        if Win.focus(w.hwnd) == 0 { return "CHANGED" }
+    } else {
+        if Win.open(0, std.sys.utf8_to_utf16_nul("open"), path, 0, 0, 1) <= 32 { return "CHANGED" }
+    }
+    let until = std.num.min(task_end, Win.now() + 3000)
+    while Win.now() < until {
+        let front = Win.front()
+        let observed = window(front, path, action.app)
+        if verified(action, target, observed, false) == "FRONT" && ready(console) && Win.front() == front && Win.now() < until { return "FRONT" }
+        Win.sleep(30)
+    }
+    "UNVERIFIED"
+}
+
+priv fn review(pipes: Pipes, console: u32, source: str, step: str, action: Action, task_end: u64) -> str needs { Win } {
+    let deadline = expires(Win.now(), task_end)
+    let .Some(name) = system_path(action.app) else { return "APP" }
+    let path = std.sys.utf8_to_utf16_nul(name)
+    // GENERIC_READ, FILE_SHARE_READ, OPEN_EXISTING. Retain through foreground verification.
+    let file = Win.file(path, 0x80000000, 1, 0, 3, 0, 0)
+    if file == std.u64.MAX || file == 0 { return "APP" }
+    defer { let _ = Win.close(file) }
+    // Shell verbs can use an STA handler. UI Automation uses its own MTA instead.
+    if action.verb == .Open && Win.initialize(0, 6) < 0 { return "APP" }
+    defer { if action.verb == .Open { Win.uninitialize() } }
+    let target: Option<Window> = .None
+    let owner: u64 = 0
+    let api: u64 = 0
+    let item: u64 = 0
+    defer {
+        if item != 0 { Win.release(item) }
+        if api != 0 { Win.finish(api) }
+        if owner != 0 { let _ = Win.close(owner) }
+    }
+    if action.verb != .Open {
+        let matches: Vec<Window> = []
+        if !find_window(path, action.app, mut matches) { return "CHANGED" }
+        if matches.is_empty() { return "NOTRUNNING" }
+        let .Some(w) = selected(matches) else { return "AMBIGUOUS" }
+        target = .Some(w)
+        owner = Win.query(0x1000, 0, w.pid)
+        if owner == 0 || Win.enabled(w.hwnd) == 0 || window(w.hwnd, path, action.app) != target { return "CHANGED" }
+        if control(action) {
+            api = Win.automation()
+            if api == 0 { return "CONTROL" }
+            item = resolve(api, w, action.verb)
+            if item == 0 { return "CONTROL" }
+        }
+    }
+    let answer = confirm(console, source, step, name, deadline)
+    if consent(answer, Win.now(), deadline) is .Some(status) { return status }
+    if !heartbeat(pipes, deadline) { return if Win.now() >= deadline { "EXPIRED" } else { "CANCELLED" } }
+    if !ready(console) { return "CHANGED" }
+    if target is .Some(w) {
+        if !unchanged(path, action.app, w) { return "CHANGED" }
+        if control(action) && !same_control(api, item, w, action.verb) { return "CHANGED" }
+        if window(w.hwnd, path, action.app) != target || (control(action) && Win.front() != w.hwnd) { return "CHANGED" }
+    }
+    let available = Dword {}
+    if !connected(pipes, mut available) { return "CANCELLED" }
+    if !ready(console) { return "CHANGED" }
+    if Win.now() >= deadline { return "EXPIRED" }
+    dispatch(console, path, action, target, api, item, task_end)
+}

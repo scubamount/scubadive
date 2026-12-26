@@ -387,8 +387,15 @@ def test_sun_and_light_in_browser(width, height):
             return kind === 'webgl2' ? null : get.call(this, kind, ...rest);
         })(HTMLCanvasElement.prototype.getContext);""")
         page.wait_for_selector(".sun-still")
-        assert page.locator(".rays > i").count() == 12 and page.locator(".guide-light").count() == 4
-        assert not page.locator(".has-print, .has-sun, .sc-crew.live").count() and not errors
+        assert page.locator("[data-depth]").evaluate_all("""zones => zones.every(zone => {
+            const lit = Number(zone.dataset.depth) < 25;
+            return zone.querySelectorAll(':scope > .rays > i').length === (lit ? 3 : 0)
+                && zone.querySelectorAll(':scope > .guide-light').length === (lit ? 1 : 0);
+        })""")
+        assert (
+            not page.locator(".has-print, .has-sun, .sc-crew.live").count()
+            and not errors
+        )
         # The still sun lies over the light, the grounds of the words and the white fish.
         assert page.evaluate("""() => {
             const sun = document.querySelector('.sun-still'), below = [...document.querySelectorAll('.hero > :is(.rays, .grounds, .sealife:not(.on-sun))')];

@@ -1,0 +1,89 @@
+namespace transport
+
+priv const CHALLENGE: str = "0123456789abcdef0123456789abcdef"
+
+priv fn exchange(windows: bool) -> Exchange { Exchange { windows, deadline: SESSION } }
+
+test "one release per approved action, with independent checks and no replay" {
+    let steps: Vec<str> = ["--check", "Open Notepad", "Focus Notepad editor"]
+    let s = exchange(true)
+    assert start_step(mut s, steps, 0) == "LINK/2 TASK 3\nLINK/1 PING\n"
+    assert advance(mut s, steps, "LINK/1 CONSOLE", 1) == .Some("LINK/1 Open Notepad\n")
+    assert advance(mut s, steps, "LINK/1 READY $CHALLENGE", 2) == .Some("LINK/1 LIVE $CHALLENGE\n")
+    assert advance(mut s, steps, "LINK/1 FRONT", 3) == .Some("LINK/1 Focus Notepad editor\n")
+    assert advance(mut s, steps, "LINK/1 READY $CHALLENGE", 4).is_none()
+    assert !s.error.is_empty() && !s.released
+    assert s.record == "1/3 CONSOLE\n2/3 FRONT\n"
+}
+
+test "unexpected, denied or stale input never releases a pending action" {
+    let steps: Vec<str> = ["Open Mail", "Open Calculator"]
+    for frame in ["LINK/1 DENIED", "LINK/1 EXPIRED", "LINK/1 LIVE $CHALLENGE", "LINK/1 FRONT", "LINK/1 READY shorter", ""] {
+        let s = exchange(false)
+        let _ = start_step(mut s, steps, 0)
+        assert advance(mut s, steps, frame, 1).is_none()
+        assert s.record.is_empty() && !s.error.is_empty() && !s.released
+    }
+    let s = exchange(false)
+    let _ = start_step(mut s, steps, 0)
+    assert advance(mut s, steps, "LINK/1 READY $CHALLENGE", APPROVAL).is_none()
+    assert !s.released && !s.error.is_empty()
+}
+
+test "wrong result or lost connection after LIVE remains uncertain" {
+    let steps: Vec<str> = ["Scroll down in Safari"]
+    for frame in ["LINK/1 FRONT", "LINK/1 DENIED", "LINK/1 READY $CHALLENGE", "garbage"] {
+        let s = exchange(false)
+        let _ = start_step(mut s, steps, 0)
+        assert advance(mut s, steps, "LINK/1 READY $CHALLENGE", 1).is_some()
+        assert advance(mut s, steps, frame, 2).is_none()
+        assert s.error.contains("unverified") && s.record.is_empty()
+    }
+    let s = exchange(false)
+    let _ = start_step(mut s, steps, 0)
+    let _ = advance(mut s, steps, "LINK/1 READY $CHALLENGE", 1)
+    assert advance(mut s, steps, "LINK/1 SCROLLED", SESSION).is_none()
+    assert s.error.contains("unverified") && s.record.is_empty()
+}
+
+test "mixed task reports only acknowledged actions in order" {
+    let steps: Vec<str> = ["Focus Notepad editor", "--check"]
+    let s = exchange(true)
+    let _ = start_step(mut s, steps, 0)
+    let _ = advance(mut s, steps, "LINK/1 READY $CHALLENGE", 1)
+    assert advance(mut s, steps, "LINK/1 FOCUSED", 2) == .Some("LINK/1 PING\n")
+    assert advance(mut s, steps, "LINK/1 CONSOLE", 3).is_none()
+    assert s.error.is_empty() && s.record == "1/2 FOCUSED\n2/2 CONSOLE\n"
+}
+
+test "partial and combined frames preserve boundaries and reject control bytes" {
+    let buf = std.bytes.Bytes.new()
+    buf.push_str("LINK/2 TA")
+    assert extract(mut buf).is_none()
+    buf.push_str("SK 2\nLINK/1 PING\n")
+    assert extract(mut buf) == .Some("LINK/2 TASK 2")
+    assert extract(mut buf) == .Some("LINK/1 PING")
+    for text in ["LINK/1 PING\r\n", "LINK/1 PING\t\n", "é\n", "a".repeat(96)] {
+        buf.clear()
+        buf.push_str(text)
+        assert extract(mut buf) == .Some("")
+    }
+    buf.clear()
+    buf.push_str("a".repeat(95))
+    buf.push_byte('\n')
+    assert extract(mut buf) == .Some("a".repeat(95))
+    assert request_count("LINK/2 TASK 2") == .Some(2)
+    assert request_count("LINK/2 TASK 8") == .Some(8)
+    for bad in ["LINK/2 TASK 1", "LINK/2 TASK 9", "LINK/2 TASK 02", "LINK/2 TASK "] { assert request_count(bad).is_none() }
+    for bad in ["LINK/1 LIVE $CHALLENGE", "LINK/1 Open Notepad", "LINK/1 open Mail", "LINK/1 Open Mail and type"] { assert request(bad).is_none() }
+    assert request("LINK/1 Open Mail") == .Some("Open Mail")
+}
+
+test "only parsed SSH address and port fields reach the review label" {
+    let peer = std.sys.Ipv4Addr.from_bits(1).text()
+    let target = std.sys.Ipv6Addr.from_octets([0; 16]).text()
+    assert source("$peer 12345 $target 22") == .Some(peer.clone())
+    for text in ["", "untrusted 1 $target 22", "$peer 0 $target 22", "$peer 1 $target 65536", "$peer 9 $target 22\nAllow", "$peer 9 bad 22"] {
+        assert source(text).is_none()
+    }
+}

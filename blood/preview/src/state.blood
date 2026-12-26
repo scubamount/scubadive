@@ -1,0 +1,121 @@
+namespace preview
+
+priv enum Msg {
+    Platform(bool)
+    Edit(str)
+    Example(str)
+    Use
+    Add
+    Check
+    Undo
+    Destination(str)
+    Review
+    Cancel
+    Send
+    Stop
+    Back
+}
+
+priv struct Plan {
+    priv target: str = ""
+    priv steps: Vec<str> = []
+    priv wire: Vec<str> = []
+}
+
+@derive(Copy, Eq)
+priv enum Page { Draft, Review, Running, Stopping, Result }
+
+priv struct Receipt {
+    priv replies: Vec<str> = []
+    priv summary: str = ""
+    priv detail: str = ""
+    priv pending: str = "Unknown"
+    priv success: bool = false
+}
+
+priv struct State {
+    priv engine: link.Router
+    priv windows: bool = false
+    priv draft: str = ""
+    priv result: Option<link.Decision> = .None
+    priv mac: Plan = Plan {}
+    priv pc: Plan = Plan {}
+    priv page: Page = .Draft
+    priv receipt: Receipt = Receipt {}
+}
+
+priv fn state() -> State { State { engine: link.router() } }
+
+priv fn edit(mut s: State, move draft: str) {
+    s.draft = move draft
+    s.result = if s.draft.is_empty() { .None }
+        else { .Some(link.decide(mut s.engine, s.draft, link.Options { windows: s.windows })) }
+}
+
+priv fn change(mut p: Plan, windows: bool, move addition: Option<str>) {
+    if move addition is .Some(text) { p.steps.push(move text) }
+    else { let .Ok(_) = try p.steps.pop() else { return } }
+    match link.frames(windows, p.steps) {
+        .Some(wire) => p.wire = wire.lines(),
+        .None => {
+            assert p.steps.is_empty()
+            p.wire.clear()
+        },
+    }
+}
+
+priv fn current(s: State) -> view Plan {
+    if s.windows { s.pc } else { s.mac }
+}
+
+priv fn revise(mut s: State, move next: Option<str>) {
+    if s.windows { change(mut s.pc, true, move next) }
+    else { change(mut s.mac, false, move next) }
+}
+
+priv fn update(mut s: State, move msg: Msg) {
+    if s.page != .Draft {
+        match msg {
+            .Cancel if s.page == .Review => s.page = .Draft,
+            .Send if s.page == .Review => s.page = .Running,
+            .Stop if s.page == .Running => s.page = .Stopping,
+            .Back if s.page == .Result => {
+                s.page = .Draft
+                s.receipt = Receipt {}
+            },
+            _ => {},
+        }
+        return
+    }
+    if (msg is .Add || msg is .Check) && current(s).steps.len() == 8 { return }
+    match move msg {
+        .Platform(windows) => {
+            if s.windows != windows {
+                s.windows = windows
+                edit(mut s, "")
+            }
+        },
+        .Edit(text) | .Example(text) => edit(mut s, move text),
+        .Use => {
+            let .Some(.Suggest { app, .. }) = s.result else { return }
+            let command = "Open $app"
+            edit(mut s, move command)
+        },
+        .Add => {
+            let .Some(.Direct { text, .. }) = s.result else { return }
+            let action = text.clone()
+            revise(mut s, .Some(move action))
+            edit(mut s, "")
+        },
+        .Check => revise(mut s, .Some("--check")),
+        .Undo => revise(mut s, .None),
+        .Destination(text) => {
+            if s.windows { s.pc.target = move text }
+            else { s.mac.target = move text }
+        },
+        .Review => {
+            if valid_destination(s) && !current(s).steps.is_empty() { s.page = .Review }
+        },
+        .Cancel | .Send | .Stop | .Back => {},
+    }
+}

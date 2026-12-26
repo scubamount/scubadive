@@ -1,0 +1,93 @@
+namespace transport
+
+priv struct Exchange {
+    priv windows: bool
+    priv deadline: u64
+    priv step_end: u64 = 0
+    priv index: u64 = 0
+    priv released: bool = false
+    priv seen: Vec<str> = []
+    priv record: str = ""
+    priv error: str = ""
+}
+
+priv fn lost(s: Exchange) -> str {
+    if s.released { "Result unverified after release. Check the target before retrying." }
+    else { "Link stopped before release. Check the connection and receiver." }
+}
+
+priv fn start_step(mut s: Exchange, steps: [str], now: u64) -> str {
+    let step = steps[s.index]
+    s.released = false
+    s.step_end = if step == "--check" { s.deadline } else { std.num.min(s.deadline, now + APPROVAL) }
+    let body = if step == "--check" { "PING" } else { step.clone() }
+    if s.index == 0 && steps.len() > 1 { "LINK/2 TASK ${steps.len()}\nLINK/1 $body\n" }
+    else { "LINK/1 $body\n" }
+}
+
+priv fn refusal(body: str) -> str {
+    match body {
+        "DENIED" => "The other computer declined this step.",
+        "EXPIRED" => "Approval expired. No action was released for this step.",
+        "CANCELLED" => "The request was withdrawn before dispatch.",
+        "UNAVAILABLE" => "The receiver needs an unlocked console and a signed-in user.",
+        "APP" => "The receiver could not verify the installed app.",
+        "NOTRUNNING" => "The requested app has no running window.",
+        "WINDOW" => "Check the active window and Accessibility access on the Mac.",
+        "AMBIGUOUS" => "More than one window matched. Leave one eligible window open.",
+        "CONTROL" => "The receiver could not identify one eligible control.",
+        "CHANGED" => "The target changed or the operating system refused the action.",
+        "INVALID" => "The receiver rejected the request.",
+        _ => "The receiver did not return the expected status.",
+    }
+}
+
+// A READY is a request for liveness, not a completion. Mark a step as released
+// before the write: a failed write cannot prove that the peer got no bytes.
+priv fn advance(mut s: Exchange, steps: [str], line: str, now: u64) -> Option<str> {
+    let step = steps[s.index]
+    let check = step == "--check"
+    if now >= s.deadline || (!s.released && now >= s.step_end) || !line.starts_with("LINK/1 ") {
+        s.error = lost(s)
+        return .None
+    }
+    let body = line[7..]
+    if !s.released && !check && body.starts_with("READY ") {
+        let id = body[6..]
+        if !link.valid_id(id) || s.seen.contains(id) {
+            s.error = "Invalid or repeated liveness challenge. No release sent."
+            return .None
+        }
+        s.seen.push(id.clone())
+        s.released = true
+        return .Some("LINK/1 LIVE $id\n")
+    }
+    let expected = if check { if s.windows { "CONSOLE" } else { "PONG" } } else { link.expected_result(step) }
+    if (!check && !s.released) || body != expected {
+        s.error = if s.released { lost(s) } else { refusal(body) }
+        return .None
+    }
+    s.index += 1
+    s.record.push("${s.index}/${steps.len()} $expected\n")
+    if s.index == steps.len() { return .None }
+    .Some(start_step(mut s, steps, now))
+}
+
+priv fn drive(mut s: Exchange, steps: [str], turn: (str, u64) -> Option<str>) needs { std.sys.Stdio } {
+    let outgoing = start_step(mut s, steps, std.perf.now_ns())
+    loop {
+        let end = if s.released { s.deadline } else { s.step_end }
+        let .Some(reply_text) = turn(outgoing, end) else {
+            s.error = lost(s)
+            return
+        }
+        let written = s.record.len()
+        let result = advance(mut s, steps, reply_text, std.perf.now_ns())
+        if s.record.len() > written && (try std.sys.Stdio.write_out_no_sigpipe(s.record[written..])).is_err() {
+            s.error = "The progress channel closed. Check any action already released."
+            return
+        }
+        let .Some(next) = move result else { return }
+        outgoing = move next
+    }
+}

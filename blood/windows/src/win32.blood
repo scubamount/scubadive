@@ -1,0 +1,71 @@
+namespace linkwin
+
+@repr(C) @derive(Copy)
+priv struct Dword { value: u32 = 0 }
+
+@repr(C) @derive(Copy)
+priv struct Handle { value: u64 = 0 }
+
+@repr(C) @derive(Copy)
+priv struct Properties {
+    pid: u32 = 0
+    kind: i32 = 0
+    offscreen: i32 = 0
+    password: i32 = 0
+    enabled: i32 = 0
+    focusable: i32 = 0
+}
+
+// Win64 handles are pointer-sized. Mutable scalar outputs use a single-field C record.
+priv extern service Win {
+    fn pid() -> u32 = "GetCurrentProcessId"
+    fn thread() -> u32 = "GetCurrentThreadId"
+    fn process() -> u64 = "GetCurrentProcess"
+    fn session(pid: u32, mut id: Dword) -> i32 = "ProcessIdToSessionId"
+    fn console() -> u32 = "WTSGetActiveConsoleSessionId"
+    fn token(process: u64, access: u32, mut token: Handle) -> i32 = "OpenProcessToken"
+    fn information(token: u64, kind: u32, mut data: Dword, size: u32, mut len: Dword) -> i32 = "GetTokenInformation"
+    fn close(handle: u64) -> i32 = "CloseHandle"
+    fn input(flags: u32, inherit: i32, access: u32) -> u64 = "OpenInputDesktop"
+    fn desktop(thread: u32) -> u64 = "GetThreadDesktop"
+    fn close_desktop(desktop: u64) -> i32 = "CloseDesktop"
+    fn name(obj: u64, kind: i32, @ptr mut data: [u16], size: u32, mut len: Dword) -> i32 = "GetUserObjectInformationW"
+    fn prompt(server: u64, id: u32, @ptr title: [u16], title_bytes: u32, @ptr message: [u16], bytes: u32, style: u32, seconds: u32, mut answer: Dword, wait: i32) -> i32 = "WTSSendMessageW"
+    fn directory(@ptr mut path: [u16], size: u32) -> u32 = "GetSystemWindowsDirectoryW"
+    fn file(@ptr path: [u16], access: u32, share: u32, security: u64, creation: u32, flags: u32, template: u64) -> u64 = "CreateFileW"
+    fn initialize(reserved: u64, flags: u32) -> i32 = "CoInitializeEx"
+    fn uninitialize() = "CoUninitialize"
+    fn open(hwnd: u64, @ptr verb: [u16], @ptr path: [u16], params: u64, directory: u64, show: i32) -> i64 = "ShellExecuteW"
+    fn owner(hwnd: u64, mut pid: Dword) -> u32 = "GetWindowThreadProcessId"
+    fn query(access: u32, inherit: i32, pid: u32) -> u64 = "OpenProcess"
+    fn image(process: u64, flags: u32, @ptr mut path: [u16], mut len: Dword) -> i32 = "QueryFullProcessImageNameW"
+    fn family(process: u64, mut len: Dword, @ptr mut name: [u16]) -> i32 = "GetPackageFamilyName"
+    fn compare(@ptr a: [u16], n: i32, @ptr b: [u16], m: i32, fold: i32) -> i32 = "CompareStringOrdinal"
+    fn visible(hwnd: u64) -> i32 = "IsWindowVisible"
+    fn enabled(hwnd: u64) -> i32 = "IsWindowEnabled"
+    fn class_name(hwnd: u64, @ptr mut name: [u16], size: i32) -> i32 = "GetClassNameW"
+    fn front() -> u64 = "GetForegroundWindow"
+    fn focus(hwnd: u64) -> i32 = "SetForegroundWindow"
+    fn child_id(hwnd: u64) -> i32 = "GetDlgCtrlID"
+    fn child(root: u64, hwnd: u64) -> i32 = "IsChild"
+    fn now() -> u64 = "GetTickCount64"
+    fn sleep(ms: u32) = "Sleep"
+    fn random(provider: u64, @ptr mut bytes: [u8], size: u32, flags: u32) -> i32 = "BCryptGenRandom"
+    fn stream(id: u32) -> u64 = "GetStdHandle"
+    fn read(h: u64, @ptr mut buf: [u8], n: u32, mut done: Dword, ov: u64) -> i32 = "ReadFile"
+    fn write(h: u64, @ptr buf: [u8], n: u32, mut done: Dword, ov: u64) -> i32 = "WriteFile"
+    fn peek(h: u64, buf: u64, n: u32, read: u64, mut available: Dword, remaining: u64) -> i32 = "PeekNamedPipe"
+    fn file_type(h: u64) -> u32 = "GetFileType"
+    fn enumerate(root: u64, mut handles: [u64]) -> i32 = "linkwin_enumerate"
+    fn automation() -> u64 = "linkwin_automation"
+    fn finish(api: u64) = "linkwin_finish"
+    fn release(element: u64) = "linkwin_release"
+    fn element(api: u64, hwnd: u64) -> u64 = "linkwin_element"
+    fn descendants(api: u64, root: u64, @ptr id: [u16], mut item: Handle) -> i32 = "linkwin_descendants"
+    fn properties(element: u64, mut props: Properties) -> i32 = "linkwin_properties"
+    fn identifier(element: u64, class_name: i32, mut name: [u16]) -> i32 = "linkwin_identifier"
+    fn same(api: u64, a: u64, b: u64) -> i32 = "linkwin_same"
+    fn focus_control(element: u64) -> i32 = "linkwin_focus_control"
+    fn focused(api: u64) -> u64 = "linkwin_focused"
+    fn has_focus(element: u64) -> i32 = "linkwin_has_focus"
+}

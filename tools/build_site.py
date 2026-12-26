@@ -1041,7 +1041,7 @@ def build_index(
       {depth_tag(0, "Surface")}
       <h1>{open_pairs("Give your AI")} <br><span class="mark">{open_pairs("a desktop.")}</span></h1>
       <p>Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source and written in Python.</p>
-      <p class="tagline"><span>Use a local model, and approve each command.</span></p>
+      <p class="tagline"><span>Use a local model, and approve each command.</span><a href="#link">For a second computer, try Scubadive Link.</a></p>
       <div class="hero-actions">
         <a class="btn btn--accent" href="#walkthrough"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 0 13 7 1 14Z" fill="currentColor"/></svg>Watch it work</a>
         <a class="btn btn--quiet" href="#run">Run it yourself</a>
@@ -1130,6 +1130,54 @@ def build_index(
 </section>
 """
 
+    link = f"""
+<section class="section" id="link" data-depth="21" aria-labelledby="link-title">
+  <div class="container">
+    <div class="section-head">
+      <div>{depth_tag(21, "Scubadive Link / Blood")}<h2 id="link-title">{two_lines("Ask the other|computer.")}</h2></div>
+      <p>Draft up to eight steps on a Mac. The person at the other Mac or Windows PC can decline each action. Link sends the named action, not a picture of the desktop.</p>
+    </div>
+    <div class="link-comparison">
+      <div>
+        <h3>What would Link send?</h3>
+        <p class="grammar-note">Open a recorded example. Nothing on this page connects to a computer.</p>
+        <details open>
+          <summary>Open Calculator <span>Mac</span></summary>
+          <p>An exact action can go into the plan. It still needs review here and approval there.</p>
+          <pre><code>LINK/1 Open Calculator</code></pre>
+        </details>
+        <details>
+          <summary>my downloads <span>Windows</span></summary>
+          <p>Link suggests File Explorer. Choosing the suggestion changes the draft. Add it to the plan to see the request below. It won’t open a particular folder.</p>
+          <pre><code>LINK/1 Open File Explorer</code></pre>
+        </details>
+        <details>
+          <summary>Do not open Notepad <span>Windows</span></summary>
+          <p>Link recognizes the negative instruction. It offers no action and produces no request.</p>
+          <pre><code>status=refused   reason=negated</code></pre>
+        </details>
+      </div>
+      <div>
+        <h3>Time to choose an action</h3>
+        <table>
+          <caption>Median nanoseconds per draft on one Mac</caption>
+          <thead><tr><th scope="col">Routing mode</th><th scope="col">Rust</th><th scope="col">Blood</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Mac, direct</th><td>500</td><td>208</td></tr>
+            <tr><th scope="row">Mac, other</th><td>1,708</td><td>459</td></tr>
+            <tr><th scope="row">Windows, direct</th><td>83</td><td>145</td></tr>
+            <tr><th scope="row">Windows, other</th><td>1,042</td><td>416</td></tr>
+          </tbody>
+        </table>
+        <p>Both routers agreed on 724 drafts in each mode. Blood took longer for direct Windows commands. “Other” includes suggestions and refusals.</p>
+        <p class="grammar-note">This times local decisions, not SSH, approval or app launch. The Windows build passed offline checks. Live desktop actions still need testing.</p>
+        <a class="link-guide" href="{BLOB_URL}blood/README.md">Build Link and repeat the comparison</a>
+      </div>
+    </div>
+  </div>
+</section>
+"""
+
     # Inside section
     longest = max((m["lines"] for m in modules), default=1) or 1
     module_rows = "".join(
@@ -1156,7 +1204,7 @@ def build_index(
     <div class="loop-notes">
       <p>The walkthrough uses a simulated folder and doesn’t access your files.</p>
       <p>A test on Linux fills in a real form, presses Submit and checks what arrived. The other systems have no such test yet. <a href="{BLOB_URL}tools/smoke_x11.py">Read the test</a></p>
-      <p>This is the whole program: {pkg_lines:,} lines of Python in {len(modules)} files.</p>
+      <p>The Python package has {pkg_lines:,} lines in {len(modules)} files. Scubadive Link is a separate native app.</p>
     </div>
     <div class="table-scroll">
       <table class="module-table" role="table">
@@ -1290,7 +1338,16 @@ def build_index(
 </section>
 </main>
 """
-    body = hero + build_walkthrough(trace) + run + language + inside + evidence + wiki
+    body = (
+        hero
+        + build_walkthrough(trace)
+        + run
+        + language
+        + link
+        + inside
+        + evidence
+        + wiki
+    )
     return page_shell(
         title="Scubadive: Give your AI a desktop.",
         description="Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.",

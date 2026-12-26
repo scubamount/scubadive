@@ -1,0 +1,149 @@
+namespace mac
+
+// Only this package can call the native operations. The receiver wires the bundle.
+pub bundle Mac = { Native }
+
+@repr(transparent) @derive(Copy)
+priv struct Ref { priv raw: u64 }
+
+@repr(C) @derive(Copy)
+priv struct Slot { raw: u64 = 0 }
+
+@repr(C) @derive(Copy)
+priv struct Point { x: f64 = 0.0, y: f64 = 0.0 }
+
+@repr(C) @derive(Copy)
+priv struct Rect { x: f64 = 0.0, y: f64 = 0.0, width: f64 = 0.0, height: f64 = 0.0 }
+
+priv extern service Native {
+    fn uid() -> u32 = "geteuid"
+    fn stat(path: std.ffi.CStr, @ptr mut words: [u64]) -> i32 = "stat"
+    fn canonical(path: std.ffi.CStr, @ptr mut bytes: [u8]) -> Option<Ref> = "realpath"
+    fn process_path(pid: i32, @ptr mut bytes: [u8], capacity: u32) -> i32 = "proc_pidpath"
+    fn time(clock: u32) -> u64 = "clock_gettime_nsec_np"
+    fn run_loop(mode: Ref, seconds: f64, stop_after_source: u8) -> i32 = "CFRunLoopRunInMode"
+    fn keep_process(process: Ref) -> Ref = "objc_retain"
+    fn release_process(process: Ref) = "objc_release"
+    @objc("isEqual:") fn same_process(process: Ref, other: Ref) -> u8
+    fn pool() -> Ref = "objc_autoreleasePoolPush"
+    fn drain(pool: Ref) = "objc_autoreleasePoolPop"
+    fn string(allocator: Option<Ref>, bytes: [u8], encoding: u32, external: u8) -> Option<Ref> = "CFStringCreateWithBytes"
+    fn utf8(value: Ref, mut buffer: [u8], encoding: u32) -> u8 = "CFStringGetCString"
+    fn string_type() -> u64 = "CFStringGetTypeID"
+    fn boolean_type() -> u64 = "CFBooleanGetTypeID"
+    fn boolean(value: Ref) -> u8 = "CFBooleanGetValue"
+    fn number_type() -> u64 = "CFNumberGetTypeID"
+    fn number(value: Ref, kind: i64, mut out: Slot) -> u8 = "CFNumberGetValue"
+    fn array_type() -> u64 = "CFArrayGetTypeID"
+    fn count(array: Ref) -> i64 = "CFArrayGetCount"
+    fn item(array: Ref, index: i64) -> Option<Ref> = "CFArrayGetValueAtIndex"
+    fn value(dict: Ref, key: Ref) -> Option<Ref> = "CFDictionaryGetValue"
+    fn kind(value: Ref) -> u64 = "CFGetTypeID"
+    fn retain(value: Ref) -> Ref = "CFRetain"
+    fn release(value: Ref) = "CFRelease"
+    fn equal(left: Ref, right: Ref) -> u8 = "CFEqual"
+    fn alert(seconds: f64, flags: u64, icon: Option<Ref>, sound: Option<Ref>, localization: Option<Ref>, title: Ref, body: Ref, deny: Ref, allow: Ref, other: Option<Ref>, mut reply: Slot) -> i32 = "CFUserNotificationDisplayAlert"
+    fn session() -> Option<Ref> = "CGSessionCopyCurrentDictionary"
+    fn windows(options: u32, relative: u32) -> Option<Ref> = "CGWindowListCopyWindowInfo"
+    fn rectangle(dict: Ref, mut rect: Rect) -> u8 = "CGRectMakeWithDictionaryRepresentation"
+    fn may_post() -> u8 = "CGPreflightPostEventAccess"
+    fn scroll(source: Option<Ref>, units: u32, axes: u32, vertical: i32, horizontal: i32, depth: i32) -> Option<Ref> = "CGEventCreateScrollWheelEvent2"
+    fn locate(event: Ref, move point: Point) = "CGEventSetLocation"
+    fn clear_flags(event: Ref, flags: u64) = "CGEventSetFlags"
+    fn post(pid: i32, event: Ref) = "CGEventPostToPid"
+    fn flags(state: i32) -> u64 = "CGEventSourceFlagsState"
+    fn pressed(state: i32, button: u32) -> u8 = "CGEventSourceButtonState"
+    fn trusted() -> u8 = "AXIsProcessTrusted"
+    fn application(pid: i32) -> Option<Ref> = "AXUIElementCreateApplication"
+    fn system() -> Option<Ref> = "AXUIElementCreateSystemWide"
+    fn owner(element: Ref, mut pid: i32) -> i32 = "AXUIElementGetPid"
+    fn element_type() -> u64 = "AXUIElementGetTypeID"
+    fn timeout(element: Ref, seconds: f32) -> i32 = "AXUIElementSetMessagingTimeout"
+    fn attribute(element: Ref, key: Ref, mut out: Slot) -> i32 = "AXUIElementCopyAttributeValue"
+    fn children(element: Ref, key: Ref, start: i64, limit: i64, mut out: Slot) -> i32 = "AXUIElementCopyAttributeValues"
+    fn hit(element: Ref, x: f32, y: f32, mut out: Slot) -> i32 = "AXUIElementCopyElementAtPosition"
+    fn pair_type() -> u64 = "AXValueGetTypeID"
+    fn pair(value: Ref, kind: u32, mut point: Point) -> u8 = "AXValueGetValue"
+
+    @objc_class("NSWorkspace") fn workspace_class() -> Ref
+    @objc_class("NSRunningApplication") fn running_class() -> Ref
+    @objc_class("NSURL") fn url_class() -> Ref
+    @objc_class("NSBundle") fn bundle_class() -> Ref
+    @objc("sharedWorkspace") fn workspace(cls: Ref) -> Option<Ref>
+    @objc("URLWithString:") fn url(cls: Ref, source: Ref) -> Option<Ref>
+    @objc("URLForApplicationWithBundleIdentifier:") fn installed(ws: Ref, bundle: Ref) -> Option<Ref>
+    @objc("URLForApplicationToOpenURL:") fn handler(ws: Ref, url: Ref) -> Option<Ref>
+    @objc("bundleWithURL:") fn bundle(cls: Ref, url: Ref) -> Option<Ref>
+    @objc("path") fn path(url: Ref) -> Option<Ref>
+    @objc("bundleIdentifier") fn identifier(object: Ref) -> Option<Ref>
+    @objc("bundleURL") fn location(object: Ref) -> Option<Ref>
+    @objc("executableURL") fn executable(object: Ref) -> Option<Ref>
+    @objc("frontmostApplication") fn front(ws: Ref) -> Option<Ref>
+    @objc("isTerminated") fn terminated(process: Ref) -> u8
+    @objc("runningApplicationsWithBundleIdentifier:") fn running(cls: Ref, id: Ref) -> Option<Ref>
+    @objc("activationPolicy") fn policy(process: Ref) -> i64
+    @objc("processIdentifier") fn pid(process: Ref) -> i32
+    @objc("activateWithOptions:") fn activate(process: Ref, options: u64) -> u8
+    @objc("openURL:") fn open(ws: Ref, url: Ref) -> u8
+}
+
+priv fn now() -> u64 needs { Mac } { Native.time(6) / 1000000 }
+
+priv fn cf(text: str) -> Option<Ref> needs { Mac } {
+    Native.string(.None, text, 0x08000100, 0)
+}
+
+priv fn from_buffer(bytes: [u8]) -> Option<str> {
+    for i in 0..bytes.len() {
+        if bytes[i] == 0 { return (try std.text.from_utf8_slice(bytes[0..i])).ok() }
+    }
+    .None
+}
+
+priv fn text(value: Ref) -> Option<str> needs { Mac } {
+    if Native.kind(value) != Native.string_type() { return .None }
+    let buffer = Vec.filled<u8>(4096, 0)
+    if Native.utf8(value, mut buffer, 0x08000100) == 0 { return .None }
+    let result = from_buffer(buffer)?
+    let check = cf(result)?
+    defer Native.release(check)
+    if Native.equal(value, check) == 0 { return .None }
+    .Some(result)
+}
+
+priv fn property(dict: Ref, key: str) -> Option<Ref> needs { Mac } {
+    let name = cf(key)?
+    defer Native.release(name)
+    Native.value(dict, name)
+}
+
+priv fn number(dict: Ref, key: str) -> Option<u64> needs { Mac } {
+    let value = property(dict, key)?
+    let slot = Slot {}
+    if Native.kind(value) != Native.number_type() || Native.number(value, 4, mut slot) == 0 { return .None }
+    .Some(slot.raw)
+}
+
+priv fn boolean(value: Ref) -> Option<bool> needs { Mac } {
+    if Native.kind(value) != Native.boolean_type() { return .None }
+    .Some(Native.boolean(value) != 0)
+}
+
+priv fn console() -> Option<u64> needs { Mac } {
+    let uid = Native.uid().to_u64()
+    let info = Vec.filled<u64>(18, 0)
+    if uid == 0 || Native.stat(c"/dev/console", mut info) != 0 || (info[2] & 0xffffffff) != uid { return .None }
+    let session = Native.session()?
+    defer Native.release(session)
+    // CGSession.h uses the CGS prefix for user and console, but CG for login.
+    if number(session, "kCGSSessionUserIDKey")? != uid ||
+        !boolean(property(session, "kCGSSessionOnConsoleKey")?)? ||
+        !boolean(property(session, "kCGSessionLoginDoneKey")?)? { return .None }
+    // macOS omits the lock flag for an unlocked desktop.
+    if property(session, "CGSSessionScreenIsLocked") is .Some(lock) {
+        if boolean(lock)? { return .None }
+    }
+    .Some(uid)
+}
+
+pub fn available() -> bool needs { Mac } { console().is_some() }

@@ -1,0 +1,210 @@
+namespace linkjoin
+
+@repr(C) @derive(Copy)
+priv struct Word { value: u32 = 0 }
+
+@repr(C) @derive(Copy)
+priv struct Handle { value: u64 = 0 }
+
+@repr(C) @derive(Copy)
+priv struct ProcessInfo { process: u64 = 0, thread: u64 = 0, pid: u32 = 0, tid: u32 = 0 }
+
+// Win64 STARTUPINFOEXW. STARTF_USESTDHANDLES and an explicit inheritance list
+// keep every other console or pipe handle out of the child.
+@repr(C)
+priv struct Startup {
+    size: u32 = 112
+    reserved: u64 = 0
+    desktop: u64 = 0
+    title: u64 = 0
+    x: u32 = 0
+    y: u32 = 0
+    width: u32 = 0
+    height: u32 = 0
+    columns: u32 = 0
+    rows: u32 = 0
+    fill: u32 = 0
+    flags: u32 = 0x100
+    show: u16 = 0
+    bytes: u16 = 0
+    data: u64 = 0
+    input: u64
+    output: u64
+    error: u64
+    attributes: u64
+}
+
+priv extern service Win {
+    fn system_dir(@ptr mut path: [u16], size: u32) -> u32 = "GetSystemDirectoryW"
+    fn module_path(module: u64, @ptr mut path: [u16], size: u32) -> u32 = "GetModuleFileNameW"
+    fn now() -> u64 = "GetTickCount64"
+    fn sleep(ms: u32) = "Sleep"
+    fn close(h: u64) -> i32 = "CloseHandle"
+    fn pipe(mut read: Handle, mut write: Handle, security: u64, size: u32) -> i32 = "CreatePipe"
+    fn inherit(h: u64, mask: u32, flags: u32) -> i32 = "SetHandleInformation"
+    fn current() -> u64 = "GetCurrentProcess"
+    fn stream(id: u32) -> u64 = "GetStdHandle"
+    fn duplicate(source: u64, h: u64, target: u64, mut copy: Handle, access: u32, inherit: i32, flags: u32) -> i32 = "DuplicateHandle"
+    fn heap() -> u64 = "GetProcessHeap"
+    fn allocate(heap: u64, flags: u32, bytes: u64) -> u64 = "HeapAlloc"
+    fn free(heap: u64, flags: u32, block: u64) -> i32 = "HeapFree"
+    fn init(list: u64, count: u32, flags: u32, mut size: Handle) -> i32 = "InitializeProcThreadAttributeList"
+    fn destroy(list: u64) = "DeleteProcThreadAttributeList"
+    fn update(list: u64, flags: u32, key: u64, @ptr handles: [u64], size: u64, old: u64, len: u64) -> i32 = "UpdateProcThreadAttribute"
+    fn start(@ptr app: [u16], @ptr mut command: [u16], security: u64, thread: u64, inherit: i32, flags: u32, env: u64, cwd: u64, info: Startup, mut process: ProcessInfo) -> i32 = "CreateProcessW"
+    fn wait(h: u64, ms: u32) -> u32 = "WaitForSingleObject"
+    fn exit_code(h: u64, mut code: Word) -> i32 = "GetExitCodeProcess"
+    fn stop(h: u64, code: u32) -> i32 = "TerminateProcess"
+    fn peek(h: u64, buf: u64, n: u32, read: u64, mut available: Word, remaining: u64) -> i32 = "PeekNamedPipe"
+    fn read(h: u64, @ptr mut buf: [u8], n: u32, mut size: Word, overlapped: u64) -> i32 = "ReadFile"
+    fn write(h: u64, @ptr buf: [u8], n: u32, mut size: Word, overlapped: u64) -> i32 = "WriteFile"
+}
+
+priv fn executable(ssh: bool) -> Option<str> needs { Win } {
+    let buf = Vec.filled<u16>(32768, 0)
+    let n = if ssh { Win.system_dir(mut buf, 32768) } else { Win.module_path(0, mut buf, 32768) }
+    if n == 0 || n >= 32768 { return .None }
+    let .Ok(path) = try std.sys.utf16_slice_to_utf8(buf[0..n.to_u64()]) else { return .None }
+    if ssh { return .Some("$path\\OpenSSH\\ssh.exe") }
+    sibling(path)
+}
+
+priv fn sibling(path: str) -> Option<str> {
+    let .Ok(i) = try path.rfind("\\") else { return .None }
+    .Some("${path[0..i + 1]}scubadive-link.exe")
+}
+
+priv fn start(path: str, args: str, input: u64, output: u64) -> Option<u64> needs { Win } {
+    let error = Handle {}
+    let current = Win.current()
+    if Win.duplicate(current, Win.stream(0xfffffff4), current, mut error, 0, 1, 2) == 0 { return .None }
+    defer { let _ = Win.close(error.value) }
+    let size = Handle {}
+    let _ = Win.init(0, 1, 0, mut size)
+    if size.value == 0 { return .None }
+    let heap = Win.heap()
+    let list = Win.allocate(heap, 0, size.value)
+    if list == 0 { return .None }
+    defer { let _ = Win.free(heap, 0, list) }
+    if Win.init(list, 1, 0, mut size) == 0 { return .None }
+    let handles = [input, output, error.value]
+    defer {
+        Win.destroy(list)
+        keep(handles)
+    }
+    if Win.update(list, 0, 0x20002, handles, 24, 0, 0) == 0 { return .None }
+    let startup = Startup { input, output, error: error.value, attributes: list }
+    let info = ProcessInfo {}
+    let command = std.sys.utf8_to_utf16_nul("\"$path\" $args")
+    if Win.start(std.sys.utf8_to_utf16_nul(path), mut command, 0, 0, 1, 0x80000, 0, 0, startup, mut info) == 0 { return .None }
+    let _ = Win.close(info.thread)
+    .Some(info.process)
+}
+
+priv fn keep(_handles: [u64]) {}
+
+@derive(Copy)
+priv struct Child { process: u64, reader: u64, writer: u64 }
+
+priv fn spawn(path: str, args: str) -> Option<Child> needs { Win } {
+    let input = Handle {}
+    let writer = Handle {}
+    if Win.pipe(mut input, mut writer, 0, 4096) == 0 { return .None }
+    defer { let _ = Win.close(input.value) }
+    let reader = Handle {}
+    let output = Handle {}
+    if Win.pipe(mut reader, mut output, 0, 4096) == 0 {
+        let _ = Win.close(writer.value)
+        return .None
+    }
+    defer { let _ = Win.close(output.value) }
+    if Win.inherit(input.value, 1, 1) != 0 && Win.inherit(output.value, 1, 1) != 0 {
+        if start(path, args, input.value, output.value) is .Some(process) {
+            return .Some(Child { process, reader: reader.value, writer: writer.value })
+        }
+    }
+    let _ = Win.close(reader.value)
+    let _ = Win.close(writer.value)
+    .None
+}
+
+priv fn cleanup(child: Child) needs { Win } {
+    if Win.wait(child.process, 0) == 258 { let _ = Win.stop(child.process, 1) }
+    let _ = Win.close(child.process)
+    let _ = Win.close(child.reader)
+}
+
+priv fn receive(source: Child, target: Child, deadline: u64) -> Option<str> needs { Win } {
+    let buf = Vec.filled<u8>(1, 0)
+    frame() {
+        let size = Word {}
+        loop {
+            if Win.now() >= deadline || Win.wait(target.process, 0) != 258 { return .None }
+            if Win.peek(source.reader, 0, 0, 0, mut size, 0) == 0 { return .None }
+            if size.value != 0 { break }
+            if Win.wait(source.process, 0) != 258 { return .None }
+            Win.sleep(5)
+        }
+        if Win.read(source.reader, mut buf, 1, mut size, 0) == 0 || size.value != 1 { return .None }
+        .Some(buf[0])
+    }
+}
+
+priv fn send(target: Child, line: str, deadline: u64) -> bool needs { Win } {
+    // The entire bounded exchange in either direction fits in the 4096-byte pipe.
+    let size = Word {}
+    Win.now() < deadline && Win.write(target.writer, line, line.len().to_u32(), mut size, 0) != 0 && size.value.to_u64() == line.len()
+}
+
+priv fn finished(child: Child, deadline: u64) -> bool needs { Win } {
+    let now = Win.now()
+    if now >= deadline || Win.wait(child.process, (deadline - now).to_u32()) != 0 { return false }
+    let size = Word {}
+    if Win.peek(child.reader, 0, 0, 0, mut size, 0) != 0 && size.value != 0 { return false }
+    let code = Word {}
+    Win.exit_code(child.process, mut code) != 0 && code.value == 0
+}
+
+priv fn connect(profile: str, args: str) -> bool needs { Win } {
+    let deadline = Win.now() + 45000
+    let .Some(ssh) = executable(true) else { return false }
+    let .Some(receiver) = executable(false) else { return false }
+    let .Some(mac) = spawn(ssh, args) else { return false }
+    defer cleanup(mac)
+    let .Some(win) = spawn(receiver, "--receive --source $profile") else {
+        let _ = Win.close(mac.writer)
+        return false
+    }
+    defer cleanup(win)
+    let result = relay({ side =>
+        if side == .Mac { receive(mac, win, deadline) } else { receive(win, mac, deadline) }
+    }, { side, line =>
+        if side == .Mac { Win.wait(mac.process, 0) == 258 && send(win, line, deadline) }
+        else { send(mac, line, deadline) }
+    })
+    let _ = Win.close(mac.writer)
+    let _ = Win.close(win.writer)
+    if result == .Lost { return false }
+    let sent = finished(mac, deadline)
+    let received = finished(win, deadline)
+    result == .Complete && sent && received
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, Win } {
+        let args = std.os.args()
+        if args.len() == 2 {
+            if ssh_args(args[0], args[1]) is .Some(options) {
+                if std.os.target() is .Windows {
+                    if connect(args[0], options) { return 0 }
+                    std.sys.Stdio.eprintln("Link did not complete. Check the SSH profile and receiver.")
+                } else {
+                    std.sys.Stdio.eprintln("join requires Windows.")
+                }
+                return 1
+            }
+        }
+        std.sys.Stdio.eprintln("Usage: join.exe MAC_ALIAS LABEL")
+        2
+    }
+}

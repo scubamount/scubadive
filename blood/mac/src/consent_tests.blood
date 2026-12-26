@@ -1,0 +1,79 @@
+namespace mac
+
+test "only canonical operations reach app lookup" {
+    for name in ["Chrome", "Browser", "Finder", "TextEdit", "Safari", "Calculator", "Notes", "Calendar", "Mail"] {
+        assert parse("Open $name").is_some()
+        assert parse("Focus $name").is_some()
+    }
+    for name in ["Chrome", "Finder", "TextEdit", "Safari"] {
+        assert parse("Scroll down in $name").is_some()
+        assert parse("Scroll up in $name").is_some()
+    }
+    for invalid in ["", "Open ", "Open Safari\n", "Focus chrome", "Scroll up in Browser", "Scroll down in Mail", "Open Notes and type", "Click Finder", "Scroll up in Finder twice", "Open /Applications/Viewer.app"] {
+        assert parse(invalid).is_none()
+    }
+}
+
+test "untrusted source cannot inject a second line or an oversized prompt" {
+    assert valid_source("sender-test")
+    assert !valid_source("")
+    assert !valid_source("sender\nAllow once")
+    assert !valid_source("sender\r")
+    assert !valid_source("sender\t")
+    assert !valid_source("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+}
+
+test "only a successful alternate button before expiry grants consent" {
+    assert response(0, 1, 99, 100).is_ok()
+    let denied: Vec<u64> = [0, 2, 3, std.u64.MAX]
+    for button in denied {
+        assert response(0, button, 99, 100).err() == .Some("DENIED")
+    }
+    assert response(-1, 1, 99, 100).err() == .Some("UNAVAILABLE")
+    assert response(0, 1, 100, 100).err() == .Some("EXPIRED")
+    assert response(0, 1, 101, 100).err() == .Some("EXPIRED")
+}
+
+test "review refuses expired or invalid input before desktop lookup" {
+    provide { Mac } {
+        match review("Open Finder", "fixture", 0) {
+            .Ok(permit) => { cancel(move permit); assert false },
+            .Err(reason) => assert reason == "EXPIRED",
+        }
+        match review("Scroll down in Browser", "fixture", 0) {
+            .Ok(permit) => { cancel(move permit); assert false },
+            .Err(reason) => assert reason == "INVALID",
+        }
+    }
+}
+
+test "expired approvals are consumed before resolving an app or posting input" {
+    let file_id = File { device: 1, inode: 2, changed: 3, nanos: 4 }
+    let identity = Identity { path: "", id: "", executable: "", folder: file_id, binary: file_id, pid: 0 }
+    let plan = Plan { verb: .Focus, expected: "" }
+    let permit = Approval { plan, identity, process: .None, document: .None, deadline: 0, uid: 0 }
+    provide { Mac } { assert perform(move permit) == "EXPIRED" }
+}
+
+test "standard locations and exact document executables are distinct checks" {
+    assert safe_path("/Applications/Viewer.app", "")
+    assert !safe_path("/Applications/Viewer.app", "com.google.Chrome")
+    assert !safe_path("/Applications/../Viewer.app", "")
+    assert !safe_path("/Applications/Title\nFoo.app", "")
+    assert !safe_path("/ApplicationsElsewhere/Viewer.app", "")
+    let finder = "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder"
+    assert content_role("com.apple.finder", finder) == .Some("AXScrollArea")
+    assert content_role("com.apple.Safari", finder).is_none()
+    assert content_role("com.apple.finder", "/Applications/Copy.app/Contents/MacOS/Finder").is_none()
+}
+
+test "window replacement and geometry changes invalidate a reviewed center" {
+    let rect = Rect { x: -450.0, y: 100.0, width: 400.0, height: 250.0 }
+    let frame = Window { number: 42, bounds: rect }
+    assert center(rect).x == -250.0
+    assert center(rect).y == 225.0
+    assert !same_frame(frame, Window { number: 43, bounds: rect })
+    let moved = rect
+    moved.x += 1.0
+    assert !same_frame(frame, Window { number: 42, bounds: moved })
+}

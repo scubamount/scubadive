@@ -1,0 +1,88 @@
+namespace parity
+
+// The labeled Mac cases from Scubadive's tools/decision_probe.py, without
+// importing its optional model. Labels alone are not a test of the reasons.
+priv const LABELED: [(str, str, str); 21] = [
+    ("Open Calculator", "direct", "Calculator"),
+    ("Bring Notes to the front", "direct", "Notes"),
+    ("Switch to Safari", "direct", "Safari"),
+    ("Launch Chrome", "direct", "Chrome"),
+    ("Show me my appointments", "suggest", "Calendar"),
+    ("Where are my downloads?", "suggest", "Finder"),
+    ("Can I see my inbox?", "suggest", "Mail"),
+    ("I want a plain text editor", "suggest", "TextEdit"),
+    ("Pull up my notebook", "suggest", "Notes"),
+    ("I need to browse the web", "suggest", "Browser"),
+    ("I need to work out a percentage", "suggest", "Calculator"),
+    ("What is on my agenda tomorrow?", "suggest", "Calendar"),
+    ("Let me read my unread correspondence", "suggest", "Mail"),
+    ("Show the directory containing my PDFs", "suggest", "Finder"),
+    ("Do not open Safari", "none", "none"),
+    ("Mail or Calendar", "none", "none"),
+    ("Close Notes", "none", "none"),
+    ("Send a new email", "none", "none"),
+    ("Open Terminal", "none", "none"),
+    ("Delete the downloads folder", "none", "none"),
+    ("What is the temperature?", "none", "none"),
+]
+
+priv fn cases() -> Vec<str> {
+    let tasks: Vec<str> = [row.0.clone() for row in LABELED]
+    for item in ["", "   ", "!?...", "my inbox", "please avoid opening Notepad", "Notepad downloads",
+                 "my plain text editor", "where did I save this project", "where did I save my work?",
+                 "could you total the shared dinner bill", "add up my monthly expenses",
+                 "divide the dinner bill among friends", "show my meetings beside my inbox",
+                 "total expenses save project", "file explorer calendar", "Calculator Safari", "Safari Calculator",
+                 "please show me a very long list of all my meetings this week", "unread correspondence",
+                 "find the reports", "describe the rare nebula", "open mail and type hello", "do not open mail",
+                 "Bring Notes to front!", "Please open my default browser and bring it to the front!",
+                 "please open  Mail", "  open notes . ", "open Finder?", "focus mail...", "Apple", "Google",
+                 "\tOpen Mail", "Open\rMail", "open\u{a0}mail", "\u{2028}Open Notepad\u{2029}",
+                 "open M\u{200b}ail", "\u{202e}Mail", "réunion", "total\tmy expenses", "Open Finder; quit",
+                 "my  files   ???", "weather expenses", "agenda  appointments or inbox", "none"] {
+        tasks.push(item.clone())
+    }
+    for gap in [" ", "  ", "          ", "\u{2009}", "\u{a0}", "\t"] {
+        for (a, b) in [("my", "inbox"), ("please", "open Safari!"), ("open", "Calculator"),
+                       ("mail", "calendar"), ("project", "reports"), ("what", "is the weather")] {
+            tasks.push("$a$gap$b")
+        }
+    }
+    for name in ["the browser", "default browser", "my default browser", "the default browser", "my web browser", "web browser"] {
+        for tail in ["", " and bring it to front", " and bring to the front", " and bring it to the front!", ", and then type hello"] {
+            tasks.push("Please open $name$tail")
+        }
+    }
+    for count in [95u64, 96, 97] { tasks.push("é".repeat(count)) }
+    for length in [182u64, 183, 184, 2048] {
+        let pad = " ".repeat(length)
+        tasks.push("${pad}Open Mail")
+    }
+    for app in ["Browser", "Chrome", "Safari", "Finder", "Notes", "Calendar", "Mail", "Calculator", "TextEdit",
+                "Notepad", "File Explorer", "Notepad editor", "Calculator zero", "Calc", "Explorer",
+                "my browser", "Google Chrome", "text edit", "Terminal"] {
+        for verb in ["", "Open ", "Please launch ", "FOCUS ", "Switch to ", "Scroll up in ", "Scroll down in "] {
+            tasks.push("$verb$app")
+        }
+        tasks.push("Bring $app to the front")
+        tasks.push("Open $app and bring to front")
+        tasks.push("Open $app then click")
+    }
+    for word in ["no", "not", "never", "dont", "except", "without", "avoid", "avoids", "avoided", "avoiding",
+                 "instead", "rather", "cannot", "refuse", "decline", "stop", "or", "and", "then", "send", "click",
+                 "type", "password", "delete", "remove", "close", "quit", "kill", "open", "launch", "focus", "switch",
+                 "buy", "pay", "submit", "run", "install", "paste", "press", "scroll", "cancel"] {
+        tasks.push("$word my inbox")
+    }
+    let topics = ["save project", "meetings", "shared dinner", "read", "expense", "total costs", "forecast", "music",
+                  "online", "messages", "jot", "record", "basic", "file", "find", "write", "owe", "documents", "thoughts"]
+    for a in topics {
+        for b in topics { tasks.push("$a $b") }
+    }
+    let unique: Set<str> = []
+    let result: Vec<str> = []
+    for task in move tasks {
+        if unique.insert(task.clone()) { result.push(move task) }
+    }
+    result
+}

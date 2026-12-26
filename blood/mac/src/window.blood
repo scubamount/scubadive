@@ -1,0 +1,223 @@
+namespace mac
+
+@derive(Copy)
+priv struct Window { number: u64, bounds: Rect }
+priv struct Document { frame: Window, window: Ref, area: Ref, labels: str }
+
+priv fn release_document(document: Option<Document>) needs { Mac } {
+    if document is .Some(d) {
+        Native.release(d.area)
+        Native.release(d.window)
+    }
+}
+
+priv fn same_bounds(a: Rect, b: Rect) -> bool {
+    a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height
+}
+
+priv fn same_frame(a: Window, b: Window) -> bool {
+    a.number == b.number && same_bounds(a.bounds, b.bounds)
+}
+
+priv fn window(pid: i32) -> Option<Window> needs { Mac } {
+    // On-screen, front to back, excluding desktop elements. Do not skip a covering app.
+    let list = Native.windows(17, 0)?
+    defer Native.release(list)
+    for i in 0..Native.count(list) {
+        let item = Native.item(list, i)?
+        if number(item, "kCGWindowLayer")? != 0 { continue }
+        if number(item, "kCGWindowOwnerPID")? != pid.to_u64() { return .None }
+        let bounds = Rect {}
+        if Native.rectangle(property(item, "kCGWindowBounds")?, mut bounds) == 0 || !(bounds.width > 0.0 && bounds.height > 0.0) { return .None }
+        return .Some(Window { number: number(item, "kCGWindowNumber")?, bounds })
+    }
+    .None
+}
+
+priv fn typed(slot: Slot, kind: u64) -> Option<Ref> needs { Mac } {
+    if slot.raw == 0 { return .None }
+    let value = Ref { raw: slot.raw }
+    if Native.kind(value) != kind {
+        Native.release(value)
+        return .None
+    }
+    .Some(value)
+}
+
+priv fn attribute(node: Ref, key: str, kind: u64) -> Option<Ref> needs { Mac } {
+    let name = cf(key)?
+    defer Native.release(name)
+    let slot = Slot {}
+    if Native.attribute(node, name, mut slot) != 0 { return .None }
+    typed(slot, kind)
+}
+
+priv fn label(node: Ref, key: str) -> Option<str> needs { Mac } {
+    let name = cf(key)?
+    defer Native.release(name)
+    let slot = Slot {}
+    let error = Native.attribute(node, name, mut slot)
+    if error == -25205 || error == -25212 { return .Some("") }
+    if error != 0 { return .None }
+    let value = typed(slot, Native.string_type())?
+    defer Native.release(value)
+    text(value)
+}
+
+priv fn flag(node: Ref, key: str) -> Option<bool> needs { Mac } {
+    let value = attribute(node, key, Native.boolean_type())?
+    defer Native.release(value)
+    boolean(value)
+}
+
+priv fn pair(node: Ref, key: str, kind: u32) -> Option<Point> needs { Mac } {
+    let ref_value = attribute(node, key, Native.pair_type())?
+    defer Native.release(ref_value)
+    let point = Point {}
+    if Native.pair(ref_value, kind, mut point) == 0 { return .None }
+    .Some(point)
+}
+
+priv fn bounds(node: Ref) -> Option<Rect> needs { Mac } {
+    let pos = pair(node, "AXPosition", 1)?
+    let size = pair(node, "AXSize", 2)?
+    .Some(Rect { x: pos.x, y: pos.y, width: size.x, height: size.y })
+}
+
+priv fn role(node: Ref, pid: i32) -> Option<str> needs { Mac } {
+    let owner: i32 = 0
+    if Native.owner(node, mut owner) != 0 || owner != pid { return .None }
+    let kind = label(node, "AXRole")?
+    if kind.is_empty() || kind == "AXSecureTextField" || label(node, "AXSubrole")? == "AXSecureTextField" { return .None }
+    .Some(kind)
+}
+
+priv fn belongs(node: Ref, win: Ref) -> Option<bool> needs { Mac } {
+    let parent = attribute(node, "AXWindow", Native.element_type())?
+    defer Native.release(parent)
+    .Some(Native.equal(parent, win) != 0)
+}
+
+priv fn content_role(id: str, path: str) -> Option<str> {
+    match id {
+        "com.apple.Safari" if path == "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app/Contents/MacOS/Safari" || path == "/Applications/Safari.app/Contents/MacOS/Safari" => .Some("AXWebArea"),
+        "com.google.Chrome" if path == "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" => .Some("AXWebArea"),
+        "com.apple.finder" if path == "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder" => .Some("AXScrollArea"),
+        "com.apple.TextEdit" if path == "/System/Applications/TextEdit.app/Contents/MacOS/TextEdit" => .Some("AXTextArea"),
+        _ => .None,
+    }
+}
+
+priv fn center(rect: Rect) -> Point {
+    Point { x: rect.x + rect.width / 2.0, y: rect.y + rect.height / 2.0 }
+}
+
+priv fn ancestor(node: Ref, win: Ref, pid: i32, wanted: str, depth: u64, deadline: u64) -> Option<Ref> needs { Mac } {
+    if depth >= 12 || now() >= deadline || !belongs(node, win)? { return .None }
+    let current = role(node, pid)?
+    if current == wanted { return .Some(Native.retain(node)) }
+    match current {
+        "AXWindow" | "AXSheet" | "AXDialog" | "AXToolbar" | "AXTextField" | "AXTextArea" | "AXComboBox" | "AXSlider" | "AXPopUpButton" => return .None,
+        _ => (),
+    }
+    let parent = attribute(node, "AXParent", Native.element_type())?
+    defer Native.release(parent)
+    ancestor(parent, win, pid, wanted, depth + 1, deadline)
+}
+
+priv fn content(app: Identity, root: Ref, win: Ref, point: Point, deadline: u64) -> Option<Ref> needs { Mac } {
+    let wanted = content_role(app.id, app.executable)?
+    let system = Native.system()?
+    defer Native.release(system)
+    let slot = Slot {}
+    if Native.hit(system, point.x.to_f32(), point.y.to_f32(), mut slot) != 0 { return .None }
+    let hit = typed(slot, Native.element_type())?
+    defer Native.release(hit)
+    if wanted != "AXTextArea" { return ancestor(hit, win, app.pid, wanted, 0, deadline) }
+    let field = attribute(root, "AXFocusedUIElement", Native.element_type())?
+    defer Native.release(field)
+    if Native.equal(field, hit) == 0 || !belongs(field, win)? || role(field, app.pid)? != wanted || !label(field, "AXSubrole")?.is_empty() || !flag(field, "AXFocused")? || !flag(field, "AXEnabled")? { return .None }
+    let parent = attribute(field, "AXParent", Native.element_type())?
+    defer Native.release(parent)
+    if role(parent, app.pid)? != "AXScrollArea" || !belongs(parent, win)? { return .None }
+    .Some(Native.retain(field))
+}
+
+priv struct Scan { pid: i32, deadline: u64, remaining: u64 = 128, labels: str = "" }
+
+priv fn visit(node: Ref, depth: u64, mut scan: Scan) -> Option<()> needs { Mac } {
+    if now() >= scan.deadline { return .None }
+    if scan.remaining == 0 || depth > 10 || scan.labels.len() >= 3500 { return .Some(()) }
+    scan.remaining -= 1
+    let kind = role(node, scan.pid)?
+    match kind {
+        "AXTextField" | "AXTextArea" | "AXComboBox" | "AXSearchField" => {
+            // Field values and even child labels may echo user input.
+            let box = bounds(node)?
+            scan.labels.push("$kind:${box.x},${box.y},${box.width},${box.height};")
+            return .Some(())
+        },
+        "AXButton" | "AXCheckBox" | "AXLink" | "AXRadioButton" | "AXPopUpButton" | "AXMenuButton" | "AXSlider" | "AXTabGroup" => {
+            let title = label(node, "AXTitle")?
+            let name = if title.is_empty() { label(node, "AXDescription")? } else { title }
+            let box = bounds(node)?
+            scan.labels.push("$kind:${box.x},${box.y},${box.width},${box.height}:${name.len()}:$name;")
+        },
+        _ => (),
+    }
+    let key = cf("AXChildren")?
+    defer Native.release(key)
+    let slot = Slot {}
+    let error = Native.children(node, key, 0, 32, mut slot)
+    if error == -25205 || error == -25212 { return .Some(()) }
+    if error != 0 { return .None }
+    let children = typed(slot, Native.array_type())?
+    defer Native.release(children)
+    for i in 0..Native.count(children) {
+        let child = Native.item(children, i)?
+        if Native.kind(child) != Native.element_type() { return .None }
+        visit(child, depth + 1, mut scan)?
+    }
+    .Some(())
+}
+
+priv fn observe(ws: Ref, app: Identity, deadline: u64) -> Option<Document> needs { Mac } {
+    if Native.trusted() == 0 || Native.may_post() == 0 || !front(ws, app) { return .None }
+    let frame = window(app.pid)?
+    let root = Native.application(app.pid)?
+    defer Native.release(root)
+    if Native.timeout(root, 0.25) != 0 { return .None }
+    let win = attribute(root, "AXFocusedWindow", Native.element_type())?
+    defer Native.release(win)
+    if role(win, app.pid)? != "AXWindow" || label(win, "AXSubrole")? != "AXStandardWindow" || flag(win, "AXModal")? || !flag(win, "AXMain")? || !same_bounds(frame.bounds, bounds(win)?) { return .None }
+    let scan = Scan { pid: app.pid, deadline: std.num.min(now() + 3000, deadline) }
+    visit(win, 0, mut scan)?
+    if scan.labels.is_empty() || now() >= deadline || !front(ws, app) || !same_frame(frame, window(app.pid)?) { return .None }
+    let area = content(app, root, win, center(frame.bounds), deadline)?
+    .Some(Document { frame, window: Native.retain(win), area, labels: scan.labels })
+}
+
+priv fn stable(a: Document, b: Document) -> bool needs { Mac } {
+    same_frame(a.frame, b.frame) && Native.equal(a.window, b.window) != 0 && Native.equal(a.area, b.area) != 0
+}
+
+priv fn scroll_once(ws: Ref, app: Identity, original: Document, verb: Verb, deadline: u64, uid: u64) -> str needs { Mac } {
+    let delta: i32 = match verb { .Up => 3, .Down => -3, _ => return "INVALID" }
+    let .Some(event) = Native.scroll(.None, 0, 1, delta, 0, 0) else { return "UNAVAILABLE" }
+    defer Native.release(event)
+    Native.locate(event, center(original.frame.bounds))
+    Native.clear_flags(event, 0)
+    let current = observe(ws, app, deadline)
+    defer release_document(current)
+    let .Some(snapshot) = current else { return "CHANGED" }
+    if !stable(original, snapshot) || original.labels != snapshot.labels { return "CHANGED" }
+    if console() != .Some(uid) || Native.may_post() == 0 { return "UNAVAILABLE" }
+    if (Native.flags(0) & 0x009e0000) != 0 || Native.pressed(0, 0) != 0 || Native.pressed(0, 1) != 0 || Native.pressed(0, 2) != 0 { return "CHANGED" }
+    if now() >= deadline { return "EXPIRED" }
+    Native.post(app.pid, event)
+    // The API has no delivery acknowledgement. Only verify the target, never infer movement.
+    let after = observe(ws, app, now() + 3000)
+    defer release_document(after)
+    let .Some(verified) = after else { return "UNVERIFIED" }
+    if stable(original, verified) && console() == .Some(uid) { "SCROLLED" } else { "UNVERIFIED" }
+}

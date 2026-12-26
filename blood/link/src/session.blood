@@ -1,0 +1,141 @@
+namespace link
+
+pub fn platform(destination: str) -> Option<bool> {
+    let windows = destination.starts_with("windows:")
+    let start: u64 = if windows { 8 } else { 0 }
+    if destination.len() <= start || destination.len() - start > 32 { return .None }
+    for i in start..destination.len() {
+        let b = destination.byte(i)
+        if !std.text.is_ascii_alnum(b) && (i == start || (b != '-' && b != '_')) { return .None }
+    }
+    .Some(windows)
+}
+
+pub fn canonical(text: str, windows: bool) -> bool {
+    let .Some(action) = direct(text, windows) else { return false }
+    action.text == text
+}
+
+// Never emit a partial plan: even the last step must be canonical.
+priv fn plan(destination: str, steps: [str]) -> Option<str> {
+    let .Some(windows) = platform(destination) else { return .None }
+    frames(windows, steps)
+}
+
+pub fn frames(windows: bool, steps: [str]) -> Option<str> {
+    if steps.len() == 0 || steps.len() > 8 { return .None }
+    let text = if steps.len() == 1 { "" } else { "LINK/2 TASK ${steps.len()}\n" }
+    for step in steps {
+        if step == "--check" {
+            text.push("LINK/1 PING\n")
+        } else {
+            if !canonical(step, windows) { return .None }
+            text.push("LINK/1 ")
+            text.push(step)
+            text.push("\n")
+        }
+    }
+    .Some(text)
+}
+
+@derive(Copy, Eq)
+priv enum Phase { Request, Check, Ready, Live, Result }
+
+pub fn valid_id(id: str) -> bool {
+    if id.len() != 32 { return false }
+    for i in 0..id.len() {
+        if !std.text.is_ascii_hexdigit(id.byte(i)) { return false }
+    }
+    true
+}
+
+pub fn expected_result(step: str) -> str {
+    if step.starts_with("Scroll ") { return "SCROLLED" }
+    if step == "Focus Notepad editor" || step == "Focus Calculator zero" { return "FOCUSED" }
+    "FRONT"
+}
+
+// Check a previously recorded, interleaved wire trace. It can show an invalid
+// exchange, but cannot establish that a person approved it or the OS acted.
+priv fn audit(windows: bool, input: str) -> str {
+    if !input.ends_with("\n") || input.contains("\r") { return "invalid_framing" }
+    let remaining: u64 = 1
+    let deadline: u64 = 45000
+    let phase: Phase = .Request
+    let expected = ""
+    let seen: Vec<str> = []
+    let previous: u64 = 0
+    let started: u64 = 0
+    let ready: u64 = 0
+    let first = true
+    for line in input.lines() {
+        if remaining == 0 { return "extra_frame" }
+        let .Ok(pair) = try line.split_once("\t") else { return "invalid_record" }
+        let stamp = pair.before
+        if stamp.is_empty() || stamp.len() > 5 { return "invalid_time" }
+        for i in 0..stamp.len() {
+            if !std.text.is_ascii_digit(stamp.byte(i)) { return "invalid_time" }
+        }
+        let parsed: Option<u64> = try std.num.parse_u64(stamp)
+        let .Some(now) = parsed else { return "invalid_time" }
+        if now < previous { return "invalid_time" }
+        let frame = pair.after
+        if first && frame == "LINK/1 PING" { deadline = 20000 }
+        if now >= deadline { return if phase == .Result { "unverified" } else { "expired" } }
+        previous = now
+        if frame.len() > 95 { return "invalid_framing" }
+        for i in 0..frame.len() {
+            let b = frame.byte(i)
+            if b < 32 || b > 126 { return "invalid_framing" }
+        }
+        if first && frame.starts_with("LINK/2 TASK ") {
+            if frame.len() != 13 || frame.byte(12) < '2' || frame.byte(12) > '8' { return "invalid_count" }
+            remaining = (frame.byte(12) - '0').to_u64()
+            first = false
+            continue
+        }
+        first = false
+        if !frame.starts_with("LINK/1 ") { return "invalid_frame" }
+        let body = frame[7..]
+        match phase {
+            .Request => {
+                if body == "PING" {
+                    phase = .Check
+                } else {
+                    if !canonical(body, windows) { return "invalid_action" }
+                    expected = expected_result(body)
+                    started = now
+                    phase = .Ready
+                }
+            },
+            .Check => {
+                let reply = if windows { "CONSOLE" } else { "PONG" }
+                if body != reply { return "wrong_platform_reply" }
+                remaining -= 1
+                phase = .Request
+            },
+            .Ready => {
+                if body == "DENIED" { return "denied" }
+                if now - started >= 30000 || body == "EXPIRED" { return "expired" }
+                if !body.starts_with("READY ") { return "not_ready" }
+                let id = body[6..]
+                if !valid_id(id) || seen.contains(id) { return "invalid_challenge" }
+                seen.push(id.clone())
+                ready = now
+                phase = .Live
+            },
+            .Live => {
+                if now - started >= 30000 || now - ready >= 3000 { return "expired" }
+                if !body.starts_with("LIVE ") || body[5..] != seen[seen.len() - 1] { return "not_live" }
+                phase = .Result
+            },
+            .Result => {
+                if body != expected { return "unverified" }
+                remaining -= 1
+                phase = .Request
+            },
+        }
+    }
+    if phase == .Result { return "unverified" }
+    if remaining == 0 { "consistent" } else { "incomplete" }
+}

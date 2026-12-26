@@ -8,6 +8,17 @@ app needs no API.
 
 [Project site](https://scubamount.github.io/scubadive/) · [Command language](llm-wiki/command-language.md) · [Python and HTTP examples](llm-wiki/recipes.md)
 
+## Scubadive Link
+
+[Build the native Blood app](blood/README.md) to request a specific action
+on another Mac or a Windows PC. Review the plan on the sending Mac. The person
+at the destination can decline each action. A connection check needs no
+desktop input. Link does not send screenshots, file contents or arbitrary
+commands. It is a separate application, not a new backend for the Python CLI.
+
+The [routing comparison](blood/README.md#speed-and-safety) includes a Windows
+regression. Live consent and desktop effects still need a two-person check.
+
 ## Install
 
 Scubadive needs Python 3.11 or newer and nothing else.

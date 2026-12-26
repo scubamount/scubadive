@@ -1,0 +1,23 @@
+Package {
+    name: "linkwin"
+    entry: "linkwin.main"
+    ffi: Ffi {
+        symbols: [
+            "GetCurrentProcessId", "GetCurrentProcess", "ProcessIdToSessionId", "WTSGetActiveConsoleSessionId",
+            "OpenProcessToken", "GetTokenInformation", "CloseHandle", "OpenInputDesktop", "CloseDesktop",
+            "GetThreadDesktop", "GetCurrentThreadId", "GetUserObjectInformationW", "WTSSendMessageW",
+            "GetSystemWindowsDirectoryW", "CreateFileW", "ShellExecuteW", "GetWindowThreadProcessId",
+            "OpenProcess", "QueryFullProcessImageNameW", "GetPackageFamilyName", "CompareStringOrdinal",
+            "IsWindowVisible", "IsWindowEnabled", "GetClassNameW", "GetForegroundWindow", "SetForegroundWindow",
+            "GetDlgCtrlID", "IsChild", "GetTickCount64", "Sleep", "BCryptGenRandom",
+            "GetStdHandle", "ReadFile", "WriteFile", "PeekNamedPipe", "GetFileType", "CoInitializeEx", "CoUninitialize",
+            "linkwin_enumerate", "linkwin_automation", "linkwin_finish", "linkwin_release", "linkwin_element",
+            "linkwin_descendants", "linkwin_properties", "linkwin_identifier", "linkwin_same",
+            "linkwin_focus_control", "linkwin_focused", "linkwin_has_focus"
+        ]
+        windows: Link {
+            c_sources: ["sdk.c"]
+            libs: ["kernel32", "user32", "advapi32", "wtsapi32", "bcrypt", "shell32", "ole32", "oleaut32", "uuid"]
+        }
+    }
+}

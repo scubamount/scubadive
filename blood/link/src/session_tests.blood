@@ -1,0 +1,73 @@
+namespace link
+
+test "plans validate every action, the destination and both count boundaries" {
+    let desk = "windows:desk-2"
+    assert plan(desk, ["Open Notepad", "Focus Notepad editor"]) == .Some("LINK/2 TASK 2\nLINK/1 Open Notepad\nLINK/1 Focus Notepad editor\n")
+    assert plan("mac", ["--check"]) == .Some("LINK/1 PING\n")
+    let steps: Vec<str> = []
+    assert plan("mac", steps).is_none()
+    for _ in 0..8 { steps.push("--check") }
+    assert plan("mac", steps).is_some()
+    steps.push("--check")
+    assert plan("mac", steps).is_none()
+    for last in ["Open Finder", "my notes", "Launch Notepad", "focus Notepad", "Open Notepad\n", "PING", "Focus Calculator zero!"] {
+        assert plan(desk, ["Open Notepad", last.clone()]).is_none()
+    }
+    assert plan("a".repeat(32), ["Open Safari"]).is_some()
+    assert plan("a".repeat(33), ["Open Safari"]).is_none()
+    for dest in ["", "-oFoo", "a b", "user@box", "host:22", "a/b", "windows:", "windows:a:b", "a\nb"] {
+        assert plan(dest, ["--check"]).is_none()
+    }
+}
+
+priv const ID_A: str = "0123456789abcdef0123456789abcdef"
+priv const ID_B: str = "1123456789abcdef0123456789abcdef"
+
+priv fn exchange_log(step: str, id: str, status: str, t: u64) -> str {
+    "$t\tLINK/1 $step\n${t + 1}\tLINK/1 READY $id\n${t + 2}\tLINK/1 LIVE $id\n${t + 3}\tLINK/1 $status\n"
+}
+
+test "session result binds the challenge, control and platform to each step" {
+    let first = "0\tLINK/2 TASK 2\n"
+    first.push(exchange_log("Open Notepad", ID_A, "FRONT", 1))
+    let second = exchange_log("Focus Notepad editor", ID_B, "FOCUSED", 5)
+    assert audit(true, "$first$second") == "consistent"
+    assert audit(true, "$first$second".replace(ID_B, ID_A)) == "invalid_challenge"
+    assert audit(true, "$first$second".replace("FOCUSED", "FRONT")) == "unverified"
+    assert audit(false, exchange_log("Scroll down in Safari", ID_A, "SCROLLED", 20)) == "consistent"
+    assert audit(false, exchange_log("Scroll down in Safari", ID_A, "FRONT", 20)) == "unverified"
+    assert audit(true, "0\tLINK/1 PING\n2\tLINK/1 CONSOLE\n") == "consistent"
+    assert audit(false, "0\tLINK/1 PING\n2\tLINK/1 CONSOLE\n") == "wrong_platform_reply"
+}
+
+test "incomplete, denied, mistimed and unmatched traces cannot imply success" {
+    let open = "0\tLINK/1 Open Mail\n"
+    let ready = "${open}1\tLINK/1 READY $ID_A\n"
+    let live = "${ready}2\tLINK/1 LIVE $ID_A\n"
+    assert audit(false, "${open}1\tLINK/1 DENIED\n") == "denied"
+    assert audit(false, "${open}1\tLINK/1 FRONT\n") == "not_ready"
+    assert audit(false, "${open}30000\tLINK/1 READY $ID_A\n") == "expired"
+    assert audit(false, "${ready}3001\tLINK/1 LIVE $ID_A\n") == "expired"
+    assert audit(false, "${ready}2\tLINK/1 LIVE $ID_B\n") == "not_live"
+    assert audit(false, ready) == "incomplete"
+    assert audit(false, live) == "unverified"
+    assert audit(false, "${live}45000\tLINK/1 FRONT\n") == "unverified"
+    assert audit(false, "${live}1\tLINK/1 FRONT\n") == "invalid_time"
+    assert audit(false, "${live}3\tLINK/1 FRONT\n4\tLINK/1 PING\n") == "extra_frame"
+}
+
+test "a single connection check has a shorter deadline than a session of checks" {
+    assert audit(false, "0\tLINK/1 PING\n19999\tLINK/1 PONG\n") == "consistent"
+    assert audit(false, "0\tLINK/1 PING\n20000\tLINK/1 PONG\n") == "expired"
+    let checks = "0\tLINK/2 TASK 2\n1\tLINK/1 PING\n20000\tLINK/1 PONG\n20001\tLINK/1 PING\n"
+    assert audit(false, "${checks}44999\tLINK/1 PONG\n") == "consistent"
+    assert audit(false, "${checks}45000\tLINK/1 PONG\n") == "expired"
+}
+
+test "the wire accepts only canonical framed requests" {
+    for text in ["0\tLINK/1 PING", "0\tLINK/1 PING\r\n", "0\tLINK/1 APPROVE\n", "0\tLINK/2 TASK 9\n",
+                 "1\tLINK/1 Please open Mail.\n", "1\tLINK/1 Open Mail\n2\tLINK/1 READY accepted\n",
+                 "2\tLINK/1 my inbox\n", "0\tLINK/1 PING\n45000\tLINK/1 PONG\n"] {
+        assert audit(false, text) != "consistent"
+    }
+}

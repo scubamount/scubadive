@@ -1,0 +1,94 @@
+namespace linkjoin
+
+priv fn valid_name(name: str) -> bool {
+    if name.is_empty() || name.len() > 32 { return false }
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if !std.text.is_ascii_alnum(b) && (i == 0 || (b != '_' && b != '-')) { return false }
+    }
+    true
+}
+
+priv fn ssh_args(profile: str, label: str) -> Option<str> {
+    if !valid_name(profile) || !valid_name(label) { return .None }
+    .Some("-T -a -x -o BatchMode=yes -o StrictHostKeyChecking=yes -o ClearAllForwardings=yes -o PermitLocalCommand=no -o EscapeChar=none -o ControlMaster=no -o ControlPath=none $profile ~/Applications/Scubadive-Link.app/Contents/MacOS/link --join $label")
+}
+
+@derive(Copy, Eq)
+priv enum Side { Mac, Windows }
+
+priv fn frame(next: () -> Option<u8>) -> Option<str> {
+    let line = std.bytes.Bytes.with_capacity(96)
+    loop {
+        let .Some(b) = next() else { return .None }
+        if b == '\n' {
+            line.push_byte(b)
+            return try line.to_str()
+        }
+        if b < 32 || b > 126 || line.len() == 95 { return .None }
+        line.push_byte(b)
+    }
+}
+
+priv fn reply(step: str) -> Option<str> {
+    match step {
+        "LINK/1 PING\n" => .Some("LINK/1 CONSOLE\n"),
+        "LINK/1 Focus Calculator zero\n" | "LINK/1 Focus Notepad editor\n" => .Some("LINK/1 FOCUSED\n"),
+        "LINK/1 Open Calculator\n" | "LINK/1 Open Notepad\n" | "LINK/1 Open File Explorer\n" |
+        "LINK/1 Focus Calculator\n" | "LINK/1 Focus Notepad\n" | "LINK/1 Focus File Explorer\n" => .Some("LINK/1 FRONT\n"),
+        _ => .None,
+    }
+}
+
+priv fn failure(line: str) -> bool {
+    match line {
+        "LINK/1 INVALID\n" | "LINK/1 UNAVAILABLE\n" | "LINK/1 DENIED\n" | "LINK/1 EXPIRED\n" |
+        "LINK/1 CANCELLED\n" | "LINK/1 CHANGED\n" | "LINK/1 NOTRUNNING\n" | "LINK/1 APP\n" |
+        "LINK/1 CONTROL\n" | "LINK/1 AMBIGUOUS\n" | "LINK/1 UNVERIFIED\n" => true,
+        _ => false,
+    }
+}
+
+priv fn challenge(line: str) -> bool {
+    if line.len() != 46 || !line.starts_with("LINK/1 READY ") { return false }
+    for i in 13..45 {
+        if !std.text.is_ascii_hexdigit(line.byte(i)) { return false }
+    }
+    true
+}
+
+@derive(Copy, Eq)
+priv enum Outcome { Complete, Refused, Lost }
+
+// A side always names the source. Only forward bytes actually read from it.
+priv fn relay(read: Side -> Option<str>, forward: (Side, str) -> bool) -> Outcome {
+    let total: u64 = 1
+    let seen: Vec<str> = []
+    let .Some(first) = read(.Mac) else { return .Lost }
+    let task = first.starts_with("LINK/2 TASK ")
+    if task {
+        if first.len() != 14 || first.byte(12) < '2' || first.byte(12) > '8' { return .Lost }
+        total = (first.byte(12) - '0').to_u64()
+        if !forward(.Mac, first) { return .Lost }
+    }
+    for _ in 0..total {
+        let step = if task {
+            let .Some(line) = read(.Mac) else { return .Lost }
+            line
+        } else { std.mem.take(mut first) }
+        let .Some(expected) = reply(step) else { return .Lost }
+        if !forward(.Mac, step) { return .Lost }
+        if step != "LINK/1 PING\n" {
+            let .Some(ready) = read(.Windows) else { return .Lost }
+            if failure(ready) && forward(.Windows, ready) { return .Refused }
+            if !challenge(ready) || seen.contains(ready) || !forward(.Windows, ready) { return .Lost }
+            let .Some(live) = read(.Mac) else { return .Lost }
+            if !live.starts_with("LINK/1 LIVE ") || live[12..] != ready[13..] || !forward(.Mac, live) { return .Lost }
+            seen.push(ready)
+        }
+        let .Some(result) = read(.Windows) else { return .Lost }
+        if failure(result) && forward(.Windows, result) { return .Refused }
+        if result != expected || !forward(.Windows, result) { return .Lost }
+    }
+    .Complete
+}

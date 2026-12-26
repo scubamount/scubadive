@@ -1,0 +1,38 @@
+namespace transport
+
+priv const HELP: str = "Scubadive Link: one connection, one approval per action\n  --check-link DEST          Request no desktop action\n  --to DEST STEP [STEP ...]  Send 1 to 8 reviewed actions or --check\n  --session DEST STEP STEP [STEP ...]  Send 2 to 8 steps\n  --receive                  Mac SSH receiver\n  --join LABEL               Mac end of a Windows-initiated SSH pairing\nDEST: trusted Mac SSH alias, or windows:label for a Windows console to join.\n\n"
+
+priv fn run(args: [str]) -> u8 needs {
+    std.sys.Stdio, std.sys.Env, std.sys.Process, std.sys.Random, std.sys.Fs, std.sys.Net, std.sys.Unix, std.os.Libc, mac.Mac
+} fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    if args.is_empty() || (args.len() == 1 && args[0] == "--help") {
+        std.sys.Stdio.write_out(HELP)?
+        return link.diagnostics(["--help"])?
+    }
+    if args.len() == 2 && args[0] == "--check-link" { return send(args[1], ["--check"]) }
+    if (args.len() >= 3 && args[0] == "--to") || (args.len() >= 4 && args[0] == "--session") {
+        return send(args[1], args[2..])
+    }
+    if args[0] == "--receive" || args[0] == "--join" {
+        let receiver = args[0] == "--receive"
+        if receiver && args.len() != 1 { return 2 }
+        if !receiver && (args.len() != 2 || link.platform(args[1]) != .Some(false)) { return 2 }
+        let .Some(peer) = source(std.sys.Env.var("SSH_CONNECTION") ?? "") else {
+            std.sys.Stdio.eprintln("This command requires the SSH connection metadata.")
+            return 1
+        }
+        if receiver { return receive(peer) }
+        return if pair.relay(args[1], std.perf.now_ns() + SESSION) { 0 } else { 1 }
+    }
+    link.diagnostics(args)?
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.os.Libc, mac.Mac } {
+        run(std.os.args()) catch {
+            std.sys.IoError { .. } => { std.sys.Stdio.eprintln("Link could not read or write the request."); 1 },
+            std.Malformed { .. } => { std.sys.Stdio.eprintln("Expected valid UTF-8 input."); 2 },
+            std.io.TooLong { .. } => { std.sys.Stdio.eprintln("Input line too long."); 2 },
+        }
+    }
+}

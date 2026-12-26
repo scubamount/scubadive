@@ -1,0 +1,143 @@
+namespace mac
+
+@derive(Copy, Eq)
+priv enum Verb { Open, Focus, Up, Down }
+
+priv struct Plan { verb: Verb, expected: str }
+
+priv fn parse(action: str) -> Option<Plan> {
+    let verb = if action.starts_with("Open ") { Verb.Open }
+        else if action.starts_with("Focus ") { Verb.Focus }
+        else if action.starts_with("Scroll up in ") { Verb.Up }
+        else if action.starts_with("Scroll down in ") { Verb.Down }
+        else { return .None }
+    let start: u64 = match verb { .Open => 5, .Focus => 6, .Up => 13, .Down => 15 }
+    let expected = match action[start..action.len()] {
+        "Chrome" => "com.google.Chrome",
+        "Safari" => "com.apple.Safari",
+        "TextEdit" => "com.apple.TextEdit",
+        "Finder" => "com.apple.finder",
+        _ if verb is .Up | .Down => return .None,
+        "Browser" => "",
+        "Calendar" => "com.apple.iCal",
+        "Notes" => "com.apple.Notes",
+        "Mail" => "com.apple.mail",
+        "Calculator" => "com.apple.calculator",
+        _ => return .None,
+    }
+    .Some(Plan { verb, expected })
+}
+
+priv fn safe_path(path: str, expected: str) -> bool {
+    if path.len() > 160 || !path.ends_with(".app") || path.contains("/../") || path.contains("/./") || path.contains("//") { return false }
+    for c in path.chars() {
+        if c < 32 || (c >= 127 && c <= 159) || (c >= 0x2028 && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069) { return false }
+    }
+    path.starts_with("/System/Applications/") || (expected.is_empty() && path.starts_with("/Applications/")) ||
+        (expected == "com.google.Chrome" && path == "/Applications/Google Chrome.app") ||
+        path == "/System/Library/CoreServices/Finder.app" || path == "/Applications/Safari.app" ||
+        path == "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"
+}
+
+@derive(Copy, Eq)
+priv struct File { device: u64, inode: u64, changed: u64, nanos: u64 }
+
+priv fn file(path: str, directory: bool) -> Option<File> needs { Mac } {
+    provide { std.mem.Arena } {
+        let name = (try std.ffi.CStr.from_str(path)).ok()?
+        let resolved = Vec.filled<u8>(1024, 0)
+        if Native.canonical(name, mut resolved).is_none() || from_buffer(resolved)? != path { return .None }
+        // Darwin arm64 struct stat: device, mode, inode, then st_ctimespec at byte 64.
+        let words = Vec.filled<u64>(18, 0)
+        if Native.stat(name, mut words) != 0 { return .None }
+        let kind = (words[0] >> 32) & 0xf000
+        if kind != (if directory { 0x4000 } else { 0x8000 }) { return .None }
+        .Some(File { device: words[0] & 0xffffffff, inode: words[1], changed: words[8], nanos: words[9] })
+    }
+}
+
+@derive(Eq)
+priv struct Identity { path: str, id: str, executable: str, folder: File, binary: File, pid: i32 }
+
+// The URL and NSRunningApplication are borrowed from the enclosing autorelease pool.
+priv struct Resolved { identity: Identity, url: Ref, process: Option<Ref> }
+
+priv fn installed(ws: Ref, expected: str) -> Option<Ref> needs { Mac } {
+    if expected.is_empty() {
+        let probe = cf("https:")?
+        defer Native.release(probe)
+        return Native.handler(ws, Native.url(Native.url_class(), probe)?)
+    }
+    let id = cf(expected)?
+    defer Native.release(id)
+    Native.installed(ws, id)
+}
+
+priv fn matches(process: Ref, app: Identity) -> bool needs { Mac } {
+    process_matches(process, app) ?? false
+}
+
+priv fn process_matches(process: Ref, app: Identity) -> Option<bool> needs { Mac } {
+    let pid = Native.pid(process)
+    if pid <= 0 || (app.pid > 0 && pid != app.pid) || Native.terminated(process) != 0 { return .Some(false) }
+    let path = Vec.filled<u8>(4096, 0)
+    .Some(text(Native.identifier(process)?)? == app.id &&
+          text(Native.path(Native.location(process)?)?)? == app.path &&
+          text(Native.path(Native.executable(process)?)?)? == app.executable &&
+          Native.process_path(pid, mut path, 4096) > 0 && from_buffer(path)? == app.executable)
+}
+
+priv fn resolve(ws: Ref, plan: Plan) -> Option<Resolved> needs { Mac } {
+    let url = installed(ws, plan.expected)?
+    let path = text(Native.path(url)?)?
+    if !safe_path(path, plan.expected) { return .None }
+    let folder = file(path, true)?
+    let bundle = Native.bundle(Native.bundle_class(), url)?
+    let identifier = Native.identifier(bundle)?
+    let id = text(identifier)?
+    if id.is_empty() || (!plan.expected.is_empty() && id != plan.expected) { return .None }
+    let executable = text(Native.path(Native.executable(bundle)?)?)?
+    if !executable.starts_with("$path/Contents/MacOS/") { return .None }
+    let binary = file(executable, false)?
+    let identity = Identity { path, id, executable, folder, binary, pid: 0 }
+    let list = Native.running(Native.running_class(), identifier)?
+    let process: Option<Ref> = .None
+    let running = false
+    for i in 0..Native.count(list) {
+        let candidate = Native.item(list, i)?
+        if Native.terminated(candidate) != 0 { continue }
+        running = true
+        if !matches(candidate, identity) { return .None }
+        let policy = Native.policy(candidate)
+        if policy == 2 { continue }
+        if policy != 0 || process.is_some() { return .None }
+        process = .Some(candidate)
+    }
+    if process is .Some(instance) { identity.pid = Native.pid(instance) }
+    else if running { return .None }
+    .Some(Resolved { identity, url, process })
+}
+
+priv fn front(ws: Ref, app: Identity) -> bool needs { Mac } {
+    let .Some(process) = Native.front(ws) else { return false }
+    Native.policy(process) == 0 && matches(process, app) && file(app.executable, false) == .Some(app.binary)
+}
+
+// NSRunningApplication caches mutable properties until the next main run loop turn.
+priv fn refresh(seconds: f64) -> bool needs { Mac } {
+    let .Some(mode) = cf("kCFRunLoopDefaultMode") else { return false }
+    defer Native.release(mode)
+    let _ = Native.run_loop(mode, seconds, 0)
+    true
+}
+
+priv fn activate(ws: Ref, target: Resolved) -> str needs { Mac } {
+    let sent = if target.process is .Some(process) { Native.activate(process, 0) } else { Native.open(ws, target.url) }
+    if sent == 0 { return "CHANGED" }
+    let end = now() + 3000
+    while now() < end {
+        if !refresh(0.025) || !available() { break }
+        if front(ws, target.identity) { return "FRONT" }
+    }
+    "UNVERIFIED"
+}

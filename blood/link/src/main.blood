@@ -1,0 +1,52 @@
+namespace link
+
+priv const USAGE: str = "Scubadive Link: offline commands\n  --route | --route-windows | --explain | --explain-windows   One draft per line on stdin\n  --plan DEST STEP [STEP ...]   Preview 1 to 8 canonical actions or --check\n  --audit DEST                  Read elapsed-ms<TAB>wire-frame records on stdin\nDEST: SSH alias (macOS) or windows:label. These commands never connect or open apps.\n"
+
+priv fn drafts(windows: bool, explain: bool) needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    let reader = std.io.StdinLineReader.new(std.io.Options {})
+    let r = router()
+    while reader.next_line()? is .Some(task) {
+        let text = if explain { explain_line(mut r, task, windows) } else { route_line(mut r, task, windows) }
+        text.push("\n")
+        std.sys.Stdio.write_out(text)?
+    }
+}
+
+pub fn diagnostics(args: [str]) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    if args.len() == 1 {
+        let mode = args[0]
+        if mode == "--help" {
+            std.sys.Stdio.write_out(USAGE)?
+            return 0
+        }
+        if mode == "--route" || mode == "--route-windows" || mode == "--explain" || mode == "--explain-windows" {
+            drafts(mode.ends_with("-windows"), mode.starts_with("--explain"))?
+            return 0
+        }
+    }
+    if args.len() >= 3 && args[0] == "--plan" {
+        let .Some(text) = plan(args[1], args[2..]) else {
+            std.sys.Stdio.eprintln("Invalid destination, step count or noncanonical action. No plan produced.")
+            return 2
+        }
+        std.sys.Stdio.write_out(text)?
+        return 0
+    }
+    if args.len() == 2 && args[0] == "--audit" {
+        let .Some(windows) = platform(args[1]) else {
+            std.sys.Stdio.eprintln("Invalid destination.")
+            return 2
+        }
+        // Eight actions with three replies each plus the optional count header.
+        let input = std.sys.Stdio.read_all_bytes(4096)?.to_str()?
+        let verdict = audit(windows, input)
+        std.sys.Stdio.write_out("trace=$verdict\n")?
+        return if verdict == "consistent" { 0 } else { 1 }
+    }
+    std.sys.Stdio.write_err_bytes(USAGE)?
+    2
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    diagnostics(std.os.args())?
+}

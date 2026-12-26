@@ -1,0 +1,132 @@
+namespace link
+
+priv const VOCAB: [str; 107] = [
+    "web", "browser", "browse", "internet", "websites", "online", "chrome", "safari",
+    "file", "files", "folder", "folders", "directory", "directories", "download", "downloads",
+    "document", "documents", "saved", "save", "locate", "search", "find", "archive", "report",
+    "reports", "project", "notes", "note", "notebook", "memo", "memos", "jot", "thoughts",
+    "journal", "write", "record", "calendar", "schedule", "meeting", "meetings", "appointment",
+    "appointments", "agenda", "event", "events", "mail", "email", "emails", "inbox",
+    "correspondence", "message", "messages", "read", "calculate", "calculator", "arithmetic",
+    "math", "compute", "percentage", "percentages", "add", "up", "expenses", "expense",
+    "split", "bill", "bills", "total", "cost", "costs", "divide", "tip", "sum", "spending",
+    "owe", "owes", "share", "shared", "dinner", "restaurant", "text", "editor", "plain",
+    "edit", "writing", "basic", "weather", "temperature", "rain", "forecast", "joke", "music",
+    "lights", "color", "news", "time", "play", "movie", "recipe", "translate", "translation",
+    "map", "directions", "stocks", "traffic", "horoscope",
+]
+
+// Corpus order breaks ties. An empty Windows label omits that class from ranking, not training.
+priv const CORPUS: [(str, str, str); 10] = [
+    ("Browser", "", "browse the web|visit websites online|internet pages|web browsing"),
+    ("Chrome", "", "google chrome|chrome"),
+    ("Safari", "", "apple safari|safari|use safari"),
+    ("Finder", "File Explorer", "find my files|open folders|locate downloads|search directories|look for documents|where are my saved files|save project reports"),
+    ("Notes", "", "write a note|my notebook|apple notes|record a memo|jot down thoughts|keep a journal"),
+    ("Calendar", "", "check my schedule|view appointments|show my calendar|meeting agenda|upcoming events|meetings and appointments"),
+    ("Mail", "", "read my email|check my inbox|unread correspondence|view mail messages|email messages|read emails"),
+    ("Calculator", "Calculator", "calculate arithmetic|work out percentages|add up expenses|split a bill|total my costs|divide restaurant bill|compute the tip|sum monthly spending|calculate each person's share|work out what everyone owes"),
+    ("TextEdit", "Notepad", "plain text editor|edit a text document|write in a text file|basic text editor|compose plain text"),
+    ("none", "none", "weather temperature forecast|weather forecast rain|local weather outlook|temperature outside|will it rain|tell a joke|play music|turn on the lights|news headlines|what time is it|watch a movie|recipe ideas|translate this sentence|show map directions|check stock prices|tell my horoscope"),
+]
+
+priv struct Model {
+    priv index: Map<str, u64>,
+    priv weights: Vec<f64>,
+}
+
+priv struct Prediction {
+    priv status: str,
+    priv reason: str,
+    priv app: str,
+    priv ranked: str,
+}
+
+priv fn features(index: Map<str, u64>, text: str, mut out: Vec<u64>) {
+    out.clear()
+    for word in std.text.words_views(text) {
+        if index.lookup(word) is .Some(id) {
+            if !out.contains(id) { out.push(id) }
+        }
+    }
+}
+
+priv fn train() -> Model {
+    let index: Map<str, u64> = Map.new()
+    for id in 0..VOCAB.len() { index.insert(VOCAB[id].clone(), id) }
+    let weights: Vec<f64> = Vec.filled(CORPUS.len() * VOCAB.len(), 0.0)
+    let frequency: Vec<f64> = Vec.filled(VOCAB.len(), 0.0)
+    let total: f64 = 0.0
+    let ids: Vec<u64> = []
+    for class in 0..CORPUS.len() {
+        let samples = std.text.split_views(CORPUS[class].2, "|")
+        total += samples.len().to_f64()
+        let offset = class * VOCAB.len()
+        for sample in samples {
+            features(index, sample, mut ids)
+            for id in ids {
+                weights[offset + id] += 1.0
+                frequency[id] += 1.0
+            }
+        }
+        for id in 0..VOCAB.len() { weights[offset + id] /= samples.len().to_f64() }
+    }
+    for id in 0..VOCAB.len() {
+        if frequency[id] == 0.0 { continue }
+        let idf = ((total + 1.0) / (frequency[id] + 1.0)).ln()
+        for class in 0..CORPUS.len() { weights[class * VOCAB.len() + id] *= idf }
+    }
+    Model { index, weights }
+}
+
+@derive(Copy)
+priv struct Candidate { priv class: u64, priv score: f64 }
+
+priv fn model_label(class: u64, windows: bool) -> str {
+    if windows { CORPUS[class].1.clone() } else { CORPUS[class].0.clone() }
+}
+
+priv fn predict(model: Model, query: str, windows: bool, explain: bool) -> Prediction {
+    let ids: Vec<u64> = []
+    features(model.index, query, mut ids)
+    if ids.is_empty() {
+        return Prediction { status: "uncertain", reason: "no_evidence", app: "none", ranked: "-" }
+    }
+    let best: [Candidate; 3] = [Candidate { class: 0, score: -1.0 }; 3]
+    let competing: u64 = 0
+    for class in 0..CORPUS.len() {
+        if windows && CORPUS[class].1.is_empty() { continue }
+        let offset = class * VOCAB.len()
+        let score: f64 = 0.0
+        for id in ids { score += model.weights[offset + id] }
+        if CORPUS[class].0 != "none" && score >= 0.55 { competing += 1 }
+        let candidate = Candidate { class, score }
+        for entry in mut best {
+            if candidate.score > entry.score ||
+                (candidate.score == entry.score && candidate.class < entry.class) {
+                candidate = std.mem.replace(mut entry, candidate)
+            }
+        }
+    }
+    let ranked = if explain { "" } else { "-" }
+    if explain {
+        for entry in best {
+            if !ranked.is_empty() { ranked.push(",") }
+            ranked.push(model_label(entry.class, windows))
+            ranked.push(":")
+            ranked.push_f64_ties_even(entry.score, 3)
+        }
+    }
+    let top = best[0]
+    let margin = top.score - best[1].score
+    if CORPUS[top.class].0 == "none" {
+        if top.score >= 0.35 && margin >= 0.20 {
+            return Prediction { status: "refused", reason: "out_of_scope", app: "none", ranked }
+        }
+    } else if competing > 1 {
+        return Prediction { status: "refused", reason: "conflict", app: "none", ranked }
+    } else if top.score >= 0.45 && margin >= 0.20 {
+        return Prediction { status: "model", reason: "", app: model_label(top.class, windows), ranked }
+    }
+    Prediction { status: "uncertain", reason: "low_confidence", app: "none", ranked }
+}

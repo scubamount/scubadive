@@ -1,0 +1,166 @@
+namespace preview
+
+priv const WHITE: u32 = 0xf2faf9
+priv const MUTED: u32 = 0xa9c9ce
+priv const NAVY: u32 = 0x082029
+priv const TEAL: u32 = 0xa8f6ea
+priv const LINE: u32 = 0x2b5360
+
+priv fn ink(rgb: u32) -> ui.Color { ui.Color.from_rgb(rgb, 1.0) }
+
+priv fn type_style(mut v: ui.View<Msg>, size: f32, face: u8, color: u32) -> ui.StyleId {
+    v.style(ui.Style { font: ui.Font.sized(size, face), color: .Some(ink(color)) })
+}
+
+priv fn control(mut v: ui.View<Msg>, bg: u32, fg: u32) -> ui.StyleId {
+    let fill = ink(bg)
+    v.style(ui.Style {
+        bg: .Some(fill), color: .Some(ink(fg)), radius: 8.0, pad: ui.Insets.xy(7.0, 11.0),
+        hover_bg: .Some(ui.Color.mix_srgb(fill, ink(WHITE), 0.12)),
+        pressed_bg: .Some(ui.Color.mix_srgb(fill, ink(fg), 0.22)),
+        font: ui.Font.sized(14.0, ui.FACE_SEMIBOLD), text_align: .Some(.Center),
+    })
+}
+
+priv fn review(s: State, mut v: ui.View<Msg>, narrow: bool) {
+    let summary = v.style(ui.Style { bg: .Some(ink(0xeaf8f5)), radius: 12.0, pad: ui.Insets.all(17.0) })
+    let head = type_style(mut v, 19.0, ui.FACE_SEMIBOLD, NAVY)
+    let hint = type_style(mut v, 14.0, ui.FACE_REGULAR, 0x235060)
+    let button = control(mut v, 0x0d5360, WHITE)
+    let full = current(s).steps.len() == 8
+    let (title, note) = match s.result {
+        .None => ("What would you like to do?", "Type an action or choose an example above."),
+        .Some(.Direct { text, .. }) => (text.clone(), "This is the exact action Link would request."),
+        .Some(.Suggest { app, status, .. }) => ("Suggestion: Open $app", if status == "model" { "The local model found a match. Review it first." } else { "Choose this suggestion to edit your draft." }),
+        .Some(.Decline { reason, .. }) => ("No action selected", feedback(reason)),
+    }
+    v.col("review", ui.Box { style: summary, gap: 8.0 }) { mut v =>
+        v.row("summary", ui.Box { min_h: 40.0, gap: 8.0, align: .Center }) { mut v =>
+            v.text_box("title", title, .Fill, .Hug, head)
+            if !full && !narrow { review_button(s, mut v, button) }
+        }
+        v.text_box("reason", if full { "Eight steps planned. Undo a step to make room." } else { note }, .Fill, .Hug, hint)
+        if !full && narrow { review_button(s, mut v, button) }
+    }
+}
+
+priv fn review_button(s: State, mut v: ui.View<Msg>, style: ui.StyleId) {
+    match s.result {
+        .Some(.Direct { .. }) => v.button_box("add", "Add step", .Fixed(113.0), .Fixed(40.0), style, .Add),
+        .Some(.Suggest { .. }) => v.button_box("use", "Use suggestion", .Fixed(145.0), .Fixed(40.0), style, .Use),
+        _ => {},
+    }
+}
+
+priv fn draw(s: State, mut v: ui.View<Msg>) {
+    let narrow = v.width() < 600.0
+    if s.page != .Draft {
+        request_view(s, mut v, narrow)
+        return
+    }
+    let root = v.style(ui.Style { bg: .Some(ink(NAVY)), pad: ui.Insets.all(if narrow { 16.0 } else { 26.0 }) })
+    let title = type_style(mut v, 26.0, ui.FACE_SEMIBOLD, WHITE)
+    let caption = type_style(mut v, 14.0, ui.FACE_REGULAR, MUTED)
+    let label = type_style(mut v, 15.0, ui.FACE_SEMIBOLD, TEAL)
+    let field = v.style(ui.Style {
+        font: ui.Font.sized(17.0, ui.FACE_REGULAR), color: .Some(ink(WHITE)), caret_ink: .Some(ink(TEAL)),
+        bg: .Some(ink(0x04161e)), border: .Some(ink(LINE)), border_w: 1.0, radius: 9.0, pad: ui.Insets.xy(13.0, 8.0),
+    })
+    let active = control(mut v, TEAL, NAVY)
+    let secondary = control(mut v, 0x123a48, WHITE)
+    let example = if s.windows { "Open Notepad" } else { "Open Calculator" }
+    let intent = if s.windows { "my downloads" } else { "my inbox" }
+    let extra = if s.windows { "Focus Notepad editor" } else { "Scroll down in Safari" }
+    v.scroll("root", ui.Box { h: .Fill, gap: 19.0, style: root }) { mut v =>
+        v.col("header", ui.Box { gap: 8.0 }) { mut v =>
+            if narrow { v.text("name", "Scubadive Link", title) }
+            v.row("platform", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                if !narrow {
+                    v.text("name", "Scubadive Link", title)
+                    v.space()
+                }
+                v.button_box("mac", "Mac", .Fixed(78.0), .Fixed(40.0), if s.windows { secondary } else { active }, .Platform(false))
+                v.button_box("win", "Windows", .Fixed(101.0), .Fixed(40.0), if s.windows { active } else { secondary }, .Platform(true))
+            }
+            let target = current(s).target
+            let prompt = if s.windows { "Windows pairing label" } else { "Trusted Mac SSH alias" }
+            v.text("where", prompt, label)
+            v.field("target", prompt, target, ui.FieldSpec { style: field, h: .Fixed(46.0) }) { move text => .Destination(move text) }
+            let hint = if !target.is_empty() && !valid_destination(s) {
+                "Start with a letter or number. Use up to 32 letters, numbers, hyphens or underscores."
+            } else if s.windows {
+                "Ask someone at the Windows console to join with this label."
+            } else { "Use an SSH alias you trust. The Mac must be running the Link receiver." }
+            v.text_box("mode", hint, .Fill, .Hug, caption)
+        }
+        v.col("draft", ui.Box { gap: 9.0 }) { mut v =>
+            v.text("label", "Action", label)
+            v.field("input", "Name an app or describe a task", s.draft, ui.FieldSpec { style: field, h: .Fixed(46.0) }) { move text => .Edit(move text) }
+            v.row("examples", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                if !narrow { v.text("label", "Try", caption) }
+                v.button_box("action", example, .Fill, .Fixed(40.0), secondary, .Example(example.clone()))
+                v.button_box("intent", intent, .Fill, .Fixed(40.0), secondary, .Example(intent.clone()))
+                if !narrow { v.button_box("other", extra, .Fill, .Fixed(40.0), secondary, .Example(extra.clone())) }
+            }
+        }
+        review(s, mut v, narrow)
+        let p = current(s)
+        v.col("plan", ui.Box { gap: 9.0 }) { mut v =>
+            v.row("tools", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                let count = p.steps.len()
+                v.text("count", if narrow { "$count / 8" } else { "Plan   $count / 8" }, label)
+                v.space()
+                if count > 0 { v.button_box("undo", "Undo last", .Fixed(96.0), .Fixed(40.0), secondary, .Undo) }
+                if count < 8 { v.button_box("ping", "Add check", .Fixed(106.0), .Fixed(40.0), secondary, .Check) }
+            }
+            if p.steps.is_empty() {
+                v.text_box("help", "Add a step or a connection check. Nothing leaves this Mac until you review and send.", .Fill, .Hug, caption)
+            } else {
+                let mono = type_style(mut v, 14.0, ui.FACE_MONO, WHITE)
+                for i in 0..p.wire.len() { v.text_box("message$i", p.wire[i], .Fill, .Hug, mono) }
+                if valid_destination(s) {
+                    v.button_box("review", "Review plan", .Fill, .Fixed(44.0), active, .Review)
+                } else {
+                    v.text_box("missing", "Enter a valid destination above to review this plan.", .Fill, .Hug, caption)
+                }
+            }
+        }
+    }
+}
+
+priv fn dispatch(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    let focus = msg is .Example(_) || msg is .Use || msg is .Add
+    let target = msg is .Platform(_)
+    update(mut s, move msg)
+    if s.page == .Draft {
+        if focus { cmds.focus(ui.key("root").child("draft").child("input")) }
+        if target { cmds.focus(ui.key("root").child("header").child("target")) }
+    }
+}
+
+priv fn shell(_s: State, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
+    sh.window(ui.app.MAIN, "Scubadive Link", 680.0, 690.0)
+}
+
+priv fn window(_id: ui.app.Main, s: State, mut v: ui.View<Msg>) {
+    draw(s, mut v)
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, std.sys.Host, std.os.Libc } {
+        let r = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer r.close()
+        let s = state()
+        while r.next(mut s, shell, window, dispatch) {
+            if r.has_open_error(ui.app.MAIN) { return 2 }
+            if s.page == .Running {
+                if !run_request(mut s, mut r) { break }
+                r.invalidate_all()
+            } else if s.page == .Stopping {
+                not_sent(mut s, "Stopped before starting Link.")
+                r.invalidate_all()
+            }
+        }
+        if r.has_open_error(ui.app.MAIN) { 2 } else { 0 }
+    }
+}

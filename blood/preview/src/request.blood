@@ -1,0 +1,167 @@
+namespace preview
+
+priv fn destination(s: State) -> str {
+    if s.windows { "windows:${s.pc.target}" } else { s.mac.target.clone() }
+}
+
+priv fn valid_destination(s: State) -> bool {
+    link.platform(destination(s)) == .Some(s.windows)
+}
+
+priv fn checks_only(p: Plan) -> bool {
+    for step in p.steps { if step != "--check" { return false } }
+    true
+}
+
+priv fn command(s: State, executable: str) -> Option<std.sys.Command> {
+    if s.page != .Running || !executable.starts_with("/") { return .None }
+    let .Ok(dir) = try std.path.parent(executable) else { return .None }
+    let dest = destination(s)
+    if link.platform(dest) != .Some(s.windows) { return .None }
+    let p = current(s)
+    let .Some(wire) = link.frames(s.windows, p.steps) else { return .None }
+    if wire.lines() != p.wire { return .None }
+    let cmd = std.sys.command(std.path.join(dir, "link"))
+    cmd.args = ["--to", move dest]
+    for step in p.steps { cmd.args.push(step.clone()) }
+    .Some(move cmd)
+}
+
+priv fn record(mut s: State, line: str) -> bool {
+    let i = s.receipt.replies.len()
+    let p = current(s)
+    if i >= p.steps.len() { return false }
+    let reply = if p.steps[i] == "--check" {
+        if s.windows { "CONSOLE" } else { "PONG" }
+    } else { link.expected_result(p.steps[i]) }
+    if line != "${i + 1}/${p.steps.len()} $reply" { return false }
+    s.receipt.replies.push(match reply {
+        "PONG" => "Mac replied",
+        "CONSOLE" => "Console connected",
+        "FRONT" => "App in front",
+        "FOCUSED" => "Control focused",
+        _ => "Scroll input sent; movement not verified",
+    })
+    true
+}
+
+priv fn not_sent(mut s: State, detail: str) {
+    s.page = .Result
+    s.receipt.summary = "Request not sent"
+    s.receipt.detail = detail.clone()
+    s.receipt.pending = "Not sent"
+}
+
+priv fn before_release(err: str) -> bool {
+    match err {
+        "Link stopped before release. Check the connection and receiver."
+        | "The request was withdrawn before dispatch."
+        | "Approval expired. No action was released for this step."
+        | "Invalid or repeated liveness challenge. No release sent."
+        | "No Windows console joined. Check the pairing label and start a fresh request."
+        | "Could not start the SSH client." => true,
+        _ => false,
+    }
+}
+
+priv fn finish(mut s: State, status: std.sys.Exit, err: str) {
+    let stopped = s.page == .Stopping
+    s.page = .Result
+    let count = current(s).steps.len()
+    let done = s.receipt.replies.len()
+    let check = checks_only(current(s))
+    if status == .Code(0) && done == count {
+        s.receipt.success = true
+        s.receipt.summary = if check { "Connection verified" } else { "All steps acknowledged" }
+        s.receipt.detail = if check { "The destination replied. No action was requested." } else { "The destination returned a result for each step." }
+    } else if status == .Code(2) && done == 0 {
+        not_sent(mut s, "Link rejected the destination or steps. Review the plan.")
+    } else if status == .Code(1) && done < count && err == "The other computer declined this step." {
+        s.receipt.summary = "Step ${done + 1} declined"
+        s.receipt.pending = "Declined"
+        s.receipt.detail = "The other computer declined this step. No later steps were sent."
+    } else if status == .Code(1) && done < count && before_release(err) {
+        s.receipt.summary = "Step ${done + 1} did not run"
+        s.receipt.pending = "Not completed"
+        s.receipt.detail = err.clone()
+    } else if status == .Code(1) && done < count && err == "Result unverified after release. Check the target before retrying." {
+        s.receipt.summary = "Step ${done + 1}: result unknown"
+        s.receipt.pending = "May have run"
+        s.receipt.detail = "Link lost the result after sending this action. Check the destination before trying again."
+    } else {
+        s.receipt.summary = if stopped { "Stopped locally" } else if check { "Connection not verified" } else { "Request not verified" }
+        s.receipt.detail = if check { "Check the destination and its receiver." }
+            else if done == count { "All steps replied, but the session did not finish cleanly. Check the destination before trying again." }
+            else { "An unconfirmed action may have run. Check the destination before trying again. Nothing was undone." }
+        if !err.is_empty() && done < count { s.receipt.detail.push(" $err") }
+    }
+}
+
+priv struct Streams {
+    priv out: std.bytes.Bytes = std.bytes.Bytes.new()
+    priv err: std.bytes.Bytes = std.bytes.Bytes.new()
+    priv offset: u64 = 0
+}
+
+priv fn consume(mut s: State, mut streams: Streams) -> bool {
+    let bytes = streams.out.view_of()
+    for i in streams.offset..bytes.len() {
+        if bytes[i] != '\n' { continue }
+        let .Ok(line) = try streams.out.to_str_range(streams.offset, i) else { return false }
+        if !record(mut s, line) { return false }
+        streams.offset = i + 1
+    }
+    true
+}
+
+priv fn poll(mut s: State, mut child: std.sys.IoChild, mut streams: Streams) -> Option<std.sys.Exit> fails { std.sys.IoError } {
+    let status = child.try_wait()?
+    let out = try { child.read_stdout_within(mut streams.out, 0)? } catch {
+        std.sys.IoError { kind: .TimedOut, .. } => return .None,
+        _ => ?,
+    }
+    if out > 0 {
+        if !consume(mut s, mut streams) { return .Some(.Unknown) }
+        return .None
+    }
+    let err = try { child.read_stderr_within(mut streams.err, 0)? } catch {
+        std.sys.IoError { kind: .TimedOut, .. } => return .None,
+        _ => ?,
+    }
+    if err != 0 { return .None }
+    if streams.offset != streams.out.len() { return .Some(.Unknown) }
+    status
+}
+
+priv fn run_request(mut s: State, mut r: ui.app.Runner<ui.app.Main, Msg>) -> bool needs { ui.WindowHost, std.sys.Process, std.os.Libc } {
+    let .Ok(path) = try std.os.self_path() else {
+        not_sent(mut s, "Could not locate this app. Reopen Scubadive Link.")
+        return true
+    }
+    let .Some(cmd) = command(s, path) else {
+        not_sent(mut s, "Review the destination and the exact steps again.")
+        return true
+    }
+    let options = std.sys.SpawnOptions { stdin: .Null, stdout: .Capture, stderr: .Capture, own_group: true, reset_sigpipe: true }
+    let .Ok(child) = try std.sys.spawn_io(cmd, options) else {
+        not_sent(mut s, "Could not start the bundled link helper. Reinstall Scubadive Link.")
+        return true
+    }
+    // The runner owns the window; this scope owns the process, including on window close.
+    defer child.abort()
+    r.set_idle_wait_ms(60)
+    defer r.set_idle_wait_ms(ui.app.DEFAULT_IDLE_WAIT_MS)
+    let streams = Streams {}
+    while s.page == .Running {
+        let before = s.receipt.replies.len()
+        let status = poll(mut s, mut child, mut streams) ?? .Some(.Unknown)
+        if status is .Some(exit) {
+            finish(mut s, exit, streams.err.into_str_lossy().trim())
+            return true
+        }
+        if before != s.receipt.replies.len() { r.invalidate_all() }
+        if !r.next(mut s, shell, window, dispatch) { return false }
+    }
+    finish(mut s, .Unknown, "")
+    true
+}

@@ -1,0 +1,62 @@
+namespace transport
+
+priv fn reply(body: str) -> bool needs { std.sys.Stdio } {
+    (try std.sys.Stdio.write_out_no_sigpipe("LINK/1 $body\n")).is_ok()
+}
+
+priv fn confirm_live(mut buf: std.bytes.Bytes, end: u64) -> bool needs { std.sys.Stdio, std.sys.Random, std.os.Libc } {
+    if !buf.is_empty() || remaining(end) == 0 { return false }
+    let .Ok(bytes) = try std.sys.Random.bytes(16) else { return false }
+    let challenge = std.enc.hex_str(bytes)
+    let until = std.num.min(end, std.perf.now_ns() + LIVE)
+    if !reply("READY $challenge") { return false }
+    let .Some(line) = receive_fd(0, mut buf, until) else { return false }
+    line == "LINK/1 LIVE $challenge" && buf.is_empty() && remaining(until) > 0
+}
+
+priv fn approve_step(step: str, peer: str, mut buf: std.bytes.Bytes, deadline: u64) -> str
+    needs { mac.Mac, std.sys.Stdio, std.sys.Random, std.os.Libc } {
+    let end = std.num.min(deadline, std.perf.now_ns() + APPROVAL)
+    let budget = remaining(end) / 1_000_000
+    if budget == 0 { return "EXPIRED" }
+    match mac.review(step, peer, budget) {
+        .Err(reason) => reason,
+        .Ok(permit) => {
+            if !confirm_live(mut buf, end) {
+                mac.cancel(move permit)
+                return if remaining(end) == 0 { "EXPIRED" } else { "CANCELLED" }
+            }
+            if !mac.available() || remaining(end) == 0 {
+                mac.cancel(move permit)
+                return "CHANGED"
+            }
+            mac.perform(move permit)
+        },
+    }
+}
+
+priv fn receive(peer: str) -> u8 needs { mac.Mac, std.sys.Stdio, std.sys.Random, std.os.Libc } {
+    let deadline = std.perf.now_ns() + SESSION
+    let buf = std.bytes.Bytes.new()
+    let .Some(first) = receive_fd(0, mut buf, std.perf.now_ns() + 5 * SECOND) else { return 1 }
+    let .Some(count) = request_count(first) else {
+        let _ = reply("INVALID")
+        return 1
+    }
+    for _ in 0..count {
+        let next = std.num.min(deadline, std.perf.now_ns() + 5 * SECOND)
+        let frame = if count == 1 { std.mem.take(mut first) } else { receive_fd(0, mut buf, next) ?? "" }
+        let .Some(step) = request(frame) else {
+            let _ = reply("INVALID")
+            return 1
+        }
+        let result = if remaining(deadline) == 0 { "EXPIRED" }
+            else if !buf.is_empty() { "INVALID" }
+            else if !mac.available() { "UNAVAILABLE" }
+            else if step == "PING" { "PONG" }
+            else { approve_step(step, peer, mut buf, deadline) }
+        if !reply(result) { return 1 }
+        if result != "PONG" && result != "FRONT" && result != "SCROLLED" { return 1 }
+    }
+    0
+}

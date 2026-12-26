@@ -1,0 +1,121 @@
+namespace link
+
+pub struct Router {
+    priv samples: Vec<Example>
+    priv model: Option<Model> = .None
+}
+
+pub fn router() -> Router { Router { samples: examples() } }
+
+@derive(Copy)
+pub struct Options { windows: bool, explain: bool = false }
+
+pub enum Decision {
+    Direct { app: str, text: str }
+    Suggest { app: str, status: str, ranked: str }
+    Decline { status: str, reason: str, ranked: str }
+}
+
+priv fn blocked(word: str) -> Option<str> {
+    match word {
+        "not" | "no" | "never" | "dont" | "except" | "without" | "avoid" | "avoids"
+        | "avoided" | "avoiding" | "instead" | "rather" | "cannot" | "refuse" | "decline"
+        | "stop" => .Some("negated"),
+        "or" | "and" | "then" => .Some("compound"),
+        "send" | "click" | "type" | "password" | "delete" | "remove" | "close" | "quit"
+        | "kill" | "open" | "launch" | "focus" | "switch" | "buy" | "pay" | "submit"
+        | "run" | "install" | "paste" | "press" | "scroll" | "cancel" => .Some("action"),
+        _ => .None,
+    }
+}
+
+priv fn abstain(move status: str, move reason: str) -> Prediction {
+    Prediction { status, reason, app: "none", ranked: "-" }
+}
+
+priv fn fallback(mut r: Router, query: str, windows: bool, explain: bool) -> Prediction {
+    let model = r.model.take().unwrap_or_else() { train() }
+    let result = predict(model, query, windows, explain)
+    r.model = .Some(model)
+    result
+}
+
+pub fn decide(mut r: Router, task: str, opts: Options) -> Decision {
+    let windows = opts.windows
+    if !action_safe(task, windows) {
+        return .Decline { status: "refused", reason: "unsafe_input", ranked: "-" }
+    }
+    let lower = lower_trimmed(task)
+    if action_parse(lower, windows) is .Some(a) {
+        return .Direct { app: a.app, text: a.text }
+    }
+    // Build 10 trims Unicode spacing in direct Windows commands, but applies
+    // the stricter display policy before suggesting an app on either platform.
+    if windows && !safe(task) {
+        return .Decline { status: "refused", reason: "unsafe_input", ranked: "-" }
+    }
+    let end = lower.len()
+    while end > 0 {
+        let b = lower.byte(end - 1)
+        if b != '.' && b != '?' && b != '!' { break }
+        end -= 1
+    }
+    let p = score_query(mut r, lower[..end], windows, opts.explain)
+    if p.app == "none" {
+        return .Decline { status: p.status, reason: p.reason, ranked: p.ranked }
+    }
+    .Suggest { app: p.app, status: p.status, ranked: p.ranked }
+}
+
+priv fn score_query(mut r: Router, query: str, windows: bool, explain: bool) -> Prediction {
+    for i in 0..query.len() {
+        let b = query.byte(i)
+        if b != ' ' && !std.text.is_ascii_lower(b) {
+            return abstain("refused", "unsupported_input")
+        }
+    }
+    if query.is_empty() { return abstain("refused", "unavailable") }
+    let words = std.text.split_views(query, " ")
+    let wrong_platform = false
+    for word in words {
+        if blocked(word) is .Some(reason) { return abstain("refused", move reason) }
+        if windows && (word == "finder" || word == "textedit") { wrong_platform = true }
+    }
+    if wrong_platform { return abstain("uncertain", "unsupported_platform") }
+    match classify(r.samples, words) {
+        .App(label) => {
+            let .Some(app) = app_for(label, windows) else {
+                return abstain("uncertain", "unsupported_platform")
+            }
+            let ranked = if explain { "$app:exact" } else { "-" }
+            Prediction { status: "blood", reason: "", app, ranked }
+        },
+        .Conflict => {
+            // Diagnostics may show competing scores, never a fallback suggestion.
+            let result = abstain("refused", "conflict")
+            if explain { result.ranked = fallback(mut r, query, windows, true).ranked }
+            result
+        },
+        .Weak => abstain("uncertain", "low_confidence"),
+        .Missing => fallback(mut r, query, windows, explain),
+    }
+}
+
+priv fn explain_line(mut r: Router, task: str, windows: bool) -> str {
+    match decide(mut r, task, Options { windows, explain: true }) {
+        .Direct { text, .. } => "direct\t$text",
+        .Suggest { status, app, ranked } => "status=$status\tapp=$app\tranked=$ranked",
+        .Decline { status, reason, ranked } => "status=$status\treason=$reason\tapp=none\tranked=$ranked",
+    }
+}
+
+priv fn route_line(mut r: Router, task: str, windows: bool) -> str {
+    let start = std.perf.now_ns()
+    let result = decide(mut r, task, Options { windows })
+    let elapsed = std.perf.now_ns() - start
+    match result {
+        .Direct { app, .. } => "direct\t$app\t$elapsed",
+        .Suggest { app, .. } => "suggest\t$app\t$elapsed",
+        .Decline { .. } => "none\tnone\t$elapsed",
+    }
+}

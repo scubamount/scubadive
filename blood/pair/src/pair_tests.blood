@@ -1,0 +1,109 @@
+namespace pair
+
+priv fn rejected(label: str, deadline: u64) -> std.sys.IoKind needs { std.sys.Unix, std.sys.Fs, std.sys.Net, std.os.Libc } {
+    let fd = accept(label, deadline) catch { std.sys.IoError { kind, .. } => return kind }
+    std.os.close_quiet(move fd)
+    .UnexpectedEof
+}
+
+test "label bytes cannot change the endpoint directory or collide by case" {
+    assert endpoint("MiX_a-0", 4)? != endpoint("mix_a-0", 4)?
+    assert endpoint("same", 4)? != endpoint("same", 5)?
+    assert endpoint("12345678901234567890123456789012", std.u32.MAX)?.len() <= std.os.UNIX_PATH_MAX
+    for bad in ["", "a/b", ".", "..", "x\n", "é", "123456789012345678901234567890123"] {
+        assert (try endpoint(bad, 0)).is_err()
+    }
+}
+
+test "deadline unlinks only the newly bound socket" {
+    provide { std.sys.Host, std.os.Libc } {
+        let label = "timeout${std.perf.now_ns()}"
+        let path = endpoint(label, std.os.current_euid() ?? std.u32.MAX)?
+        assert rejected(label, std.perf.now_ns() + 8000000) == .TimedOut
+        assert !std.sys.Fs.exists(path)?
+        assert !relay(label, std.perf.now_ns() + 10000000)
+    }
+}
+
+test "occupied label neither consumes a connection nor unlinks the live listener" {
+    provide { std.sys.Host, std.os.Libc } {
+        let label = "busy${std.perf.now_ns()}"
+        let path = endpoint(label, std.os.current_euid() ?? std.u32.MAX)?
+        let owner = std.sys.Unix.listen_with_mode(path, 1, 0o600)?
+        defer { let _ = try std.sys.Fs.remove(path) }
+        defer std.os.close_quiet(move owner)
+        let original = std.sys.Fs.stat(path)?
+        assert rejected(label, std.perf.now_ns() + 50000000) == .Other { code: std.os.EADDRINUSE }
+        assert std.sys.Fs.stat(path)?.file_id() == original.file_id()
+        let st = std.os.lstat(path)?
+        assert std.sys.stat_mode(st) == 0o140600
+        let wrong = std.sys.stat_uid(st) ^ 1
+        if (try connect(path, wrong)) is .Ok(unexpected) {
+            std.os.close_quiet(move unexpected)
+            assert false
+        }
+        assert std.os.term_poll(owner.borrow().raw_fd(), std.os.POLLIN, 0) == 0
+        let client = std.sys.Unix.connect(path)?
+        defer std.os.close_quiet(move client)
+        assert std.os.term_poll(owner.borrow().raw_fd(), std.os.POLLIN, 10) == 1
+    }
+}
+
+test "replacement socket survives old listener cleanup" {
+    provide { std.sys.Host, std.os.Libc } {
+        let path = endpoint("swap${std.perf.now_ns()}", std.os.current_euid() ?? std.u32.MAX)?
+        let first = std.sys.Unix.listen_with_mode(path, 1, 0o600)?
+        defer std.os.close_quiet(move first)
+        let original = std.sys.Fs.stat(path)?
+        std.sys.Fs.remove(path)?
+        let second = std.sys.Unix.listen_with_mode(path, 1, 0o600)?
+        defer std.os.close_quiet(move second)
+        defer { let _ = try std.sys.Fs.remove(path) }
+        remove_own(path, original)?
+        assert std.sys.Fs.exists(path)?
+    }
+}
+
+test "idle stream expires without waiting for a byte or EOF" {
+    provide { std.sys.Host, std.os.Libc } {
+        let (left, right) = std.sys.Unix.pair()?
+        defer std.os.close_quiet(move left)
+        defer std.os.close_quiet(move right)
+        let reader = Reader { raw: right.borrow().raw_fd() }
+        let deadline = std.perf.now_ns() + 5000000
+        assert frame(mut reader, deadline).is_none()
+        assert std.perf.now_ns() >= deadline
+    }
+}
+
+test "terminal reply ends a batch without forwarding another request" {
+    provide { std.sys.Host, std.os.Libc } {
+        let (client, socket) = std.sys.Unix.pair()?
+        defer std.os.close_quiet(move client)
+        defer std.os.close_quiet(move socket)
+        let (console, server) = std.sys.Unix.pair()?
+        defer std.os.close_quiet(move console)
+        defer std.os.close_quiet(move server)
+        std.sys.Net.send(client, "LINK/2 TASK 2\nLINK/1 PING\n")?
+        std.sys.Net.send(console, "LINK/1 DENIED\n")?
+        let raw = server.borrow().raw_fd()
+        let deadline = std.perf.now_ns() + 100000000
+        assert exchange(socket.borrow().raw_fd(), raw, raw, deadline)
+        let reader = Reader { raw: client.borrow().raw_fd() }
+        assert frame(mut reader, deadline) == .Some("LINK/1 DENIED\n")
+    }
+}
+
+test "malformed or truncated frames never become requests" {
+    provide { std.sys.Host, std.os.Libc } {
+        for bad in ["LINK/1 PING\r\n", "LINK/1 PING", "LINK/1 \n", "LINK/1 é\n", "HELLO\n", "LINK/1 12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789\n"] {
+            let (left, right) = std.sys.Unix.pair()?
+            defer std.os.close_quiet(move right)
+            let sent = try std.sys.Net.send(left, bad)
+            std.os.close_quiet(move left)
+            assert sent.is_ok()
+            let reader = Reader { raw: right.borrow().raw_fd() }
+            assert frame(mut reader, std.perf.now_ns() + 10000000).is_none()
+        }
+    }
+}

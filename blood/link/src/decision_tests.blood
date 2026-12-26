@@ -1,0 +1,47 @@
+namespace link
+
+test "direct actions, exact suggestions and learned suggestions stay separate" {
+    let r = router()
+    assert explain_line(mut r, "Please open Calculator.", false) == "direct\tOpen Calculator"
+    assert explain_line(mut r, "my inbox?", false) == "status=blood\tapp=Mail\tranked=Mail:exact"
+    assert r.model.is_none()
+    assert explain_line(mut r, "where did I save this project", false).starts_with("status=model\tapp=Finder\t")
+    assert explain_line(mut r, "where did I save this project", true).starts_with("status=model\tapp=File Explorer\t")
+    assert route_line(mut r, "file explorer", true).starts_with("suggest\tFile Explorer\t")
+    assert route_line(mut r, "focus notepad editor", true).starts_with("direct\tNotepad\t")
+}
+
+test "diagnosing conflicts never upgrades them into offers" {
+    let r = router()
+    for task in ["Calculator Safari", "Safari Calculator", "Notepad downloads", "file explorer calendar"] {
+        for windows in [false, true] {
+            let text = explain_line(mut r, task, windows)
+            assert text.starts_with("status=refused\treason=conflict\tapp=none\t")
+            assert route_line(mut r, task, windows).starts_with("none\tnone\t")
+        }
+    }
+    assert explain_line(mut r, "show my meetings beside my inbox", false).contains("ranked=Calendar:")
+    assert explain_line(mut r, "please show me a very long list of all my meetings this week", false).contains("reason=low_confidence")
+}
+
+test "refusals precede fallback, with control and byte checks before normalization" {
+    let r = router()
+    for pair in [("Do not open Mail", "negated"), ("Notes or Mail", "compound"),
+                 ("type a password", "action"), ("Open Mail\n", "unsafe_input"),
+                 ("my dírectory", "unsupported_input"), ("...", "unavailable"),
+                 ("open a project", "action"), ("Finder", "unsupported_platform")] {
+        let why = explain_line(mut r, pair.0, true)
+        assert why.contains("reason=${pair.1}\tapp=none")
+    }
+    let padded = "${" ".repeat(183)}Open Mail"
+    assert explain_line(mut r, padded, false) == "direct\tOpen Mail"
+    assert explain_line(mut r, "$padded ", false).contains("reason=unsafe_input")
+}
+
+test "a long repeated word is not extra evidence" {
+    let r = router()
+    assert explain_line(mut r, "math math math math math math math math math math", false).contains("reason=low_confidence")
+    assert explain_line(mut r, "i need to do some math", false).contains("app=Calculator")
+    assert explain_line(mut r, "what is the weather", false).contains("reason=out_of_scope")
+    assert explain_line(mut r, "describe a rare nebula", false).contains("reason=no_evidence")
+}

@@ -1,0 +1,93 @@
+namespace preview
+
+priv fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    dispatch(mut s, move msg, mut cmds)
+    move cmds
+}
+
+test "a suggestion needs a separate edit and add, and a refusal never queues" {
+    let s = state()
+    update(mut s, .Example("my inbox"))
+    update(mut s, .Add)
+    assert s.draft == "my inbox" && current(s).steps.is_empty()
+    update(mut s, .Use)
+    assert s.draft == "Open Mail" && current(s).steps.is_empty()
+    update(mut s, .Add)
+    assert s.draft.is_empty() && current(s).wire[0] == "LINK/1 Open Mail"
+    update(mut s, .Edit("Mail or Calculator"))
+    update(mut s, .Use)
+    update(mut s, .Add)
+    assert current(s).steps.len() == 1 && s.draft == "Mail or Calculator"
+}
+
+test "each platform keeps its own plan, with no carryover of a pending suggestion" {
+    let s = state()
+    update(mut s, .Check)
+    update(mut s, .Edit("my inbox"))
+    update(mut s, .Platform(true))
+    assert s.draft.is_empty() && s.result.is_none() && current(s).steps.is_empty()
+    update(mut s, .Edit("open notepad"))
+    update(mut s, .Add)
+    update(mut s, .Edit("Focus Notepad editor"))
+    update(mut s, .Add)
+    assert current(s).wire[0] == "LINK/2 TASK 2"
+    assert current(s).wire[2] == "LINK/1 Focus Notepad editor"
+    for _ in 0..7 { update(mut s, .Check) }
+    assert current(s).wire[0] == "LINK/2 TASK 8"
+    update(mut s, .Edit("Open Calculator"))
+    update(mut s, .Add)
+    assert s.draft == "Open Calculator" && current(s).steps.len() == 8
+    update(mut s, .Undo)
+    update(mut s, .Add)
+    assert current(s).wire[8] == "LINK/1 Open Calculator"
+    update(mut s, .Platform(false))
+    assert current(s).wire.len() == 1 && current(s).wire[0] == "LINK/1 PING"
+    update(mut s, .Undo)
+    assert current(s).wire.is_empty()
+}
+
+test "the field and review controls drive the live decision engine" {
+    let s = state()
+    let scene = ui.Scene.open<Msg>(96, 680.0, 524.0)
+    let sh = ui.FakeShell {}
+    let root = ui.key("root")
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Focus { id: root.child("draft").child("input") }, draw, on)
+    scene.input_with(mut s, .Commit { text: "my inbox", composed: false }, draw, on)
+    assert s.draft == "my inbox"
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let summary = root.child("review").child("summary")
+    scene.input_with(mut s, .Activate { id: summary.child("use") }, draw, on)
+    assert s.draft == "Open Mail"
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Activate { id: summary.child("add") }, draw, on)
+    assert current(s).wire[0] == "LINK/1 Open Mail"
+}
+
+test "the destination field and check flow require explicit review, allow cancel, and expose Stop" {
+    let s = state()
+    let scene = ui.Scene.open<Msg>(96, 680.0, 720.0)
+    let sh = ui.FakeShell {}
+    let root = ui.key("root")
+    let plan = root.child("plan")
+    let request = ui.key("request")
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Focus { id: root.child("header").child("target") }, draw, on)
+    scene.input_with(mut s, .Commit { text: "studio", composed: false }, draw, on)
+    scene.input_with(mut s, .Activate { id: plan.child("tools").child("ping") }, draw, on)
+    assert destination(s) == "studio" && current(s).steps == ["--check"] && s.page == .Draft
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Activate { id: plan.child("review") }, draw, on)
+    assert s.page == .Review
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Activate { id: request.child("actions").child("cancel") }, draw, on)
+    assert s.page == .Draft && current(s).target == "studio"
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Activate { id: plan.child("review") }, draw, on)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Activate { id: request.child("actions").child("send") }, draw, on)
+    assert s.page == .Running
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut s, .Activate { id: request.child("stop") }, draw, on)
+    assert s.page == .Stopping
+}
