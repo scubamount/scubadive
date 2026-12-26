@@ -553,6 +553,8 @@ def test_page_comes_to_rest_softly_at_both_ends():
             assert page.evaluate("document.activeElement.id") == "walkthrough"
         page.emulate_media(reduced_motion="reduce")
         assert page.evaluate("getComputedStyle(document.body).paddingBlock") == "0px"
+        # The page has another length now, and for a moment it takes the reader back to the same place.
+        page.wait_for_timeout(400)
         assert abs(page.evaluate(left, [False, 120]) - 120) < 1
         browser.close()
 
