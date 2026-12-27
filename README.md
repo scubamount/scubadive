@@ -2,26 +2,48 @@
 
 # Scubadive
 
-**Give your AI a desktop.** Connect a model to the mouse, keyboard
+**Scubadive Link** is the default build. Use the Mac app or `scubadive-link`
+to plan named actions for another Mac or Windows PC. The person at the
+destination can decline each action. Only a connection check skips approval.
+Link does not transfer screenshots, file contents or arbitrary commands.
+
+## Build and install Link
+
+On Apple silicon with macOS 15 or later, install [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23),
+Clang 16 or newer and the Xcode command line tools. The first build needs
+the locked Blood UI packages cached or available to download. From the repo root:
+
+```sh
+make
+make install PREFIX="$HOME"
+"$HOME/bin/scubadive-link" --plan windows:desk --check 'Open Notepad'
+```
+
+This prints a plan without making a connection. The app is in
+`~/Applications/Scubadive-Link.app`. Keep it there for SSH pairing.
+The CLI links to the signed helper inside the app. Neither needs Python.
+Installation refuses to replace an existing app or command.
+
+- `make build` is the same as `make`. `make cli` builds only `blood/build/link`.
+- `make check-blood` checks the native build, policy tests and packaged command offline. `make check-plan` exercises just the portable planner and Windows inspector.
+- `make package` creates `blood/build/Scubadive-Link-macos-arm64.zip` with the app and command. The app is ad hoc signed, not notarized.
+- `make windows` stages the [Windows x64 build](blood/windows/README.md#build-the-windows-pair). Finish it on Windows with VS 2022 and the Windows SDK.
+
+See the [Link guide](blood/README.md) for staging with `DESTDIR`, connection
+setup and the [routing comparison](blood/README.md#speed-and-safety), including
+a Windows regression. Live consent and desktop effects still need a two-person check.
+
+## Python desktop controller
+
+The separate `scubadive` command connects a model to the mouse, keyboard
 and screen through Python. It uses the same menus and dialogs you do, so an
-app needs no API.
+app needs no API. It does not install or run Link.
 
 [Project site](https://scubamount.github.io/scubadive/) · [Command language](llm-wiki/command-language.md) · [Python and HTTP examples](llm-wiki/recipes.md)
 
-## Scubadive Link
+### Install the Python controller
 
-[Build the native Blood app](blood/README.md) to request a specific action
-on another Mac or a Windows PC. Review the plan on the sending Mac. The person
-at the destination can decline each action. A connection check needs no
-desktop input. Link does not send screenshots, file contents or arbitrary
-commands. It is a separate application, not a new backend for the Python CLI.
-
-The [routing comparison](blood/README.md#speed-and-safety) includes a Windows
-regression. Live consent and desktop effects still need a two-person check.
-
-## Install
-
-Scubadive needs Python 3.11 or newer and nothing else.
+The core needs Python 3.11 or newer and nothing else.
 
 | Route | Command |
 | --- | --- |
@@ -145,7 +167,7 @@ Only the `--record` file omits prompts, typed content, coordinates and images.
 The terminal, HTTP results, events and optional `--persist` history can contain
 private text. See [review limits](llm-wiki/recipes.md).
 
-## Development
+## Python and site development
 
 To reuse the four scroll scenes as a 12-second [HyperFrames composition](https://hyperframes.heygen.com/developers/overview),
 run `python3 tools/export_walkthrough.py export.html` with a new output path.
@@ -167,7 +189,7 @@ After changing the source or guides, run both generators without `--check`,
 wiki first. The [wiki index](llm-wiki/index.md) links to the generated CLI,
 configuration, error, event, schema and test references.
 
-### Releasing
+### Releasing the Python controller
 
 1. Set the same version in `pyproject.toml` and `scubadive/__init__.py`, and
    add a `## VERSION` section to [CHANGELOG.md](CHANGELOG.md).
@@ -180,7 +202,7 @@ download with `gh attestation verify FILE --repo scubamount/scubadive`. PyPI
 publishing runs only when the repository variable `PUBLISH_PYPI` is `true` and
 PyPI trusted publishing is configured for the `pypi` environment.
 
-## Origins and scope
+## Python controller origins and scope
 
 Scubadive is a clean-room Python implementation of a desktop command language.
 The [research notes](FINDINGS.md) and [evidence](rea-evidence/) describe the

@@ -25,7 +25,7 @@ stage() (
     ir="$work/$2-ir"
     dest="$work/bundle/$2"
     mkdir "$dest"
-    blood build --target windows-x64 --emit ir -o "$ir"
+    "${BLOOD:-blood}" build --target windows-x64 --emit ir -o "$ir"
     flags=$(sed -n 's/^cflags: //p' "$ir/MANIFEST.txt")
     if [ -z "$flags" ]; then
         echo "Missing compiler flags for $2" >&2

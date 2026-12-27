@@ -2,20 +2,65 @@ APP := build/Scubadive-Link.app
 BIN := $(APP)/Contents/MacOS
 BLOOD ?= blood
 
-.PHONY: app cli check test compare
+PREFIX ?= $(HOME)
+WINDOWS_OUT ?= build/windows
+ARCHIVE := build/Scubadive-Link-macos-arm64.zip
+COMMON := Makefile workspace.blood package.lock link/package.blood $(wildcard link/src/*.blood)
 
-app: cli
-	mkdir -p $(BIN)
-	cp Info.plist $(APP)/Contents/
-	cp build/link $(BIN)/link
-	$(BLOOD) build --release preview.main -o $(BIN)/ScubadiveLink
-	codesign --force --sign - $(BIN)/link
-	codesign --force --sign - $(APP)
+.PHONY: build app cli install package windows check check-blood check-plan test compare
+
+build: app
+
+app: $(APP)/Contents/_CodeSignature/CodeResources
 	codesign --verify --deep --strict $(APP)
 
-cli:
+$(APP)/Contents/_CodeSignature/CodeResources: build/link build/ScubadiveLink Info.plist
+	mkdir -p $(BIN)
+	cp Info.plist $(APP)/Contents/
+	cp build/link build/ScubadiveLink $(BIN)/
+	codesign --force --sign - $(BIN)/link
+	codesign --force --sign - $(APP)
+
+# Blood keeps an identical cached executable's old mtime. Mark successful
+# builds current so Make does not rerun the compiler on every invocation.
+build/ScubadiveLink: $(COMMON) preview/package.blood $(wildcard preview/src/*.blood)
 	mkdir -p build
-	$(BLOOD) build --release transport.main -o build/link
+	$(BLOOD) build --release preview.main -o $@
+	touch -c $@
+
+cli: build/link
+
+build/link: $(COMMON) $(foreach p,transport pair mac,$(p)/package.blood $(wildcard $(p)/src/*.blood))
+	mkdir -p build
+	$(BLOOD) build --release transport.main -o $@
+	touch -c $@
+
+install: app
+	sh install.sh "$(DESTDIR)$(PREFIX)"
+
+package: $(ARCHIVE)
+
+$(ARCHIVE): $(APP)/Contents/_CodeSignature/CodeResources install.sh package.sh | app
+	sh package.sh "$@"
+
+windows:
+	BLOOD="$(BLOOD)" sh build-windows.sh "$(WINDOWS_OUT)"
+
+build/plan: $(COMMON)
+	mkdir -p build
+	$(BLOOD) build --release link.main -o $@
+	touch -c $@
+
+build/inspect: Makefile windows/package.blood windows/workspace.blood $(wildcard windows/src/*.blood)
+	mkdir -p build
+	cd windows && $(BLOOD) build --release -o ../$@
+	touch -c $@
+
+check-plan: build/plan build/inspect
+	sh tests/plan.sh "$(CURDIR)/build/plan" "$(CURDIR)/build/inspect"
+
+check-blood: package build/inspect check test
+	sh tests/package.sh "$(ARCHIVE)"
 
 check:
 	$(BLOOD) check transport.main

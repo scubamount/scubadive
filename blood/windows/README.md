@@ -33,11 +33,10 @@ Apple Clang warned about adding an MSVC version to the target triple for each sh
 Start on a Mac with Blood 0.0.23 and Clang 16 or later. From the repository root:
 
 ```sh
-cd blood
-sh build-windows.sh
+make windows
 ```
 
-The script creates `build/windows` under `blood`. To keep an earlier build, choose another output folder, for example `sh build-windows.sh build/windows-next`. The script stages a fresh bundle rather than merging objects from different builds. It runs `blood build --target windows-x64 --emit ir` separately in `windows` and `join`, compiles each LLVM shard with its manifest's `cflags`, and includes both `blood0.res` files, the receiver's SDK source and the Windows link script. The default compiler is `clang`; `BLOOD_CC` can name another Clang executable.
+The target creates `blood/build/windows`. To keep an earlier build, choose another output folder, for example `make windows WINDOWS_OUT="$PWD/blood/build/windows-next"`. Relative paths start in `blood/`. The script stages a fresh bundle rather than merging objects from different builds. It runs `blood build --target windows-x64 --emit ir` separately in `windows` and `join`, compiles each LLVM shard with its manifest's `cflags`, and includes both `blood0.res` files, the receiver's SDK source and the Windows link script. The default compiler is `clang`; `BLOOD_CC` can name another Clang executable.
 
 Copy the **entire output folder** to Windows, preserving `receiver` and `join` as subdirectories. In an **x64 Native Tools Command Prompt for VS 2022** with the MSVC C++ tools and Windows 10 or 11 SDK, change to the copied folder and run:
 

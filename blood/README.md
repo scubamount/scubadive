@@ -6,16 +6,33 @@ Request a named action on a second computer. The sender is a native Mac app or c
 
 ## Build on Apple silicon
 
-Use [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), Clang 16 or newer, the macOS SDK and Make. The workspace pins the toolchain and locks the Blood UI dependencies. The first build needs the locked packages in the local cache or access to fetch them. The Mac app is signed ad hoc for local use, not notarized for distribution. Python 3 is for the subprocess checks, not the application.
+From the **repository root** on macOS 15 or newer, use [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), Clang 16 or newer and the Xcode command line tools (Make, SDK, `codesign` and `ditto`). The workspace locks its Blood UI dependencies. The first build needs those packages cached or available to download. Neither Link nor its installer runs Python.
 
 ```sh
-cd blood
 blood --version
-make app
-open build/Scubadive-Link.app
+make build
+blood/build/link --plan windows:desk --check 'Open Notepad'
+make install PREFIX="$HOME"
+open "$HOME/Applications/Scubadive-Link.app"
 ```
 
-`make cli` builds just `build/link`. The app launches the `link` helper beside its own executable with an argument vector, not a shell. Keep the bundle intact. There is no daemon to start.
+`make` builds the same app and CLI. `make cli` builds only `blood/build/link`. The app starts the sibling `link` helper with an argument vector, not a shell. The installed `bin/scubadive-link` is a relative symlink to that helper. Keep the bundle intact. There is no daemon to start.
+
+`PREFIX` defaults to your home directory, matching the fixed SSH path on a Mac that accepts a connection. Another prefix works for local planning and sending to a Mac. The installer refuses to overwrite either path. To stage without installing into your home directory:
+
+```sh
+stage=$(mktemp -d)
+make install DESTDIR="$stage" PREFIX=/opt/link
+"$stage/opt/link/bin/scubadive-link" --plan mac --check
+```
+
+`make package` writes `blood/build/Scubadive-Link-macos-arm64.zip`. It stages the same layout, archives it with `ditto`, extracts it and verifies the signature. To try the archive, unpack with `ditto -x -k blood/build/Scubadive-Link-macos-arm64.zip "$stage/unpacked"` and run `"$stage/unpacked/bin/scubadive-link" --help`. Keep `bin` and `Applications` together. The signature is ad hoc for local use, not a Developer ID signature or notarization.
+
+### Offline checks
+
+`make check-blood` builds and checks the Mac package, lints the sources, runs native consent, refusal, relay and plan tests, and exercises the packaged command outside the checkout. It does not connect to a peer, request approval or control a desktop. To prohibit package downloads with a warm cache, use `BLOOD_OFFLINE=1 make check-blood`.
+
+`make check-plan` needs a POSIX host supported by Blood, Make and Clang, not a Mac desktop or Windows SDK. It builds the offline-only `link.main` and a host build of the Windows `--inspect` command. It checks the exact frames, rejection of an invalid last step, and a denied transcript. Neither binary in this check sends requests.
 
 ### First try: no connection
 
@@ -57,7 +74,7 @@ The system SSH client starts the fixed `link --receive` command on the receiving
 
 ### Windows destination
 
-Use the [cross-build instructions](windows/README.md#build-the-windows-pair). Run `sh build-windows.sh` on the Mac. Transfer the resulting bundle to Windows, run its `build-windows.cmd` in a VS 2022 x64 developer prompt, and keep `join.exe` beside `scubadive-link.exe`. The receiver uses a small C adapter for Windows SDK calls. Blood handles the policy, session and relay.
+Use the [cross-build instructions](windows/README.md#build-the-windows-pair). Run `make windows` on the Mac. Transfer the resulting bundle to Windows, run its `build-windows.cmd` in a VS 2022 x64 developer prompt, and keep `join.exe` beside `scubadive-link.exe`. The receiver uses a small C adapter for Windows SDK calls. Blood handles the policy, session and relay.
 
 Start a check on the Mac with `build/link --check-link windows:desk`. While it waits, the person at the unlocked Windows console runs `join.exe senderMac desk` with their trusted SSH alias for the sending Mac. The PC starts SSH back to the Mac and runs its own receiver in the interactive user session. A successful check returns `1/1 CONSOLE`. For a real plan, start a **new** session with `build/link --to windows:desk 'Open Notepad' 'Focus Notepad editor'`, then join again. Focus does not type or press a button.
 
@@ -97,6 +114,8 @@ On one Apple silicon Mac, the release CLI and the Rust Build 10 executable recei
 | Windows suggestion or refusal | 1,042 | 416 |
 
 Direct Windows routing regressed by 62 ns. The other three samples improved. These tiny timings are sensitive to timer resolution and machine load. They exclude process startup, SSH, rendering, approval and OS actions. The [Windows inspector comparison](windows/README.md#local-comparison) showed no meaningful launch-time advantage.
+
+`make check-blood` includes the Python 3 loopback tests, which use temporary local sockets. To run individual checks or the optional comparison, use these commands from `blood/`.
 
 ```sh
 make check
