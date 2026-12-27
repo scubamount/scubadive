@@ -7,9 +7,15 @@ WINDOWS_OUT ?= build/windows
 ARCHIVE := build/Scubadive-Link-macos-arm64.zip
 COMMON := Makefile workspace.blood package.lock link/package.blood $(wildcard link/src/*.blood)
 
-.PHONY: build app cli install package windows check check-blood check-plan test compare
+.PHONY: build app cli install package windows check check-blood check-plan test compare packages
 
 build: app
+
+# Blood validates the whole workspace, even for commands that do not import UI.
+build/link build/ScubadiveLink build/plan check: | packages
+
+packages:
+	$(BLOOD) pkg fetch
 
 app: $(APP)/Contents/_CodeSignature/CodeResources
 	codesign --verify --deep --strict $(APP)
