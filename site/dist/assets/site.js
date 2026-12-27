@@ -23,10 +23,7 @@
     return (pin && pin !== el ? topOf(pin.parentElement) + topOf(el) - topOf(pin) : topOf(el)) + window.scrollY - held(el);
   }
 
-  /* Scenes: a part of the page stands still while the page goes on, and the scroll plays
-     it, forward and backward. It is over after two thirds of the way, and then its result
-     rests. In a low window and with less motion nothing stands still, and each scene shows
-     its end. The scenes of the deep are not so high, and need less room. */
+  /* The page sets the pace. In a low window and with less motion the scenes unpin. */
   const MOVES = window.matchMedia("(min-height: 620px) and (prefers-reduced-motion: no-preference)");
   const DEEP = window.matchMedia("(min-height: 581px) and (prefers-reduced-motion: no-preference)");
   const share = (v, from = 0, to = 1) => Math.min(1, Math.max(0, (v - from) / (to - from)));
@@ -35,28 +32,25 @@
      on by itself to on, and the rest of the way plays the rest of it. */
   const onward = (v, from, on) => v > from ? on + (v - from) * (1 - on) / (1 - from) : v < from ? v * on / from : on;
 
-  /* After a fling a scene catches up: it plays its steps in order, as fast as a scroll with
-     so many pixels in a second would. Its movement is over after two thirds of the way, so
-     somebody who goes on with 2000 px in a second still sees each result, in a window of any
-     height. scene.js has the rule. It is a module, and a page from file:// loads none: there
-     a scene follows the scroll at once. */
-  const SPEED = 1650;
+  /* Ease the illustration, never the page. A file:// preview without the scene module
+     follows the scroll directly. */
+  const SPEED = 2600;
   let chase = (was, to) => to;
   function follower(moves = []) {
-    let at = -1, goal = -1, last = 0, from = 0, on = 0, here = false;
+    let at = -1, goal = -1, last = 0, here = false, settled = null;
     /* v says how far the scroll is on its way. It is below 0 until the scene stands still. */
     const follow = (v, way, seen = true) => {
       const now = performance.now(), to = share(v);
-      /* A jump to another place is no fling, and shows its place at once. */
-      const jump = at < 0 || !seen || Math.abs(to - goal) * way > innerHeight * 1.2;
-      /* Above its place, a scene that went on by itself goes back to its start. */
+      const jump = at < 0 || !seen || Math.abs(to - goal) * way > innerHeight * 0.9;
       here = v * way > innerHeight * -0.15;
-      if (jump || !here) from = on = 0;
+      /* Finish only this move. Resting on the first word must not bring the next
+         screen closer or move its boundary on the way back. */
+      if (jump || !here || (settled && (to < settled[0] || to >= settled[1]))) settled = null;
+      const end = settled ? settled[1] : to;
+      const reversing = (to - goal) * (end - at) < 0;
       goal = to;
-      const end = onward(to, from, on);
-      /* A slow computer paints a few frames in a second, and the scene keeps its pace there too.
-         One frame counts 0.15 s at most, so it never goes past a whole step. */
-      at = jump ? to : chase(at, end, Math.min(0.15, last ? (now - last) / 1000 : 0.016), way / SPEED);
+      at = jump || reversing || v >= 1 || !here ? end
+        : chase(at, end, Math.min(0.15, last ? (now - last) / 1000 : 0.016), settled ? 0.24 : way / SPEED);
       follow.busy = at !== end;
       last = follow.busy ? now : 0;
       return at;
@@ -65,19 +59,15 @@
        nobody looks at half a number. A link leads to the start of a scene, or a little above
        it, and the first move begins there too. The page itself stays where it is. */
     follow.rest = () => {
-      const now = onward(goal, from, on), move = here && moves.find(([begin, end]) => now >= begin && now < end - 0.002);
-      if (move) [from, on] = [goal, move[1]];
+      if (here) settled = moves.find(([begin, end]) => goal >= begin && goal < end);
     };
     return follow;
   }
 
   function onRest(rest) {
     let timer;
-    window.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(rest, 300); }, { passive: true });
+    window.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(rest, 150); }, { passive: true });
   }
-
-  /* For how much of a window a scene rests before the next part covers it. */
-  const REST = 0.4;
 
   /* The height of the window while a phone shows the bars of its browser (100svh). It stays
      the same while they come and go. */
@@ -434,7 +424,20 @@
     const cursor = $(".demo-cursor", viewport);
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     /* Where each step begins on the way. The last one shows the result for the rest of it. */
-    const STARTS = [0, 0.2, 0.4, 0.6], follow = follower(STARTS.map(start => [start, start + 0.09]));
+    const STARTS = [0, 0.22, 0.44, 0.66], follow = follower(STARTS.map(start => [start, start + 0.09]));
+    const desktop = $(".desktop", viewport), arrow = $("path", cursor);
+    /* Pan in percentages of the desktop; pointer positions are in its SVG coordinates.
+       Share one clock, so a reversal never leaves the cursor chasing a departed dialog. */
+    const shots = [[0, 0, 1], [19, 6, 1.43], [2, 0, 1.22], [2, -5, 1.39], [-7, -4, 1.24]];
+    const points = beats.map(({ dataset }) => [+dataset.x, +dataset.y]);
+    function frame(step, progress) {
+      const t = progress * progress * (3 - 2 * progress);
+      const mix = (a, b) => a + (b - a) * t;
+      const a = shots[step], b = shots[step + 1];
+      put(desktop, "transform", `translate(${mix(a[0], b[0])}%, ${mix(a[1], b[1])}%) scale(${mix(a[2], b[2])})`);
+      const start = points[Math.max(0, step - 1)], end = points[step];
+      put(cursor, "transform", `translate(${mix(start[0], end[0])}px, ${mix(start[1], end[1])}px)`);
+    }
     /* The first beat is active in the markup. It must not slide in while the
        gauge measures where its depth tag stands. */
     let current = beats[0], stands = false;
@@ -445,7 +448,6 @@
       current = beat;
       beat.setAttribute("data-active", "");
       viewport.dataset.view = beat.dataset.view;
-      cursor.style.transform = `translate(${beat.dataset.x}px, ${beat.dataset.y}px)`;
     }
 
     /* The words stand still beside the editor and change in place, and at the end First
@@ -453,6 +455,10 @@
     function stand() {
       stands = MOVES.matches;
       story.classList.toggle("stands", stands);
+      if (!stands) {
+        desktop.style.removeProperty("transform");
+        arrow.style.removeProperty("transform");
+      }
       beats.forEach(beat => ink($(".sc-mark", beat), 1));
       standing = null;
       if (stands) {
@@ -490,14 +496,21 @@
       if (!found) return;
       const { bounds, high, long, beat } = found;
       if (stands) {
-        /* At the end of the way it all stands there a little longer, and then the next part covers it. */
-        const way = long - high * (2 + REST), p = follow(-bounds.top / way, way);
+        const way = long - high * 2, p = follow(-bounds.top / way, way);
         const step = STARTS.findLastIndex(start => start <= p);
-        show(beats[step]);
-        ink($(".sc-mark", current), share(p, STARTS[step] + 0.03, STARTS[step] + 0.09));
+        const progress = step ? share(p - STARTS[step], 0, 0.09) : share(bounds.top, high * 0.42, 0);
+        /* Keep Save under the pointer until the press lands, then open Documents. */
+        const folder = beats[step].dataset.view === "documents";
+        const pressing = folder && progress < 0.2;
+        const active = pressing ? step - 1 : step;
+        show(beats[active]);
+        frame(step, folder ? share(progress, 0.2, 1) : progress);
+        put(arrow, "transform", pressing ? `scale(${1 - 0.28 * Math.sin(progress * Math.PI / 0.2)})` : "none");
+        ink($(".sc-mark", current), share(p, STARTS[active] + 0.03, STARTS[active] + 0.09));
         if (follow.busy) update();
       } else {
         show(beat);
+        put(cursor, "transform", `translate(${beat.dataset.x}px, ${beat.dataset.y}px)`);
       }
       const travel = Math.max(1, bounds.height - (stands ? 2 * high : innerHeight));
       const drift = reduced.matches ? 0 : (share(-bounds.top / travel) - 0.5) * 110;
@@ -1830,11 +1843,11 @@ void main(){
      in which something is on its way, see follower. */
 
   const HOLDS = [
-    { zone: "#language", parts: [".section-head", ".lang-grid"], extra: 2, play: playLanguage, moves: [[0, 0.1]] },
-    { zone: "#inside", parts: [".section-head", ".loop-figure"], extra: 2.2, play: playLoop, moves: [0, 0.2, 0.4, 0.6].map(at => [at, at + 0.08]), phone: true },
-    { zone: "#evidence", parts: [".section-head", ".evidence-grid"], extra: 2.4, play: playEvidence, moves: [[0, 0.66]] },
-    { zone: "#evidence", parts: [".evidence-figures"], extra: 1.5, play: playFigures, moves: [[0, 0.56]], phone: true, wide: false },
-    { zone: "#wiki", parts: [".section-head", ".wiki-grid"], extra: 1.2, play: playWiki, moves: [[0, 0.6]] },
+    { zone: "#language", parts: [".section-head", ".lang-grid"], extra: 1.65, play: playLanguage, moves: [[0, 0.1]] },
+    { zone: "#inside", parts: [".section-head", ".loop-figure"], extra: 1.45, play: playLoop, moves: [0, 0.2, 0.4, 0.6].map(at => [at, at + 0.08]), phone: true },
+    { zone: "#evidence", parts: [".section-head", ".evidence-grid"], extra: 1.15, play: playEvidence, moves: [[0, 0.66]] },
+    { zone: "#evidence", parts: [".evidence-figures"], extra: 0.85, play: playFigures, moves: [[0, 0.56]], phone: true, wide: false },
+    { zone: "#wiki", parts: [".section-head", ".wiki-grid"], extra: 0.65, play: playWiki, moves: [[0, 0.6]] },
   ];
 
   /* When each of n parts begins, if the last one begins at `last`. */

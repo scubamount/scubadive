@@ -117,7 +117,10 @@ GRAMMAR = [
                 "Clear every held key, modifier, and mouse button; takes no arguments",
             ),
             ("text TEXT", "Type literal text; requires no held keys or modifiers"),
-            ("hotkey KEY|SYMBOLIC", "Key combo. Native adapters reject symbolic hotkeys."),
+            (
+                "hotkey KEY|SYMBOLIC",
+                "Key combo. Native adapters reject symbolic hotkeys.",
+            ),
             ("symbolic SYMBOLIC", "Requires symbolic hotkey support on the platform"),
         ],
     ),
@@ -205,7 +208,10 @@ GRAMMAR = [
         "Screenshots, canvas listing, task state, and session control.",
         [
             ("screenshot", "Capture the display"),
-            ("screenshotToClipboard", "Requires an adapter with image clipboard support"),
+            (
+                "screenshotToClipboard",
+                "Requires an adapter with image clipboard support",
+            ),
             ("screenshotRegion X1,Y1,X2,Y2", "Capture a region"),
             (
                 "screenshotRegionToClipboard X1,Y1,X2,Y2",
@@ -273,22 +279,49 @@ PDF = ("pdf", "Choose PDF as the export format.", "click 126,165\nclick 296,165"
 NAME = ("name", "Name the file Reef survey.pdf.", "text Reef survey")
 FOLDER = "click 552,73"
 BENCH_SCENARIOS = [
-    ("automation", "Export a PDF", "Export this report as a PDF and save it to Documents.", [
-        ("file", "Find the File menu in the report editor.", "move 92,60"),
-        EXPORT, PDF, NAME,
-        ("saved", "Save the PDF to Documents.", "click 431,252"),
-        ("documents", "Verified: Reef survey.pdf is in Documents.", FOLDER),
-    ]),
-    ("guide", "Find a button", "Show me where to insert a chart. Don’t change the report.", [
-        ("toolbar", "Look at the toolbar above the report.", "rect 56,78,470,110 red"),
-        ("chart", "Find the three vertical bars.", "circle 271,94,18 red"),
-        ("hint", "That’s Insert chart. The report hasn’t changed.", "label 223,138 red : Insert chart"),
-    ]),
-    ("testing", "Test a dialog", "Check that cancelling an export leaves Documents empty.", [
-        EXPORT, PDF, NAME,
-        ("cancelled", "Cancel instead of saving the file.", "click 324,252"),
-        ("empty", "Passed: Cancel left Documents empty.", FOLDER),
-    ]),
+    (
+        "automation",
+        "Export a PDF",
+        "Export this report as a PDF and save it to Documents.",
+        [
+            ("file", "Find the File menu in the report editor.", "move 92,60"),
+            EXPORT,
+            PDF,
+            NAME,
+            ("saved", "Save the PDF to Documents.", "click 431,252"),
+            ("documents", "Verified: Reef survey.pdf is in Documents.", FOLDER),
+        ],
+    ),
+    (
+        "guide",
+        "Find a button",
+        "Show me where to insert a chart. Don’t change the report.",
+        [
+            (
+                "toolbar",
+                "Look at the toolbar above the report.",
+                "rect 56,78,470,110 red",
+            ),
+            ("chart", "Find the three vertical bars.", "circle 271,94,18 red"),
+            (
+                "hint",
+                "That’s Insert chart. The report hasn’t changed.",
+                "label 223,138 red : Insert chart",
+            ),
+        ],
+    ),
+    (
+        "testing",
+        "Test a dialog",
+        "Check that cancelling an export leaves Documents empty.",
+        [
+            EXPORT,
+            PDF,
+            NAME,
+            ("cancelled", "Cancel instead of saving the file.", "click 324,252"),
+            ("empty", "Passed: Cancel left Documents empty.", FOLDER),
+        ],
+    ),
 ]
 
 
@@ -332,18 +365,32 @@ def build_bench() -> dict[str, Any]:
             if error:
                 raise ValueError(error)
             actions = []
-            for command, response in zip(commands, executor.execute_reply(commands, pic), strict=True):
+            for command, response in zip(
+                commands, executor.execute_reply(commands, pic), strict=True
+            ):
                 if not response.ok:
                     raise ValueError(response.error)
-                actions.append({"command": command.raw, "detail": response.detail,
-                                "receipt": receipt(platform.name, response)})
+                actions.append(
+                    {
+                        "command": command.raw,
+                        "detail": response.detail,
+                        "receipt": receipt(platform.name, response),
+                    }
+                )
             screen, files = editor_state(platform.events)
             expected = "editor" if key == "guide" or view == "file" else view
             if screen != expected or (files and files != ["Reef survey.pdf"]):
                 raise ValueError(f"Unexpected demo state: {screen} {files}")
             pointer = platform.pointer()
-            steps.append({"view": view, "result": result, "actions": actions,
-                          "pointer": [pointer.x, pointer.y], "files": files})
+            steps.append(
+                {
+                    "view": view,
+                    "result": result,
+                    "actions": actions,
+                    "pointer": [pointer.x, pointer.y],
+                    "files": files,
+                }
+            )
         scenarios.append({"id": key, "title": title, "prompt": prompt, "steps": steps})
     return _rounded({"scenarios": scenarios})
 
@@ -496,7 +543,14 @@ def open_pairs(text: str) -> str:
     """Display type is set tight and in capitals. These pairs would touch, so
     the first letter of each gets a little more room."""
     parts = re.split(r"(<code>.*?</code>|<[^>]+>|&[^;]+;)", text)
-    parts[::2] = [re.sub(r"(?i)k(?=t)|l(?=a)|[er](?=a)|e(?=x)", r'<span class="sc-open">\g<0></span>', p) for p in parts[::2]]
+    parts[::2] = [
+        re.sub(
+            r"(?i)k(?=t)|l(?=a)|[er](?=a)|e(?=x)",
+            r'<span class="sc-open">\g<0></span>',
+            p,
+        )
+        for p in parts[::2]
+    ]
     return "".join(parts)
 
 
@@ -712,7 +766,9 @@ FLAGS = brand("flags.json")["flags"]
 
 def flag_svg(letter: str) -> str:
     """One signal flag. The style sheet gives the five tones their colours."""
-    parts = "".join(f'<path class="{tone}" d="{path}"/>' for tone, path in FLAGS[letter])
+    parts = "".join(
+        f'<path class="{tone}" d="{path}"/>' for tone, path in FLAGS[letter]
+    )
     return f'<svg viewBox="0 0 8 8">{parts}</svg>'
 
 
@@ -723,7 +779,9 @@ def dressed_line(word: str) -> str:
     flags = []
     for i, letter in enumerate(word):
         rise = (i + 0.5) / up if i < up else (len(word) - i - 0.5) / down
-        flags.append(f'<i style="--x:{(i + 0.5) / len(word):.4f};--t:{rise:.3f}">{flag_svg(letter)}</i>')
+        flags.append(
+            f'<i style="--x:{(i + 0.5) / len(word):.4f};--t:{rise:.3f}">{flag_svg(letter)}</i>'
+        )
     mast = up / len(word) * 100
     return (
         f'<div class="rig"><svg class="line" viewBox="0 0 100 100" preserveAspectRatio="none">'
@@ -765,12 +823,16 @@ CREW = {
 
 def crew() -> str:
     """The last screen: the name runs down to six divers on the sea floor. crew.js draws both."""
-    projects = {project["id"]: project for project in brand("manifest.json")["projects"]}
+    projects = {
+        project["id"]: project for project in brand("manifest.json")["projects"]
+    }
     links = []
     for project, url in CREW.items():
         glyph = projects[project].get("print", projects[project]["geometry"])
         current = ' aria-current="page"' if project == "scubadive" else ""
-        links.append(f'<a href="{url}" data-d="{glyph}"{current}>{projects[project]["name"]}</a>')
+        links.append(
+            f'<a href="{url}" data-d="{glyph}"{current}>{projects[project]["name"]}</a>'
+        )
     return f"""
   <div class="sc-end dark">
     <div class="sea-floor back" aria-hidden="true"><i class="far"></i><i class="mid"></i></div>
@@ -782,7 +844,9 @@ def crew() -> str:
 
 def page_label(page: str) -> str:
     """Name a wiki page by its own heading. The group already says "Reference"."""
-    heading = (WIKI / page).read_text(encoding="utf-8").splitlines()[0].removeprefix("# ")
+    heading = (
+        (WIKI / page).read_text(encoding="utf-8").splitlines()[0].removeprefix("# ")
+    )
     name = re.sub(r"\s*\(.*\)$", "", heading.removeprefix("Reference: "))
     return name[:1].upper() + name[1:]
 
@@ -824,7 +888,10 @@ def page_shell(
             f'\n  <div class="boat" aria-hidden="true">{dressed_line("SCUBADIVE")}</div>'
             '\n  <div class="surf" aria-hidden="true"><i class="front"></i><i class="foam"></i></div>'
         )
-        crew_css = "".join(f'\n  <link rel="stylesheet" href="{root}assets/{name}.css">' for name in ("crew", "scene"))
+        crew_css = "".join(
+            f'\n  <link rel="stylesheet" href="{root}assets/{name}.css">'
+            for name in ("crew", "scene")
+        )
         crew_js = f'\n<script src="{root}assets/crew.js" type="module"></script>'
         rocks = ""
         # It also comes to rest softly at both ends (see crew.css).
@@ -923,7 +990,9 @@ def sidebar_html(out_rel: str, descriptions: dict[str, str]) -> str:
         parts.append(f"<h2>{html.escape(heading)}</h2><ul>")
         for page in pages:
             target = f"wiki/{page[:-3]}.html"
-            parts.append(link(target, page_label(page), page_summary(descriptions.get(page, ""))))
+            parts.append(
+                link(target, page_label(page), page_summary(descriptions.get(page, "")))
+            )
         parts.append("</ul>")
     parts.append("<h2>Documents</h2><ul>")
     for target, src, label in DOC_PAGES:
@@ -950,7 +1019,9 @@ def two_lines(title: str) -> str:
 
 def marked(text: str) -> str:
     """A text with the marker on the words in square brackets."""
-    return re.sub(r"\[([^\]]+)\]", r'<mark class="sc-mark">\1</mark>', html.escape(text))
+    return re.sub(
+        r"\[([^\]]+)\]", r'<mark class="sc-mark">\1</mark>', html.escape(text)
+    )
 
 
 def figure(value: str, label: str) -> str:
@@ -960,16 +1031,34 @@ def figure(value: str, label: str) -> str:
 def desktop_svg(prefix: str = "") -> str:
     source = (ROOT / "tools" / "desktop.svg").read_text(encoding="utf-8").strip()
     # Each inline editor needs its own paint servers and symbol references.
-    return source.replace('id="', f'id="{prefix}').replace('href="#', f'href="#{prefix}').replace(
-        'url(#', f'url(#{prefix}'
+    return (
+        source.replace('id="', f'id="{prefix}')
+        .replace('href="#', f'href="#{prefix}')
+        .replace("url(#", f"url(#{prefix}")
     )
 
 
 WALKTHROUGH = [
-    ("export", "Find|Export.", "You ask for a PDF. The model looks at the screen, opens File and [finds Export.]"),
-    ("pdf", "Choose|PDF.", "The model [picks PDF] from the export options. The dialog shows where the file will go: Documents."),
-    ("name", "Name the|report.", "Scubadive types “Reef survey”. The editor adds .pdf. In a live run, [you review the Save click] before it happens."),
-    ("documents", "Check|the folder.", "The model opens the simulated Documents folder, and [Reef survey.pdf is there.]"),
+    (
+        "export",
+        "Find|Export.",
+        "You ask for a PDF. The model looks at the screen, opens File and [finds Export.]",
+    ),
+    (
+        "pdf",
+        "Choose|PDF.",
+        "The model [picks PDF] from the export options. The dialog shows where the file will go: Documents.",
+    ),
+    (
+        "name",
+        "Name the|report.",
+        "Scubadive types “Reef survey”. The editor adds .pdf. In a live run, [you review the Save click] before it happens.",
+    ),
+    (
+        "documents",
+        "Check|the folder.",
+        "The model opens the simulated Documents folder, and [Reef survey.pdf is there.]",
+    ),
 ]
 
 
@@ -977,7 +1066,8 @@ def build_walkthrough(trace: dict[str, Any]) -> str:
     steps = {s["view"]: s for s in trace["steps"]}
     beats = []
     for i, (view, title, text) in enumerate(WALKTHROUGH, 1):
-        x, y = steps[view]["pointer"]
+        # While the name is visible the pointer approaches the next click for review.
+        x, y = steps["saved" if view == "name" else view]["pointer"]
         beats.append(f"""<article class="story-beat" data-view="{view}" data-x="{x}" data-y="{y}"{" data-active" if i == 1 else ""}>
           <div>{depth_tag(5, "Safety stop") if i == 1 else ""}
             <span class="folio">PDF export, step {i} of {len(WALKTHROUGH)}</span>
@@ -996,7 +1086,7 @@ def build_walkthrough(trace: dict[str, Any]) -> str:
         <figcaption><span>Simulated desktop</span><a href="#run"><span>Skip to setup ↓</span></a></figcaption>
       </figure>
     </div>
-    <div class="story-copy">{''.join(beats)}</div>
+    <div class="story-copy">{"".join(beats)}</div>
   </div>
 </section>
 """
@@ -1030,7 +1120,10 @@ def build_index(
     scale = (
         '<svg viewBox="0 0 16 40" preserveAspectRatio="none">'
         f'<path d="{ticks}"/><path class="long" d="M0 0h16M0 10h16M0 20h16M0 30h16M0 40h16"/></svg>'
-        + "".join(f'<b style="top:{depth * 5 / 2:.0f}%">{depth}</b>' for depth in range(0, 41, 10))
+        + "".join(
+            f'<b style="top:{depth * 5 / 2:.0f}%">{depth}</b>'
+            for depth in range(0, 41, 10)
+        )
     )
     hero = f"""
 <main id="main">
@@ -1133,7 +1226,7 @@ def build_index(
     # Inside section
     longest = max((m["lines"] for m in modules), default=1) or 1
     module_rows = "".join(
-        f"<tr role=\"row\"><td role=\"cell\"><span>{html.escape(m['path'])}</span></td><td role=\"cell\"><span>{html.escape(m['role'])}</span></td>"
+        f'<tr role="row"><td role="cell"><span>{html.escape(m["path"])}</span></td><td role="cell"><span>{html.escape(m["role"])}</span></td>'
         f'<td role="cell"><span class="lines"><i style="--w:{round(100 * m["lines"] / longest)}%"></i><b>{m["lines"]}</b></span></td></tr>'
         for m in modules
     )
@@ -1186,7 +1279,9 @@ def build_index(
         for k, v in identity_rows
     )
     adapters = ("macos", "linux", "wsl", "windows")
-    adapter_count = sum((ROOT / "scubadive/platforms" / f"{name}.py").exists() for name in adapters)
+    adapter_count = sum(
+        (ROOT / "scubadive/platforms" / f"{name}.py").exists() for name in adapters
+    )
     figures = "".join(
         [
             figure(str(tests), "tests"),
@@ -1222,8 +1317,8 @@ def build_index(
     commands = r"\n".join(action["command"] for action in actions)
     exec_cmd = f"python3 -m scubadive exec --platform memory '{commands}'"
     outcomes = "".join(
-        f'<li><code>{html.escape(step["command"])}</code>'
-        f'<code>{step["receipt"]["effect"]} {step["receipt"]["evidence"]}</code></li>'
+        f"<li><code>{html.escape(step['command'])}</code>"
+        f"<code>{step['receipt']['effect']} {step['receipt']['evidence']}</code></li>"
         for step in actions
     )
     run = f"""
@@ -1401,10 +1496,14 @@ def first_difference(rel: str, target: Path, data: bytes) -> str:
     new = data.decode("utf-8", "replace").splitlines()
     for i, (a, b) in enumerate(zip(old, new), 1):
         if a != b:
-            col = next((j for j, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            col = next(
+                (j for j, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b))
+            )
             lo = max(0, col - 120)
-            return (f"{rel}:{i}:{col}:\n  committed: ...{a[lo:col + 180]}\n"
-                    f"  generated: ...{b[lo:col + 180]}")
+            return (
+                f"{rel}:{i}:{col}:\n  committed: ...{a[lo : col + 180]}\n"
+                f"  generated: ...{b[lo : col + 180]}"
+            )
     return f"{rel}: line count {len(old)} committed, {len(new)} generated"
 
 

@@ -1240,11 +1240,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 
 @media (prefers-reduced-motion: no-preference) {
   .story-stage .viewport { transform: translateY(var(--drift, 0px)); }
-  .story-stage .desktop { transition: transform 0.76s cubic-bezier(0.2, 0.75, 0.25, 1); }
-  .story-stage [data-view="export"] .desktop { transform: translate(19%, 6%) scale(1.43); }
-  .story-stage [data-view="pdf"] .desktop { transform: translate(2%, 0%) scale(1.22); }
-  .story-stage [data-view="name"] .desktop { transform: translate(2%, -5%) scale(1.39); }
-  .story-stage [data-view="documents"] .desktop { transform: translate(-4%, -4%) scale(1.28); }
+  .stands .demo-cursor { transition: none; }
+  .stands [data-view="name"] .filename { animation-duration: 0.32s; }
   .story-beat > div { transition: transform 0.5s ease-out, opacity 0.5s ease-out; transform: translateY(10px); opacity: 0.62; }
   .story-beat[data-active] > div { transform: none; opacity: 1; }
   .viewport .documents-window, .viewport .save-dialog, .viewport .saved-note,
@@ -1307,12 +1304,9 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 }
 
 /* Its words stand still beside the editor and change in place (see initWalkthrough in
-   site.js). The box holds one window for what you see, --way for the four steps, a rest,
-   and one window in which First dive comes up over it. */
-.stands .story-grid {
-  --way: 3.2;
-  height: calc((2.4 + var(--way)) * 100svh);
-}
+   site.js). One window for the editor, 2.55 for the four steps and one in which
+   First dive comes up over it. */
+.stands .story-grid { height: 455svh; }
 
 .stands .story-copy {
   position: sticky;
@@ -1345,8 +1339,8 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 .stands .story-beat[data-active] > div {
   opacity: 1;
   transform: none;
-  transition-duration: 0.35s;
-  transition-delay: 0.08s;
+  transition-duration: 0.22s;
+  transition-delay: 0.03s;
 }
 
 .stands .story-beat .depth-tag {
@@ -3087,10 +3081,10 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
 
 .has-panel-min .grammar-panel:not([hidden]) { min-height: var(--panel-min); }
 
-.holds .grammar-panel:not([hidden]) { animation: panel-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.holds .grammar-panel:not([hidden]) { animation: panel-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1); }
 
 @keyframes panel-in {
-  from { opacity: 0; transform: translateX(16px); }
+  from { opacity: 0.65; transform: translateX(8px); }
 }
 
 /* Loop: the stage being described stands out; earlier ones stay lit. Its

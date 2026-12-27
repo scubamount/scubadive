@@ -218,9 +218,11 @@ only on the home page. The other pages end on the same rocks in white.
   “Simulated desktop”. The read-out keeps one height through all steps, so the
   first screen stands still while the demo plays.
 - **Walkthrough (5 m):** the editor and the words beside it stand still, and four beats
-  follow File, PDF, Save and Documents. Sonar rings with bearings drift behind the
-  editor, and the fish swim between the rings and the editor. The same four frames drive
-  the HyperFrames export.
+  follow File, PDF, Save and Documents. First the whole desktop comes into view. Then
+  the view closes in on File. The pointer and the view move together, even on the way
+  back. The pointer presses Save before the folder opens. Sonar rings with bearings
+  drift behind the editor, and the fish swim between the rings and the editor. The same
+  four frames drive the HyperFrames export.
 - **First dive (10 m):** a rail of steps and two code slabs with copy buttons. A link of
   the rail puts its step 96 px below the top edge, and the rail lights the step that
   stands there. The practice run has one name on this page: simulated.
@@ -240,23 +242,23 @@ forward and backward. The scroll stays the browser's own.
 | Scene | Holds | What the scroll does |
 |---|---|---|
 | First screen | 1.2 windows, 0.8 on a phone | The sun runs down over the words and is gone |
-| Walkthrough | 3.2, then 0.4 at rest | Four steps, at 0, 20, 40 and 60% of the way |
-| Command language | 2 | Goes through the six command groups |
-| Session loop | 2.2 | Ask, Plan, Review, Check. One marker goes from stage to stage |
-| Evidence | 2.4, and 1.5 for the figures on a phone | The ledger lights up row by row, and the figures count |
-| Logbook | 1.2 | The groups of the wiki arrive |
+| Walkthrough | 2.55 | Four moves, at 0, 22, 44 and 66% of the way |
+| Command language | 1.65 | Goes through the six command groups |
+| Session loop | 1.45 | Ask, Plan, Review, Check. One marker goes from stage to stage |
+| Evidence | 1.15, and 0.85 for the figures on a phone | The ledger lights up row by row, and the figures count |
+| Logbook | 0.65 | The groups of the wiki arrive |
 
-- **It rests on its result.** The movement is over after 60 to 70% of the way. The rest
-  of the way shows the result.
-- **It catches up.** After a fling a scene plays its steps in order and leaves none out, as
-  fast as a scroll with 1650 px in a second would (`SPEED`). Somebody who goes on with
-  2000 px in a second still sees each result, in a window of any height, and a test keeps
-  it so. `follower` in `site.js` does it with `chase` from `scene.js`. A jump to another
-  place shows that place at once. A slow computer paints fewer frames, and the scene still
-  takes about as long.
-- **It never stops half way.** When the scroll rests while a marker runs or a figure
-  counts, the scene ends that move. The page stays where it is. A link leads to the start
-  of a scene, and there its first move begins by itself.
+- **It rests on its result.** The last quarter of the walkthrough shows the file in
+  Documents. First dive comes up over it without a second wait.
+- **It catches up.** The picture follows the scroll at up to 2600 px in a second
+  (`SPEED`). A jump shows the new place at once. On the way back the picture need
+  not finish a move in the old direction first. `follower` in `site.js` does it with
+  `chase` from `scene.js`. A test checks that somebody going through the page at
+  2000 px in a second still sees each result whole.
+- **It never stops half way.** After 150 ms at rest the scene finishes the move in
+  hand, whether the view is closing in, a marker is running or a figure is counting.
+  The page stays where it is, and the next move begins at the same place as before.
+  A link leads to the start of a scene, and there its first move begins by itself.
 - **The reader keeps the place.** When a phone is turned or the window gets another size,
   the page goes to the same place of the same part (`stay` in `scene.js`).
 - **What has the keyboard focus is in sight.** On the way up First dive can cover the link
