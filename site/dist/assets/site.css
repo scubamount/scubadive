@@ -1107,10 +1107,36 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
   .tape button:hover { color: var(--sc-text); }
 }
 
+.tape button.past { border-color: var(--sc-divider); }
 .tape button[aria-current="step"] {
   color: var(--sc-accent);
   border-color: currentColor;
+  background: color-mix(in srgb, var(--sc-accent) 12%, transparent);
 }
+
+@container bench (max-width: 310px) {
+  .tape { gap: 0; }
+}
+
+#bench-step { min-width: 7em; }
+.step-info.outcome #bench-counter { color: var(--sc-accent); }
+.step-info.outcome #bench-result {
+  border-inline-start: 3px solid var(--sc-accent);
+  padding-inline-start: 10px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="paused"]) .step-info.outcome #bench-result {
+    animation: result-in 260ms ease-out;
+  }
+  @keyframes result-in {
+    from { transform: translateX(-6px); opacity: .6; }
+  }
+}
+
+[data-motion="paused"] .bench :is(.ink-line, .filename) { animation: none; }
+[data-motion="paused"] .bench .demo-cursor,
+[data-motion="paused"] .bench .viewport::after { transition: none; }
 
 .bench noscript { display: block; padding: 0 20px 18px; }
 
@@ -3289,7 +3315,7 @@ nav a, .wordmark, .hero-actions a, .run-step a, .loop-notes a, .wiki-back a {
     animation: none;
   }
 
-  .demo-cursor {
+  .demo-cursor, .scenario-tabs button, .tape button {
     transition: none;
   }
 }

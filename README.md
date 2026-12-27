@@ -2,9 +2,9 @@
 
 # Scubadive
 
-**Give your AI a desktop.** Connect a model to the mouse, keyboard
-and screen through Python. It uses the same menus and dialogs you do, so an
-app needs no API.
+**Give your AI a desktop.** Connect your own model to the screen, mouse and keyboard through Python. It can use the same menus and dialogs you do, even when an app has no API.
+
+[Follow a PDF export from File to Documents](#try-the-export-walkthrough), then try the chart guide or test what happens when you cancel. The walkthrough simulates the desktop. It never opens your files or calls a model.
 
 [Project site](https://scubamount.github.io/scubadive/) · [Command language](llm-wiki/command-language.md) · [Python and HTTP examples](llm-wiki/recipes.md)
 

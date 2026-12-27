@@ -273,7 +273,9 @@
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const status = $(".step-info");
     const bench = $("#bench");
-    let scenario, index, timer, submenu;
+    const arrow = $("path", cursor);
+    const advance = $("#bench-step");
+    let scenario, index, timer, submenu, approach;
     let playing = false;
     let visible = true;
     /* Pause motion stopped the player, so Play motion starts it again. */
@@ -287,6 +289,17 @@
       schedule();
     }
 
+    function point([x, y]) {
+      cursor.style.transform = `translate(${x}px, ${y}px)`;
+    }
+
+    function press() {
+      arrow.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(.72)" }, { transform: "scale(1)" }],
+        { duration: 210, easing: "ease-out" }
+      );
+    }
+
     function show(next) {
       window.clearTimeout(submenu);
       index = next;
@@ -295,18 +308,31 @@
       const view = step?.view || "editor";
       viewport.dataset.view = view;
       if (step) {
-        const [x, y] = step.pointer;
-        cursor.style.transform = `translate(${x}px, ${y}px)`;
-        if (view === "pdf" && playing && !reduced.matches) {
-          viewport.dataset.view = "formats";
-          submenu = window.setTimeout(() => { viewport.dataset.view = view; }, 720);
+        point(step.pointer);
+        if (playing && !reduced.matches && !resting()) {
+          if (step.actions[0].command.startsWith("click ")) press();
+          if (view === "pdf") {
+            viewport.dataset.view = "formats";
+            submenu = window.setTimeout(() => {
+              press();
+              viewport.dataset.view = view;
+            }, 720);
+          }
         }
       }
       $("#bench-command").textContent = step ? step.actions.map(a => a.command).join(" · ") : "Ready";
       $("#bench-counter").textContent = `Step ${index + 1} of ${scenario.steps.length}`;
       $("#bench-result").textContent = step?.result || "Press Play to start the walkthrough.";
-      $("#bench-step").textContent = last ? "First step" : "Next step";
+      status.classList.toggle("outcome", last);
+      advance.textContent = last ? "Next demo" : "Next step";
+      if (last) {
+        const following = scenarios[(scenarios.indexOf(scenario) + 1) % scenarios.length];
+        advance.setAttribute("aria-label", `Next demo: ${following.title}`);
+      } else {
+        advance.removeAttribute("aria-label");
+      }
       $all("button", tape).forEach((button, i) => {
+        button.classList.toggle("past", i < index);
         button.setAttribute("aria-current", i === index ? "step" : "false");
       });
       const progress = (index + 1) / scenario.steps.length;
@@ -315,12 +341,19 @@
 
     function schedule() {
       window.clearTimeout(timer);
+      window.clearTimeout(approach);
       if (!playing || document.hidden || !visible) {
         window.clearTimeout(submenu);
+        if (scenario?.steps[index]) point(scenario.steps[index].pointer);
         if (viewport.dataset.view === "formats") viewport.dataset.view = "pdf";
         return;
       }
       const last = index === scenario.steps.length - 1;
+      // Arrive while the target is still on screen. Export opens the PDF submenu.
+      const nextAction = scenario.steps[index + 1]?.actions[0].command;
+      if (nextAction?.startsWith("click ") && !reduced.matches && !resting()) {
+        approach = window.setTimeout(() => point(nextAction.slice(6).split(",")), 1920);
+      }
       timer = window.setTimeout(() => {
         if (last) nextScenario();
         else show(index + 1);
@@ -346,9 +379,10 @@
       });
       show(0);
     });
-    $("#bench-step").addEventListener("click", () => {
+    advance.addEventListener("click", () => {
       setPlaying(false);
-      show((index + 1) % scenario.steps.length);
+      if (index === scenario.steps.length - 1) nextScenario();
+      else show(index + 1);
     });
     $("#bench-reset").addEventListener("click", () => { setPlaying(false); show(-1); });
     play.addEventListener("click", () => {
@@ -1143,7 +1177,7 @@ void main(){
        widest at a third of the way down. */
     const corners = q => (q.whole ? [[0, 0], [1, 0], [1, 1], [0, 1]]
       : q.joined ? [[0, 0], [1, 0], [1, 0.5], [2, 1], [0, 0.5]]
-      : [[2, 0], [1, 0.34], [2, 1], [0, 0.34]]).map(([side, share]) => [side, q.top + (q.bottom - q.top) * share]);
+        : [[2, 0], [1, 0.34], [2, 1], [0, 0.34]]).map(([side, share]) => [side, q.top + (q.bottom - q.top) * share]);
 
     /* The line that you follow down. It hangs from the edge of the sun, on a wide
        screen in the middle between the words and the bench. Like the light it breaks

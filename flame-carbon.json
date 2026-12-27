@@ -1,7 +1,7 @@
 {
   "design": "Scuba Labs / Flame Carbon 1.1.0",
   "source": "https://github.com/scubamount/scuba-labs",
-  "commit": "28366508574acfa9b568a89389345532a48065c6",
+  "commit": "4dc9194c662444582633cf1b3cbc4452ad32cbc2",
   "project": "scubadive",
   "files": {
     "site/assets/tokens.css": "tokens.css",
@@ -35,7 +35,7 @@
     "site/assets/favicon.svg": "95218051a94386034681c886b716cc6d772bf97797f104c03f8de3673166d059",
     "site/assets/favicon-32.png": "3ded06e7572c2362b5ff10fb68f3e1818cf306b59444f42e98f51d246f9da468",
     "site/assets/touch-icon.png": "f16f9e65c537c1a41f4443337033977b6d390544091e71a814638590bb7728ab",
-    "site/assets/diver.js": "b3ff9bb6781da2b35b7f9888db35c97149dbfc6345571a71de935dad06b65b8b",
+    "site/assets/diver.js": "d4ab326d07dd3ab07af1dcc613dbbd9b901f2d700b4853a5274999f7eb4371f4",
     "site/assets/drip.js": "1ebb1899b62c31f1e0e52268cd0cd789701d38cebb2bf909b0a2852e25317a72",
     "site/assets/crew.js": "6d76812a0f474d4bd3f621d363ce7ba19bb2a5f994c95b443b93ed97afbbbe7e",
     "site/assets/crew.css": "295e8bf39f89821945b4e0ca4ba1cb4c0e8383ac6977d20f11397d63d0560c03",
@@ -45,8 +45,8 @@
     "site/assets/scene.css": "ae86ab0b455c1c91f5b632eef27bb51ca536e103078023be9b4fa13c0311ab8b",
     "docs/brand/badge-dark.svg": "83a8f702e2e84a942e7e6cfba3dc3319ce2209416a6bcf2b14f56993934a1f84",
     "docs/brand/flags.json": "db643d3c14d5ac3e6c20688edcd9d0f494baa0b241d8252b73762e2601655def",
-    "docs/brand/manifest.json": "8113f22c2e7c6d704763a5b7dcd4e13c43b9fa79d57b05188ea27197f6c34d97",
-    "docs/brand/github-header.png": "b43e777c50b9f8c3c3bcae3d0752606a06e2757f415a1acb2ee3d2a0e4f4c48f",
+    "docs/brand/manifest.json": "fdda1e088620a301da80940267bab911c117c3c002f2031e9afbe065c0a23de3",
+    "docs/brand/github-header.png": "559378182d46655ae6c09fc550d4cbed2f00b55499706b2e29473ee4e8be450c",
     "site/assets/THIRD-PARTY.txt": "f7895527f796e600e34c49a79a6764c66cfa6aa8117c389fe5123b32f115a2ed"
   }
 }
