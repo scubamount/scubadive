@@ -1,0 +1,127 @@
+namespace linkjoin
+
+test "SSH destination and remote command are not option or shell inputs" {
+    let args = ssh_args("desk_A-3", "7".repeat(32)) ?? ""
+    assert args.ends_with(" desk_A-3 ~/Applications/Scubadive-Link.app/Contents/MacOS/link --join ${"7".repeat(32)}")
+    for flag in ["-T", "-a", "-x", "BatchMode=yes", "StrictHostKeyChecking=yes", "ClearAllForwardings=yes"] {
+        assert args.contains(flag)
+    }
+    for bad in ["", "_desk", "-V", "a".repeat(33), "a b", "a\nb", "x;id", "x@desk", "x\\y", "a.b", "café"] {
+        assert ssh_args(bad, "label").is_none() && ssh_args("desk", bad).is_none()
+    }
+    assert sibling(r"D:\Two Words\join.exe") == .Some(r"D:\Two Words\scubadive-link.exe")
+    assert sibling("join.exe").is_none()
+}
+
+priv fn chunk(data: str, mut pos: u64) -> Option<str> {
+    frame() {
+        if pos >= data.len() { return .None }
+        let byte = data.byte(pos)
+        pos += 1
+        .Some(byte)
+    }
+}
+
+priv fn exchange(mac: str, win: str, mut sent: str) -> Outcome {
+    let a: u64 = 0
+    let b: u64 = 0
+    relay({ side =>
+        if side == .Mac { chunk(mac, mut a) } else { chunk(win, mut b) }
+    }, { side, line =>
+        sent.push(if side == .Mac { ">" } else { "<" })
+        sent.push(line)
+        true
+    })
+}
+
+priv const ID: str = "0123456789abcdef0123456789abcdef"
+
+test "exact wire limit and truncated or non-ASCII frames" {
+    let pos: u64 = 0
+    let limit = "${"x".repeat(95)}\n"
+    assert chunk(limit, mut pos) == .Some(limit)
+    for bad in ["${"x".repeat(96)}\n", "PING", "PING\r\n", "PING\t\n", "PING\u{7f}\n", "PÍNG\n"] {
+        pos = 0
+        assert chunk(bad, mut pos).is_none()
+    }
+}
+
+test "loss or mismatch cannot generate LIVE, and refusal stops a task" {
+    let step = "LINK/1 Open Notepad\n"
+    let ready = "LINK/1 READY $ID\n"
+    for live in ["", "LINK/1 LIVE ${"0".repeat(32)}\n", "LINK/1 LIVE $ID", "LINK/1 READY $ID\n"] {
+        let sent = ""
+        assert exchange("$step$live", ready, mut sent) == .Lost
+        assert sent == ">$step<$ready"
+    }
+    let sent = ""
+    assert exchange("LINK/2 TASK 2\n${step}LINK/1 PING\n", "LINK/1 DENIED\n", mut sent) == .Refused
+    assert sent == ">LINK/2 TASK 2\n>$step<LINK/1 DENIED\n"
+}
+
+test "one through eight requests only, with canonical replies and fresh challenges" {
+    let sent = ""
+    assert exchange("LINK/2 TASK 8\n${"LINK/1 PING\n".repeat(8)}", "LINK/1 CONSOLE\n".repeat(8), mut sent) == .Complete
+    assert sent == ">LINK/2 TASK 8\n${">LINK/1 PING\n<LINK/1 CONSOLE\n".repeat(8)}"
+    for bad in ["LINK/2 TASK 1\n", "LINK/2 TASK 02\n", "LINK/2 TASK 9\n", "LINK/1 LIVE $ID\n", "LINK/1 Open Notepad file\n", "LINK/3 PING\n"] {
+        sent = ""
+        assert exchange(bad, "", mut sent) == .Lost && sent.is_empty()
+    }
+    sent = ""
+    assert exchange("LINK/1 PING\n", "LINK/1 PONG\n", mut sent) == .Lost
+    assert sent == ">LINK/1 PING\n"
+    sent = ""
+    let action = "LINK/1 Open Calculator\nLINK/1 LIVE $ID\n"
+    let reply = "LINK/1 READY $ID\nLINK/1 FRONT\n"
+    assert exchange("LINK/2 TASK 2\n${action.repeat(2)}", reply.repeat(2), mut sent) == .Lost
+    assert sent.ends_with(">LINK/1 Open Calculator\n")
+}
+
+test "a failed READY write stops before reading a remote live response" {
+    let reads: u64 = 0
+    let result = relay({ side =>
+        reads += 1
+        if side == .Mac { .Some("LINK/1 Open Notepad\n") } else { .Some("LINK/1 READY $ID\n") }
+    }, { side, _line => side == .Mac })
+    assert result == .Lost && reads == 2
+}
+
+priv extern service Pipes {
+    fn create(@ptr mut ends: [i32]) -> i32 = "pipe"
+    fn read(fd: i32, mut data: [u8]) -> i64 = "read"
+    fn write(fd: i32, data: [u8]) -> i64 = "write"
+    fn close(fd: i32) -> i32 = "close"
+}
+
+priv fn pipe_frame(fd: i32) -> Option<str> needs { Pipes } {
+    let byte = Vec.filled<u8>(1, 0)
+    frame() {
+        if Pipes.read(fd, mut byte) != 1 { return .None }
+        .Some(byte[0])
+    }
+}
+
+@target(os: "macos")
+test "disposable anonymous pipes carry exact original bytes back to both peers" {
+    provide { Pipes } {
+        let fds = Vec.filled<i32>(8, 0)
+        for i in 0..4 {
+            assert Pipes.create(mut fds.items.slice_mut(i * 2, i * 2 + 2)) == 0
+        }
+        let mac = "LINK/2 TASK 2\nLINK/1 PING\nLINK/1 Focus Notepad editor\nLINK/1 LIVE $ID\n"
+        let windows = "LINK/1 CONSOLE\nLINK/1 READY $ID\nLINK/1 FOCUSED\n"
+        assert Pipes.write(fds[1], mac) == mac.len().to_i64()
+        assert Pipes.write(fds[3], windows) == windows.len().to_i64()
+        assert Pipes.close(fds[1]) == 0 && Pipes.close(fds[3]) == 0
+        let result = relay({ side => pipe_frame(if side == .Mac { fds[0] } else { fds[2] }) },
+            { side, line => Pipes.write(if side == .Mac { fds[5] } else { fds[7] }, line) == line.len().to_i64() })
+        assert Pipes.close(fds[5]) == 0 && Pipes.close(fds[7]) == 0
+        assert result == .Complete
+        for i in 0..4 {
+            let text = ""
+            while pipe_frame(fds[i * 2]) is .Some(line) { text.push(line) }
+            assert text == (if i == 2 { mac } else if i == 3 { windows } else { "" })
+            assert Pipes.close(fds[i * 2]) == 0
+        }
+    }
+}

@@ -150,7 +150,9 @@ protocol, and model layers produce; tests assert many of them verbatim.
 
 ## `scubadive.config`
 
-- L112: `unknown model {wanted!r}`
+- L90: `Expected a configuration object with a list of models.`
+- L95: `Expected models[{i}] to be an object with a string id.`
+- L118: `unknown model {wanted!r}`
 
 ## `scubadive.drawings`
 
@@ -211,20 +213,39 @@ protocol, and model layers produce; tests assert many of them verbatim.
 
 ## `scubadive.models`
 
-- L161: `model HTTP {exc.code}`
-- L163: `model connection failed`
-- L167: `unexpected model response`
-- L181: `command model has no command`
-- L216: `command model timed out`
-- L218: `could not start command model`
-- L220: `command model exited {proc.returncode}`
-- L233: `script model has no callable`
-- L256: `unknown model {model_id!r}`
-- L270: `unknown model provider {spec.provider!r}`
+- L162: `model HTTP {exc.code}`
+- L164: `model connection failed`
+- L168: `unexpected model response`
+- L182: `command model has no command`
+- L219: `command model timed out`
+- L221: `could not start command model`
+- L223: `command model exited {proc.returncode}`
+- L236: `script model has no callable`
+- L259: `unknown model {model_id!r}`
+- L273: `unknown model provider {spec.provider!r}`
 
 ## `scubadive.platforms.__init__`
 
 - L72: `unknown platform {name!r}`
+
+## `scubadive.platforms._coregraphics`
+
+- L134: `Incorrect UTF-16 length`
+
+## `scubadive.platforms._macpng`
+
+- L55: `Cannot convert display pixels`
+- L92: `Expected a BGRA display buffer`
+- L97: `Unexpected display buffer dimensions`
+- L99: `Cannot read display buffer`
+
+## `scubadive.platforms._screen`
+
+- L16: `Screen observations require macOS 14 or later`
+- L29: `ScreenCaptureKit did not respond`
+- L48: `Selected window is not available`
+- L54: `Selected display is not available`
+- L114: `Capture dimensions differ from the selected target`
 
 ## `scubadive.platforms.base`
 
@@ -273,22 +294,28 @@ protocol, and model layers produce; tests assert many of them verbatim.
 
 ## `scubadive.platforms.macos`
 
-- L145: `macOS requires PyObjC Quartz`
-- L149: `macOS denied Accessibility access for input`
-- L158: `Quartz could not enumerate active displays`
-- L171: `Unknown display`
-- L185: `No screenshot available in dry run`
-- L188: `macOS denied Screen Recording access`
-- L192: `Quartz could not determine display scale`
-- L223: `Quartz could not create a mouse event`
-- L258: `Quartz could not create a wheel event`
-- L265: `Unsupported key {key!r}. Use text for literal text.`
-- L275: `Unsupported modifier {name!r}`
-- L281: `Quartz could not create a keyboard event`
-- L302: `Quartz could not create a text event`
-- L309: `macOS symbolic hotkey bindings are unavailable`
-- L324: `Image clipboard requires PyObjC AppKit`
-- L328: `macOS could not write the PNG to the clipboard`
+- L159: `macOS requires PyObjC Quartz`
+- L163: `macOS denied Accessibility access for input`
+- L172: `Quartz could not enumerate active displays`
+- L193: `Unknown display`
+- L201: `No screenshot available in dry run`
+- L218: `No screenshot available in dry run`
+- L221: `macOS denied Screen Recording access`
+- L225: `Quartz could not determine display scale`
+- L249: `Quartz could not read the mouse position`
+- L270: `Quartz could not create a mouse event`
+- L307: `Quartz could not create a wheel event`
+- L314: `Unsupported key {key!r}. Use text for literal text.`
+- L324: `Unsupported modifier {name!r}`
+- L330: `Quartz could not create a keyboard event`
+- L363: `Quartz could not create a text event`
+- L370: `macOS symbolic hotkey bindings are unavailable`
+- L385: `Image clipboard requires PyObjC AppKit`
+- L389: `macOS could not write the PNG to the clipboard`
+- L410: `Window observation requires ScreenCaptureKit`
+- L422: `macOS denied Screen Recording access`
+- L432: `Screen observation closed`
+- L437: `Display changed. Start a new session.`
 
 ## `scubadive.platforms.wsl`
 
@@ -326,6 +353,7 @@ protocol, and model layers produce; tests assert many of them verbatim.
 - L93: `Expected an object`
 - L208: `The HTTP engine supports memory input only.`
 - L210: `The HTTP engine requires a loopback address.`
+- L212: `Use a port from 0 to 65535.`
 
 ## `scubadive.session`
 
@@ -334,11 +362,11 @@ protocol, and model layers produce; tests assert many of them verbatim.
 - L95: `A capture-enabled executor requires vision=True.`
 - L99: `Native platforms require live input or vision opt-in.`
 - L103: `Native input requires live=True.`
-- L142: `The echo demo cannot use live input or vision.`
-- L211: `Scubadive session closed.`
-- L242: `Expected a valid PNG observation.`
-- L244: `Display changed. Start a new session.`
-- L249: `max_steps must be positive.`
+- L143: `The echo demo cannot use live input or vision.`
+- L220: `Scubadive session closed.`
+- L262: `Expected a valid PNG observation.`
+- L264: `Display changed. Start a new session.`
+- L269: `max_steps must be positive.`
 
 ## `scubadive.store`
 

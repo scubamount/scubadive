@@ -102,6 +102,7 @@ class Session:
         if not live and platform.name != "memory" and (not vision or executor is not None):
             raise SessionError("Native input requires live=True.")
         self.source = platform
+        self._observer = None
         if not live and platform.name != "memory":
             # A visual rehearsal observes the real display but never sends input to it.
             pic = platform.picture()
@@ -194,6 +195,11 @@ class Session:
                 self.record.append(cleanup_failure(self.platform.name))
             raise
 
+    def _stop_observing(self) -> None:
+        observer, self._observer = self._observer, None
+        if observer is not None:
+            observer.close()
+
     def close(self) -> None:
         self._closing.set()
         with self.lock:
@@ -202,9 +208,12 @@ class Session:
             try:
                 self._release_inputs()
             finally:
-                if self._owns_store:
-                    self.store.close()
-                    self._owns_store = False
+                try:
+                    self._stop_observing()
+                finally:
+                    if self._owns_store:
+                        self.store.close()
+                        self._owns_store = False
 
     def _check_open(self) -> None:
         if self.stopped or self._closing.is_set():
@@ -222,8 +231,12 @@ class Session:
                 if not self.record or self.record[-1]["reason"] not in ("interrupted", "cleanup_error"):
                     self.record.append(receipt(self.platform.name, None, rejection="session_error"))
                 self._release_inputs()
+                self._stop_observing()
                 self._feedback = "Previous turn failed. All inputs released."
                 raise
+            finally:
+                if self.stopped:
+                    self._stop_observing()
 
     def _record_result(self, result: CommandResult, rejection: str = "") -> None:
         self.record.append(receipt(self.platform.name, result, rejection=rejection,
@@ -236,7 +249,14 @@ class Session:
             if supplied is not None:
                 shot = Screenshot(picture, base64.b64decode(supplied, validate=True))
             else:
-                shot = self.source.screenshot()
+                if self._observer is None:
+                    create = getattr(self.source, "open_observer", None)
+                    if create is not None:
+                        self._observer = create()
+                if self._observer is not None:
+                    shot = self._observer.read()
+                else:
+                    shot = self.source.screenshot()
             shot.require_png()
         except ValueError as exc:
             raise SessionError("Expected a valid PNG observation.") from exc
@@ -311,6 +331,9 @@ class Session:
                 self._release_inputs()
             else:
                 results = self.executor.execute_reply(commands, pic, on_result=self._record_result)
+                if (self.live and self._observer is not None and results[0].ok
+                        and commands[0].name in ("click", "text", "press", "scroll", "drag")):
+                    self._observer.after_input()
                 self._check_open()
             all_results.extend(results)
             for result, row in zip(results, self.record[-len(results):]):

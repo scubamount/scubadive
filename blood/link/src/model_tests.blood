@@ -1,0 +1,55 @@
+namespace link
+
+test "learned costs count each word once and use corpus-wide IDF" {
+    let model = train()
+    let result = predict(model, "split the bill bill", false, true)
+    assert result.status == "model"
+    assert result.reason == ""
+    assert result.app == "Calculator"
+    assert result.ranked == "Calculator:0.968,Browser:0.000,Chrome:0.000"
+    assert predict(model, "split the bill", true, false).app == "Calculator"
+}
+
+test "learned routes use the platform app names and omit unavailable classes" {
+    let model = train()
+    assert predict(model, "locate downloads", false, false).app == "Finder"
+    assert predict(model, "locate downloads", true, false).app == "File Explorer"
+    assert predict(model, "compose plain text", false, false).app == "TextEdit"
+    assert predict(model, "compose plain text", true, false).app == "Notepad"
+    let omitted = predict(model, "inbox", true, true)
+    assert omitted.reason == "low_confidence"
+    assert omitted.ranked == "File Explorer:0.000,Calculator:0.000,Notepad:0.000"
+}
+
+test "strong ties are refused in class order, not query order" {
+    let model = train()
+    let tied = predict(model, "inbox agenda journal", false, true)
+    assert tied.status == "refused"
+    assert tied.reason == "conflict"
+    assert tied.app == "none"
+    assert tied.ranked == "Notes:0.583,Calendar:0.583,Mail:0.583"
+    let displaced = predict(model, "inbox agenda journal text", false, true)
+    assert displaced.ranked == "TextEdit:2.398,Notes:0.583,Calendar:0.583"
+}
+
+test "out of scope requires both evidence and separation" {
+    let model = train()
+    let weather = predict(model, "weather", false, true)
+    assert weather.status == "refused"
+    assert weather.reason == "out_of_scope"
+    assert weather.ranked == "none:0.526,Browser:0.000,Chrome:0.000"
+    assert predict(model, "weather tip", false, true).reason == "low_confidence"
+    assert predict(model, "joke", false, false).reason == "low_confidence"
+}
+
+test "missing terms differ from weak and zero-weight vocabulary" {
+    let model = train()
+    let unknown = predict(model, "giraffe", false, true)
+    assert unknown.status == "uncertain"
+    assert unknown.reason == "no_evidence"
+    assert unknown.ranked == "-"
+    let weak = predict(model, "tip tip", false, true)
+    assert weak.reason == "low_confidence"
+    assert weak.ranked == "Calculator:0.350,Browser:0.000,Chrome:0.000"
+    assert predict(model, "traffic", false, true).reason == "low_confidence"
+}

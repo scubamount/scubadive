@@ -1,0 +1,51 @@
+namespace link
+
+priv fn action_text(task: str, windows: bool) -> str {
+    let .Some(a) = direct(task, windows) else { return "" }
+    a.text
+}
+
+test "Mac activation aliases preserve focus versus launch" {
+    assert action_text(" Please LAUNCH my web browser and bring it to the front.!! ", false) == "Open Browser"
+    assert action_text("bring  Google Chrome to the front !", false) == "Focus Chrome"
+    assert action_text("Switch to Text Edit", false) == "Focus TextEdit"
+    assert action_text("open  Notes !", false) == "Open Notes"
+    for task in ["please  open Notes", "Open Mail?", "open Notes and open Mail", "open Safari, then type Hello", "Focus Mail and bring to front", "Open Calendar.app"] {
+        assert direct(task, false).is_none()
+    }
+}
+
+test "Mac scrolling is exact before please and punctuation normalization" {
+    assert action_text(" SCROLL UP IN textedit ", false) == "Scroll up in TextEdit"
+    assert action_text("scroll down in Finder", false) == "Scroll down in Finder"
+    for task in ["scroll up in Notes", "scroll up in Text Edit", "scroll up in Google Chrome", "please scroll up in Safari", "scroll up in Safari!"] {
+        assert direct(task, false).is_none()
+    }
+    assert direct("scroll up in Safari", true).is_none()
+}
+
+test "Windows controls require focus and full names" {
+    assert action_text("Please LAUNCH Calc.!", true) == "Open Calculator"
+    assert action_text("focus Explorer", true) == "Focus File Explorer"
+    assert action_text("switch to Notepad editor", true) == "Focus Notepad editor"
+    let .Some(zero) = direct("focus calculator zero", true) else { assert false; return }
+    assert zero.app == "Calculator"
+    assert zero.text == "Focus Calculator zero"
+    for task in ["open Notepad editor", "focus calc zero", "focus  Notepad", "open Notepad !", "bring Notepad to front", "open Safari"] {
+        assert direct(task, true).is_none()
+    }
+}
+
+test "Link validates raw UTF-8 bytes and display safety before trimming" {
+    assert safe(std.text.repeat("é", 96))
+    assert !safe("x${std.text.repeat("é", 96)}")
+    assert direct("${std.text.repeat(" ", 184)}open Mail", false).is_none()
+    assert lower_trimmed("\u{3000}CAFÉ!?\u{a0}") == "cafÉ!?"
+    assert action_text("open \u{2009}Mail\u{a0}!", false) == "Open Mail"
+    for c in ["\n", "\u{7f}", "\u{85}", "\u{61c}", "\u{200b}", "\u{200f}", "\u{2028}", "\u{202e}", "\u{2060}", "\u{206f}", "\u{feff}"] {
+        assert !safe(c)
+    }
+    assert direct("open Calculator\u{2028}", false).is_none()
+    assert action_text("open Calculator\u{2028}", true) == "Open Calculator"
+    assert direct("open Calculator\u{85}", true).is_none()
+}

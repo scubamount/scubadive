@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scubadive"
-version = "0.2.0"
+version = "0.2.1"
 description = "Give your AI a desktop: connect a model to the mouse, keyboard and screen on macOS, Windows and Linux"
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "scubamount" }]
 requires-python = ">=3.11"
 dependencies = []
@@ -30,8 +30,10 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-# Live input on macOS. Rehearsal, parsing and every other platform need nothing.
-macos = ["pyobjc-framework-Quartz>=10; sys_platform == 'darwin'"]
+macos = [
+    "pyobjc-framework-Quartz>=10; sys_platform == 'darwin'",
+    "pyobjc-framework-ScreenCaptureKit>=10; sys_platform == 'darwin'",
+]
 
 [project.urls]
 Homepage = "https://scubamount.github.io/scubadive/"

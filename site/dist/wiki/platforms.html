@@ -11,16 +11,16 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://scubamount.github.io/scubadive/wiki/platforms.html">
   <meta property="og:site_name" content="Scubadive">
-  <meta property="og:image" content="https://scubamount.github.io/scubadive/assets/og-card-83bd2c2e62db.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
+  <meta property="og:image" content="https://scubamount.github.io/scubadive/assets/og-card-402408ed0b61.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Scubadive: Give your AI a desktop. A pointer selects a document in a file window.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Platforms and evidence | Scubadive wiki">
   <meta name="twitter:description" content="What each platform needs, and what has been tested on it.">
-  <meta name="twitter:image" content="https://scubamount.github.io/scubadive/assets/og-card-83bd2c2e62db.png">
-  <meta name="twitter:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
-  <meta name="theme-color" content="#080B0D">
+  <meta name="twitter:image" content="https://scubamount.github.io/scubadive/assets/og-card-402408ed0b61.png">
+  <meta name="twitter:image:alt" content="Scubadive: Give your AI a desktop. A pointer selects a document in a file window.">
+  <meta name="theme-color" content="#12181B">
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
@@ -41,7 +41,7 @@
 
 <header class="site-header" id="top">
   <div class="container">
-    <a class="wordmark" href="../index.html" aria-label="Scubadive home"><svg viewBox="3 15 58 35" width="46" height="28" aria-hidden="true"><path d="M7 15h50l4 4v21l-8 10H40l-8-8-8 8H11L3 40V19z" fill="#FF7839"/><path d="M12 24l7 7-7 7" fill="none" stroke="#080B0D" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter"/><g transform="translate(29 19) scale(.76)"><path d="M8 4v23l6-6 5 8 4-3-5-7 9-3z" fill="none" stroke="#080B0D" stroke-width="3.1" stroke-linecap="square" stroke-linejoin="miter"/></g></svg><span>scubadive</span></a>
+    <a class="wordmark" href="../index.html" aria-label="Scubadive home"><img src="../assets/mark-header.svg" width="44" height="37" alt=""><span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
       <a href="../index.html#run">Run</a>
       <a href="../index.html#language">Language</a>
@@ -65,7 +65,7 @@
 <p>The <a href="https://github.com/scubamount/scubadive/blob/main/.github/workflows/ci.yml" target="_blank" rel="noopener">CI definition</a> lists the checks. For the results, read the <a href="https://github.com/scubamount/scubadive/actions/workflows/ci.yml" target="_blank" rel="noopener">run for the revision</a> before relying on a row. Only the Linux X11 fixture is designed to operate a real test window. Native macOS, Windows, WSL and Wayland remain unverified. A skipped or unavailable job gives no evidence. Require a passing matrix on the exact commit before tagging a preview. Never run untrusted PR code on a personal desktop to fill a missing row.</p>
 <h2 id="choosing-an-adapter">Choosing an adapter</h2>
 <p>For an explicit native operation, the CLI uses <code>--platform</code>, then the config <code>platform</code>, then detection. <code>detect_platform()</code> checks <code>SCUBADIVE_PLATFORM</code> before using the OS and WSL markers. A library call to <code>get_platform(name)</code> selects an adapter directly. With <code>dry_run=True</code>, session records retain the adapter name but mark successful actions <code>simulated</code>. The session does not call the app observer. A dry run cannot prove helper or permission availability.</p>
-<div class="table-scroll"><table><thead><tr><th>Adapter</th><th>Native requirements and limits</th></tr></thead><tbody><tr><td><code>linux</code> on X11</td><td>An X display, <code>xdotool</code> for input, <code>xrandr</code> or <code>xdotool</code> for geometry, ImageMagick <code>import</code> or <code>scrot</code> for capture. Installing <code>grim</code> does not make it an X11 capture tool.</td></tr><tr><td><code>linux</code> on Wayland (Hyprland)</td><td>Geometry and pointer through <code>hyprctl</code>. <code>ydotool</code> requires its input service. Text needs <code>wtype</code>, capture needs <code>grim</code>. Wheel scrolling is unavailable.</td></tr><tr><td><code>linux</code> on Wayland (KDE Plasma, GNOME)</td><td>Geometry from XWayland's <code>xrandr</code>. Pointer, keys, text and wheel through <code>ydotool</code> and its <code>ydotoold</code> service; a missing service is an error that names it. Capture with <code>spectacle</code> (KDE) or <code>gnome-screenshot</code> (GNOME); ImageMagick crops one monitor of several or a region. The pointer cannot be read back, so relative moves and plain clicks need an absolute move first. In live review a pointer command needs its own <code>X,Y</code>, so <code>scroll</code> is refused.</td></tr><tr><td><code>macos</code></td><td>PyObjC Quartz for geometry and input, <code>screencapture</code> for PNGs, AppKit for image clipboard. The OS can deny input or capture.</td></tr><tr><td><code>windows</code></td><td>Windows PowerShell or PowerShell Core, User32 and System.Drawing. No image clipboard operation.</td></tr><tr><td><code>wsl</code></td><td>Windows executable interop and an interactive Windows session. The target is Windows, not a Linux window. No image clipboard operation.</td></tr><tr><td><code>memory</code></td><td>Virtual pointer, key and mouse state and an event list. No desktop pixels.</td></tr></tbody></table></div>
+<div class="table-scroll"><table><thead><tr><th>Adapter</th><th>Native requirements and limits</th></tr></thead><tbody><tr><td><code>linux</code> on X11</td><td>An X display, <code>xdotool</code> for input, <code>xrandr</code> or <code>xdotool</code> for geometry, ImageMagick <code>import</code> or <code>scrot</code> for capture. Installing <code>grim</code> does not make it an X11 capture tool.</td></tr><tr><td><code>linux</code> on Wayland (Hyprland)</td><td>Geometry and pointer through <code>hyprctl</code>. <code>ydotool</code> requires its input service. Text needs <code>wtype</code>, capture needs <code>grim</code>. Wheel scrolling is unavailable.</td></tr><tr><td><code>linux</code> on Wayland (KDE Plasma, GNOME)</td><td>Geometry from XWayland's <code>xrandr</code>. Pointer, keys, text and wheel through <code>ydotool</code> and its <code>ydotoold</code> service; a missing service is an error that names it. Capture with <code>spectacle</code> (KDE) or <code>gnome-screenshot</code> (GNOME); ImageMagick crops one monitor of several or a region. The pointer cannot be read back, so relative moves and plain clicks need an absolute move first. In live review a pointer command needs its own <code>X,Y</code>, so <code>scroll</code> is refused.</td></tr><tr><td><code>macos</code></td><td>Core Graphics for geometry and input (PyObjC Quartz fallback), ScreenCaptureKit for vision sessions with the Mac extra on macOS 14+, <code>screencapture</code> for explicit screenshots and fallback, AppKit for the image clipboard. <code>doctor</code> checks Accessibility for input and Screen Recording for capture. See <a href="https://github.com/scubamount/scubadive/blob/main/README.md#mac-permissions" target="_blank" rel="noopener">Mac permissions</a>.</td></tr><tr><td><code>windows</code></td><td>Windows PowerShell or PowerShell Core, User32 and System.Drawing. No image clipboard operation.</td></tr><tr><td><code>wsl</code></td><td>Windows executable interop and an interactive Windows session. The target is Windows, not a Linux window. No image clipboard operation.</td></tr><tr><td><code>memory</code></td><td>Virtual pointer, key and mouse state and an event list. No desktop pixels.</td></tr></tbody></table></div>
 <p>The <code>PlatformCapabilities</code> flags are operation hints. A present executable can still fail. Run <code>scubadive doctor</code> to list the helpers this machine has and the fix for each missing one; it sends no input. Native adapters reject unsupported symbolic hotkeys. Capture commands use picture points, which can differ from the pixel dimensions of a PNG. A requested region must be inside the picture and have positive area.</p>
 <h2 id="how-to-qualify-another-desktop">How to qualify another desktop</h2>
 <p>Use a dedicated session and an installed wheel. Record the commit, OS, interpreter, display scale and adapter. Read back the exact typed text and button callback from a disposable app. Decode the full image and crop, check marker pixels and repeat with the helper missing or permission denied. For WSL, read the result in the Windows app. A successful Python return or a screenshot of an unrelated window is insufficient.</p>
@@ -75,7 +75,7 @@
 <div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>
 <footer class="site-footer">
   <div class="container">
-    <p>Scubadive lets an AI model use your desktop. Open source, MIT licensed.</p>
+    <p>Scubadive lets an AI model use your desktop. The code is MIT licensed.</p>
     <nav aria-label="Footer">
       <a href="https://github.com/scubamount/scubadive" target="_blank" rel="noopener">Repository</a>
       <a href="../docs/protocol.html">Protocol</a>

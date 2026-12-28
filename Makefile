@@ -1,4 +1,11 @@
-.PHONY: test compile wiki wiki-check site site-check check
+LINK_TARGETS := build app cli install package windows check-plan check-blood
+.PHONY: $(LINK_TARGETS) link-targets test compile wiki wiki-check site site-check check
+
+# Share one dependency graph when building, checking and packaging together.
+$(LINK_TARGETS): link-targets
+
+link-targets:
+	$(MAKE) -C blood $(or $(filter $(LINK_TARGETS),$(MAKECMDGOALS)),build)
 
 test:
 	python3 -m pytest scubadive/tests -q

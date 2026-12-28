@@ -1,0 +1,17 @@
+namespace mac
+
+priv fn finder_present() -> Option<bool> needs { Mac } {
+    let pool = Native.pool()
+    defer Native.drain(pool)
+    let ws = Native.workspace(Native.workspace_class())?
+    let id = cf("com.apple.finder")?
+    defer Native.release(id)
+    let path = text(Native.path(Native.installed(ws, id)?)?)?
+    let missing = cf("invalid.scubadive.missing")?
+    defer Native.release(missing)
+    .Some(path == "/System/Library/CoreServices/Finder.app" && file(path, true).is_some() && file(path, false).is_none() && Native.installed(ws, missing).is_none())
+}
+
+test "Launch Services resolves Finder but not an unknown bundle without opening either" {
+    provide { Mac } { assert finder_present() == .Some(true) }
+}

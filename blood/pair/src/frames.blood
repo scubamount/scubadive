@@ -1,0 +1,77 @@
+namespace pair
+
+priv struct Reader {
+    raw: i32,
+    bytes: [u8; 96] = [0; 96],
+    next: u64 = 0,
+    end: u64 = 0,
+}
+
+// A TASK header and first request can arrive in a single read. Keep the tail.
+priv fn frame(mut source: Reader, deadline: u64) -> Option<str> needs { std.os.Libc } {
+    let line: [u8; 96] = [0; 96]
+    for i in 0..96 {
+        if source.next == source.end {
+            if !wait_for(source.raw, std.os.POLLIN, deadline) { return .None }
+            let .Ok(n) = try std.os.Libc.read(source.raw, mut source.bytes) else { return .None }
+            if n == 0 { return .None }
+            source.next = 0
+            source.end = n.to_u64()
+        }
+        let byte = source.bytes[source.next]
+        source.next += 1
+        line[i] = byte
+        if byte == '\n' {
+            let .Ok(text) = try std.text.from_utf8_slice(line[0..i + 1]) else { return .None }
+            if text.len() <= 8 || (!text.starts_with("LINK/1 ") && !text.starts_with("LINK/2 ")) { return .None }
+            return .Some(text)
+        }
+        if byte < 32 || byte > 126 { return .None }
+    }
+    .None
+}
+
+priv fn forward(raw: i32, line: str, deadline: u64) -> bool needs { std.os.Libc } {
+    let offset: u64 = 0
+    while offset < line.len() {
+        if !wait_for(raw, std.os.POLLOUT, deadline) { return false }
+        let .Ok(n) = try std.os.Libc.write(raw, line[offset..]) else { return false }
+        if n == 0 { return false }
+        offset += n.to_u64()
+    }
+    true
+}
+
+// Only track turns and terminal replies. The sender and receiver validate actions,
+// challenges and results. A terminal reply must reach the sender before EOF.
+priv fn exchange(socket: i32, input: i32, output: i32, deadline: u64) -> bool needs { std.os.Libc } {
+    let sender = Reader { raw: socket }
+    let console = Reader { raw: input }
+    let .Some(first) = frame(mut sender, deadline) else { return false }
+    let count: u64 = 1
+    if first.starts_with("LINK/2 ") {
+        if !first.starts_with("LINK/2 TASK ") || first.len() != 14 || first.byte(12) < '2' || first.byte(12) > '8' { return false }
+        count = (first.byte(12) - '0').to_u64()
+        if !forward(output, first, deadline) { return false }
+    }
+    for i in 0..count {
+        let request = if count == 1 { first } else {
+            let .Some(next) = frame(mut sender, deadline) else { return false }
+            next
+        }
+        if !request.starts_with("LINK/1 ") || !forward(output, request, deadline) { return false }
+        let .Some(reply) = frame(mut console, deadline) else { return false }
+        if console.next != console.end || !reply.starts_with("LINK/1 ") || !forward(socket, reply, deadline) { return false }
+        if request == "LINK/1 PING\n" {
+            if reply != "LINK/1 CONSOLE\n" { return true }
+        } else {
+            if !reply.starts_with("LINK/1 READY ") { return true }
+            let .Some(live) = frame(mut sender, deadline) else { return false }
+            if !live.starts_with("LINK/1 LIVE ") || !forward(output, live, deadline) { return false }
+            let .Some(result) = frame(mut console, deadline) else { return false }
+            if console.next != console.end || !result.starts_with("LINK/1 ") || !forward(socket, result, deadline) { return false }
+            if result != "LINK/1 FRONT\n" && result != "LINK/1 SCROLLED\n" && result != "LINK/1 FOCUSED\n" { return true }
+        }
+    }
+    true
+}

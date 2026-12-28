@@ -2,13 +2,16 @@
 
 Generated inventory of test modules and test functions under
 `scubadive/tests/`. Run them with `python3 -m pytest scubadive/tests -q`.
-Test functions: **242**. Parameterized cases and skips depend on the run.
+Test functions: **256**. Parameterized cases and skips depend on the run.
 
 
-## `scubadive/tests/test_cli_server.py` (9 functions)
+## `scubadive/tests/test_cli_server.py` (12 functions)
 
 - `test_cli_platforms`
 - `test_cli_models`
+- `test_cli_reports_malformed_model_configuration`
+- `test_serve_reports_invalid_port`
+- `test_serve_reports_the_bound_port`
 - `test_cli_parse`
 - `test_cli_parse_literal_newlines`
 - `test_cli_parse_error`
@@ -96,6 +99,15 @@ Test functions: **242**. Parameterized cases and skips depend on the run.
 - `test_interrupted_click_releases_partial_button_down`
 - `test_close_and_model_exception_release_previous_hold`
 
+## `scubadive/tests/test_macos_observer.py` (6 functions)
+
+- `test_first_look_after_click_ignores_repeated_frames`
+- `test_unchanged_panel_finishes_after_quiet_time`
+- `test_permission_loss_stops_capture_and_does_not_fall_back`
+- `test_display_switch_stops_stream_before_reading_new_target`
+- `test_window_cannot_fall_back_to_display_when_bindings_are_absent`
+- `test_partial_retina_updates_decode_to_exact_rgb_with_padding`
+
 ## `scubadive/tests/test_models.py` (9 functions)
 
 - `test_echo_model_reply_and_queue`
@@ -108,7 +120,7 @@ Test functions: **242**. Parameterized cases and skips depend on the run.
 - `test_openai_compatible_image_message`
 - `test_openai_compatible_http_error`
 
-## `scubadive/tests/test_native_adapters.py` (25 functions)
+## `scubadive/tests/test_native_adapters.py` (28 functions)
 
 - `test_explicit_dry_run_never_probes_or_dispatches`
 - `test_linux_requires_session_helper_and_zero_exit`
@@ -122,9 +134,12 @@ Test functions: **242**. Parameterized cases and skips depend on the run.
 - `test_hyprland_pointer_and_moves_use_same_picture_origin`
 - `test_linux_image_clipboard_must_accept_the_png`
 - `test_macos_requires_quartz`
+- `test_macos_doctor_names_denied_operations`
 - `test_macos_permission_denial_prevents_dispatch`
 - `test_macos_right_drag_and_unicode_key_flags`
+- `test_macos_text_preserves_surrogate_pairs_at_the_payload_boundary`
 - `test_macos_retina_capture_uses_point_rect_and_validates_pixel_size`
+- `test_macos_display_session_without_screenkit_uses_screencapture`
 - `test_macos_rejects_capture_and_clipboard_helper_failures`
 - `test_macos_image_clipboard_is_typed_and_checked`
 - `test_windows_propagates_missing_or_failed_bridge`
@@ -136,7 +151,7 @@ Test functions: **242**. Parameterized cases and skips depend on the run.
 - `test_x11_scrot_uses_private_path_and_point_geometry`
 - `test_x11_does_not_expose_literal_text_on_timeout`
 
-## `scubadive/tests/test_observations.py` (19 functions)
+## `scubadive/tests/test_observations.py` (20 functions)
 
 - `test_text_only_never_captures_and_reports_result_even_across_requests`
 - `test_model_sees_the_current_picture_size_after_resize`
@@ -155,6 +170,7 @@ Test functions: **242**. Parameterized cases and skips depend on the run.
 - `test_bad_supplied_image_cannot_bypass_initial_observation`
 - `test_corrupt_pixels_never_reach_the_model`
 - `test_review_rechecks_visual_target_before_dispatch`
+- `test_warm_observer_stops_on_hangup_and_never_reads_the_whole_desktop`
 - `test_live_approval_requires_an_explicit_yes_and_feedback_reports_effect`
 - `test_disabled_vision_cannot_be_overridden_by_external_executor`
 
@@ -244,7 +260,7 @@ Test functions: **242**. Parameterized cases and skips depend on the run.
 - `test_trusted_http_fixture_supplies_changed_observations_only_to_model`
 - `test_task_commands_change_the_external_store_and_survive_reopen`
 
-## `scubadive/tests/test_site_demo.py` (24 functions)
+## `scubadive/tests/test_site_demo.py` (25 functions)
 
 - `test_export_reaches_documents_only_after_save`
 - `test_visual_assistance_never_clicks_or_changes_the_report`
@@ -258,6 +274,7 @@ Test functions: **242**. Parameterized cases and skips depend on the run.
 - `test_last_screen_links_the_family_on_the_home_page_only`
 - `test_a_marker_lies_on_a_few_words`
 - `test_the_menu_leads_to_the_parts_of_the_first_page`
+- `test_wiki_links_to_the_home_page_reach_a_section`
 - `test_every_page_waits_for_its_style_sheets`
 - `test_sun_and_light_in_browser`
 - `test_replay_in_browser`

@@ -34,19 +34,19 @@ from scubadive.records import receipt
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
-ASSETS = SITE / "assets"
+ASSETS = SITE / "assets"  # Original walkthrough and card exporters.
 DIST = SITE / "dist"
+PACKED = DIST / "assets"
 WIKI = ROOT / "llm-wiki"
 REPO_URL = "https://github.com/scubamount/scubadive"
 BLOB_URL = REPO_URL + "/blob/main/"
 SITE_URL = "https://scubamount.github.io/scubadive/"
 LABS_URL = "https://scubalabs.pages.dev/"
 # Whoever shows a link preview keeps the picture by its address, so a new card has a new one.
-OG_IMAGE = f"assets/og-card-{hashlib.sha256((ASSETS / 'og-card.png').read_bytes()).hexdigest()[:12]}.png"
+OG_IMAGE = f"assets/og-card-{hashlib.sha256((PACKED / 'og-card.png').read_bytes()).hexdigest()[:12]}.png"
 OG_IMAGE_URL = SITE_URL + OG_IMAGE
 OG_IMAGE_ALT = (
-    "Give your AI a desktop. An orange sun melts into the sea and runs over the words. "
-    "A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor."
+    "Scubadive: Give your AI a desktop. A pointer selects a document in a file window."
 )
 
 ROLE_OVERRIDES = {
@@ -70,6 +70,7 @@ ROLE_OVERRIDES = {
     "scubadive/platforms/__init__.py": "Platform detection and factory",
     "scubadive/platforms/base.py": "Platform protocol, capabilities, MemoryPlatform",
     "scubadive/platforms/macos.py": "Quartz input, screencapture PNGs and AppKit image clipboard",
+    "scubadive/platforms/_coregraphics.py": "Direct macOS display and input bindings",
     "scubadive/platforms/linux.py": "ydotool on Wayland (Hyprland, KDE, GNOME), xdotool on X11",
     "scubadive/platforms/wsl.py": "PowerShell and User32 interop",
     "scubadive/platforms/windows.py": "Windows capability profile over the WSL backend",
@@ -471,7 +472,7 @@ class LinkResolver:
                 target = "docs/architecture.html"
             elif resolved == "FINDINGS.md":
                 target = "findings.html"
-            elif resolved == "README.md":
+            elif resolved == "README.md" and not anchor:
                 target = "index.html"
             elif resolved == "DESIGN.md":
                 target = BLOB_URL + "DESIGN.md"
@@ -810,8 +811,7 @@ WIKI_GROUPS = [
 ]
 
 
-# The family: six projects, in the order of the crew on the last screen.
-CREW = {
+PROJECTS = {
     "scuba-os": "https://scubaos.pages.dev/",
     "scubadive": SITE_URL,
     "agent-inflight": "https://scubamount.github.io/agent-inflight/",
@@ -821,24 +821,22 @@ CREW = {
 }
 
 
-def crew() -> str:
-    """The last screen: the name runs down to six divers on the sea floor. crew.js draws both."""
+def project_signs() -> str:
     projects = {
         project["id"]: project for project in brand("manifest.json")["projects"]
     }
     links = []
-    for project, url in CREW.items():
-        glyph = projects[project].get("print", projects[project]["geometry"])
+    for project, url in PROJECTS.items():
         current = ' aria-current="page"' if project == "scubadive" else ""
         links.append(
-            f'<a href="{url}" data-d="{glyph}"{current}>{projects[project]["name"]}</a>'
+            f'<a href="{url}"{current}><img src="assets/signs/{project}.svg" width="100" height="100" alt="">{projects[project]["name"]}</a>'
         )
     return f"""
   <div class="sc-end dark">
     <div class="sea-floor back" aria-hidden="true"><i class="far"></i><i class="mid"></i></div>
     <p class="sc-name">Scubadive</p>
-    <nav class="sc-crew dark" aria-label="Scuba Labs projects"><canvas aria-hidden="true"></canvas>{"".join(links)}</nav>
-    <div class="sea-floor front" aria-hidden="true"><i class="ledge"></i><i class="near"></i></div>
+    <nav class="project-signs" aria-label="Scuba Labs projects">{"".join(links)}</nav>
+    <div class="sea-floor front" aria-hidden="true"><i class="near"></i></div>
   </div>"""
 
 
@@ -875,9 +873,9 @@ def page_shell(
 ) -> str:
     root = "../" if "/" in out_rel else ""
     page_url = SITE_URL if out_rel == "index.html" else SITE_URL + out_rel
-    # The home page starts in the air, and ends on the rocks where the crew stands.
+    # The home page starts in the air, and ends on the rocks with the project signs.
     # The other pages have the rocks alone.
-    sky = crew_css = crew_js = start = stop = ""
+    sky = home_css = start = stop = ""
     first = f"{root}index.html"
     rocks = '\n<div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>'
     if body_class == "home":
@@ -888,20 +886,19 @@ def page_shell(
             f'\n  <div class="boat" aria-hidden="true">{dressed_line("SCUBADIVE")}</div>'
             '\n  <div class="surf" aria-hidden="true"><i class="front"></i><i class="foam"></i></div>'
         )
-        crew_css = "".join(
+        home_css = "".join(
             f'\n  <link rel="stylesheet" href="{root}assets/{name}.css">'
-            for name in ("crew", "scene")
+            for name in ("ends", "scene")
         )
-        crew_js = f'\n<script src="{root}assets/crew.js" type="module"></script>'
         rocks = ""
-        # It also comes to rest softly at both ends (see crew.css).
+        # It also comes to rest softly at both ends (see ends.css).
         start, stop = " sc-start", " sc-stop"
         # Its menu goes to its own parts, and does not load it again.
         first = ""
     nav = f"""
 <header class="site-header{start}" id="top">{sky}
   <div class="container">
-    <a class="wordmark" href="{root}index.html" aria-label="Scubadive home">{badge_svg()}<span>scubadive</span></a>
+    <a class="wordmark" href="{root}index.html" aria-label="Scubadive home"><img src="{root}assets/mark-header.svg" width="44" height="37" alt=""><span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
       <a href="{first}#run">Run</a>
       <a href="{first}#language">Language</a>
@@ -916,7 +913,7 @@ def page_shell(
     footer = f"""{rocks}
 <footer class="site-footer{stop}">
   <div class="container">
-    <p>Scubadive lets an AI model use your desktop. Open source, MIT licensed.</p>
+    <p>Scubadive lets an AI model use your desktop. The code is MIT licensed.</p>
     <nav aria-label="Footer">
       <a href="{REPO_URL}" target="_blank" rel="noopener">Repository</a>
       <a href="{root}docs/protocol.html">Protocol</a>
@@ -941,21 +938,21 @@ def page_shell(
   <meta property="og:url" content="{html.escape(page_url, quote=True)}">
   <meta property="og:site_name" content="Scubadive">
   <meta property="og:image" content="{OG_IMAGE_URL}">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="{html.escape(OG_IMAGE_ALT, quote=True)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{html.escape(title, quote=True)}">
   <meta name="twitter:description" content="{html.escape(description, quote=True)}">
   <meta name="twitter:image" content="{OG_IMAGE_URL}">
   <meta name="twitter:image:alt" content="{html.escape(OG_IMAGE_ALT, quote=True)}">
-  <meta name="theme-color" content="#080B0D">
+  <meta name="theme-color" content="#12181B">
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/svg+xml" href="{root}assets/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="{root}assets/favicon-32.png">
   <link rel="apple-touch-icon" href="{root}assets/touch-icon.png">
   <link rel="preload" href="{root}assets/fonts/host-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{root}assets/tokens.css">{crew_css}
+  <link rel="stylesheet" href="{root}assets/tokens.css">{home_css}
   <link rel="stylesheet" href="{root}assets/site.css">
   <script>
     /* After the style sheets: with a script here, Safari too waits for them before it runs site.js. */
@@ -970,7 +967,7 @@ def page_shell(
 {nav}
 {body}
 {footer}
-<script src="{root}assets/site.js" defer></script>{crew_js}
+<script src="{root}assets/site.js" defer></script>
 </body>
 </html>
 """
@@ -1134,7 +1131,7 @@ def build_index(
       {depth_tag(0, "Surface")}
       <h1>{open_pairs("Give your AI")} <br><span class="mark">{open_pairs("a desktop.")}</span></h1>
       <p>Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source and written in Python.</p>
-      <p class="tagline"><span>Use a local model, and approve each command.</span></p>
+      <p class="tagline"><span>Use a local model, and approve each command.</span><a href="#link">For a second computer, try Scubadive Link.</a></p>
       <div class="hero-actions">
         <a class="btn btn--accent" href="#walkthrough"><svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M1 0 13 7 1 14Z" fill="currentColor"/></svg>Watch it work</a>
         <a class="btn btn--quiet" href="#run">Run it yourself</a>
@@ -1223,10 +1220,58 @@ def build_index(
 </section>
 """
 
+    link = f"""
+<section class="section" id="link" data-depth="21" aria-labelledby="link-title">
+  <div class="container">
+    <div class="section-head">
+      <div>{depth_tag(21, "Scubadive Link / Blood")}<h2 id="link-title">{two_lines("Ask the other|computer.")}</h2></div>
+      <p>Draft up to eight steps on a Mac. The person at the other Mac or Windows PC can decline each action. Link sends the named action, not a picture of the desktop.</p>
+    </div>
+    <div class="link-comparison">
+      <div>
+        <h3>What would Link send?</h3>
+        <p class="grammar-note">Open a recorded example. Nothing on this page connects to a computer.</p>
+        <details open>
+          <summary>Open Calculator <span>Mac</span></summary>
+          <p>An exact action can go into the plan. It still needs review here and approval there.</p>
+          <pre><code>LINK/1 Open Calculator</code></pre>
+        </details>
+        <details>
+          <summary>my downloads <span>Windows</span></summary>
+          <p>Link suggests File Explorer. Choosing the suggestion changes the draft. Add it to the plan to see the request below. It won’t open a particular folder.</p>
+          <pre><code>LINK/1 Open File Explorer</code></pre>
+        </details>
+        <details>
+          <summary>Do not open Notepad <span>Windows</span></summary>
+          <p>Link recognizes the negative instruction. It offers no action and produces no request.</p>
+          <pre><code>status=refused   reason=negated</code></pre>
+        </details>
+      </div>
+      <div>
+        <h3>Time to choose an action</h3>
+        <table>
+          <caption>Median nanoseconds per draft on one Mac</caption>
+          <thead><tr><th scope="col">Routing mode</th><th scope="col">Rust</th><th scope="col">Blood</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Mac, direct</th><td>334</td><td>209</td></tr>
+            <tr><th scope="row">Mac, other</th><td>958</td><td>958</td></tr>
+            <tr><th scope="row">Windows, direct</th><td>125</td><td>250</td></tr>
+            <tr><th scope="row">Windows, other</th><td>416</td><td>459</td></tr>
+          </tbody>
+        </table>
+        <p>Both routers agreed on 724 drafts in each mode. Blood took longer in both Windows cases. “Other” includes suggestions and refusals.</p>
+        <p class="grammar-note">This times local decisions, not SSH, approval or app launch. The Windows build passed offline checks. Live desktop actions still need testing.</p>
+        <a class="link-guide" href="{BLOB_URL}blood/README.md">Build Link and repeat the comparison</a>
+      </div>
+    </div>
+  </div>
+</section>
+"""
+
     # Inside section
     longest = max((m["lines"] for m in modules), default=1) or 1
     module_rows = "".join(
-        f'<tr role="row"><td role="cell"><span>{html.escape(m["path"])}</span></td><td role="cell"><span>{html.escape(m["role"])}</span></td>'
+        f'<tr role="row"><td role="cell"><span>{html.escape(m["path"]).replace("/", "/<wbr>")}</span></td><td role="cell"><span>{html.escape(m["role"])}</span></td>'
         f'<td role="cell"><span class="lines"><i style="--w:{round(100 * m["lines"] / longest)}%"></i><b>{m["lines"]}</b></span></td></tr>'
         for m in modules
     )
@@ -1249,7 +1294,7 @@ def build_index(
     <div class="loop-notes">
       <p>The walkthrough uses a simulated folder and doesn’t access your files.</p>
       <p>A test on Linux fills in a real form, presses Submit and checks what arrived. The other systems have no such test yet. <a href="{BLOB_URL}tools/smoke_x11.py">Read the test</a></p>
-      <p>This is the whole program: {pkg_lines:,} lines of Python in {len(modules)} files.</p>
+      <p>The Python package has {pkg_lines:,} lines in {len(modules)} files. Scubadive Link is a separate native app.</p>
     </div>
     <div class="table-scroll">
       <table class="module-table" role="table">
@@ -1350,6 +1395,8 @@ def build_index(
           <p>Each line ends with <code>dispatched</code> and <code>simulated</code>. That means it worked, and your own mouse did nothing.</p>
           <ol class="outcomes">{outcomes}</ol>
           <p>Next, <a href="wiki/models.html">connect a model</a>. Use a local endpoint to keep screenshots on your machine. Add <code>--vision</code> to show it your screen and <code>--live</code> to let it click.</p>
+          <p>For a warm vision session on macOS 14 or later, install the <code>macos</code> extra with <code>python3 -m pip install '.[macos]'</code> and keep <code>scubadive run --vision</code> open. Otherwise the Mac takes each picture with <code>screencapture</code>.</p>
+          <p>On one Mac with our own test panel, a warm look took 34 ms, a reviewed click 31 ms and the whole look, click and read-back loop 108 ms. These are separate medians of seven runs with local text recognition, not a full display or model response.</p>
           <a href="wiki/reference-cli.html">CLI reference</a>
         </div>
       </div>
@@ -1381,11 +1428,20 @@ def build_index(
       {wiki_group("Topics", WIKI_GROUPS[1][1])}
       {wiki_group("Reference", WIKI_GROUPS[2][1])}
     </div>
-  </div>{crew()}
+  </div>{project_signs()}
 </section>
 </main>
 """
-    body = hero + build_walkthrough(trace) + run + language + inside + evidence + wiki
+    body = (
+        hero
+        + build_walkthrough(trace)
+        + run
+        + language
+        + link
+        + inside
+        + evidence
+        + wiki
+    )
     return page_shell(
         title="Scubadive: Give your AI a desktop.",
         description="Scubadive lets an AI model see your screen and use your mouse and keyboard. It is open source, runs on Python and works with local models.",
@@ -1399,11 +1455,35 @@ def build_index(
 
 
 def build_assets() -> dict[str, bytes]:
-    files: dict[str, bytes] = {}
-    for path in sorted(ASSETS.rglob("*")):
-        if path.is_file():
-            rel = path.relative_to(ASSETS).as_posix()
-            files[f"assets/{rel}"] = path.read_bytes()
+    """Check the finished assets in place and derive the cache-keyed preview."""
+    files = {}
+    header = ROOT / "docs" / "brand" / "scubadive.png"
+    checksums = {
+        header.relative_to(ROOT).as_posix(): hashlib.sha256(
+            header.read_bytes()
+        ).hexdigest()
+    }
+    for path in PACKED.rglob("*"):
+        if path.is_file() and path != DIST / OG_IMAGE:
+            data = path.read_bytes()
+            checksums[path.relative_to(ROOT).as_posix()] = hashlib.sha256(
+                data
+            ).hexdigest()
+            files[path.relative_to(DIST).as_posix()] = data
+
+    expected = {}
+    for line in (SITE / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        digest, name = line.split("  ", 1)
+        expected[name] = digest
+    if checksums != expected:
+        changed = sorted(
+            name
+            for name in checksums.keys() | expected.keys()
+            if checksums.get(name) != expected.get(name)
+        )
+        raise ValueError(
+            "Finished assets differ from site/SHA256SUMS: " + ", ".join(changed)
+        )
     files[OG_IMAGE] = files["assets/og-card.png"]
     return files
 
@@ -1515,6 +1595,8 @@ def main(argv: list[str] | None = None) -> int:
     outputs = build_site_outputs()
     changed: list[str] = []
     for rel, data in sorted(outputs.items()):
+        if rel.startswith("assets/") and rel != OG_IMAGE:
+            continue  # Already checked against SHA256SUMS.
         target = DIST / rel
         existing = target.read_bytes() if target.exists() else None
         if existing != data:

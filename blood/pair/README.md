@@ -1,0 +1,10 @@
+# Link pairing on macOS
+
+`pair` connects two local Link processes for one session. The desktop sender calls `pair.accept(label, deadline_ns)` first. The join process calls `pair.relay(label, deadline_ns)` after the CLI checks `SSH_CONNECTION`. The library neither starts SSH nor executes input. It opens no TCP port.
+
+Pass an absolute deadline from `std.perf.now_ns()` to each call. Start the join process while the sender is waiting. A missing or occupied endpoint fails rather than replacing a listener. Labels contain 1 to 32 ASCII letters, digits, underscores or hyphens. The socket name in the system temporary directory combines the effective user ID and hex-encoded label bytes, so case variants stay distinct. The socket has mode `0600`. Both processes check the kernel's peer user ID. A label selects a session, not an identity: another process under the same account can join.
+
+- `accept` needs `std.sys.Unix`, `std.sys.Net`, `std.sys.Fs` and `std.os.Libc`. It fails with `std.sys.IoError`. On success the listener has closed and the caller owns one nonblocking `std.os.Fd`. Use `std.sys.Net.send_from` and `recv_upto` with readiness waits, then `std.sys.Net.close(move fd)`. Cleanup checks the published file identity before unlinking. An abrupt process kill can leave a stale socket; use another label rather than replacing it.
+- `relay` needs `std.sys.Unix`, `std.sys.Net` and `std.os.Libc`. It forwards printable ASCII Link frames up to 96 bytes including LF. It follows the request, READY, LIVE and result turns or a PING and reply, including batches of two to eight steps. It closes after the last response or a terminal error. `true` means the relay delivered a terminal reply, not that the action succeeded. The endpoints validate the protocol and decide the outcome.
+
+From this directory, run `blood test src/pair_tests.blood --engine native` and `sh tests/ping.sh`. The second check builds a disposable native fixture, waits for socket publication, and exchanges two synthetic PINGs between independent local processes. It verifies the exact output and EOF without a remote connection or desktop action.

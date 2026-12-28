@@ -58,7 +58,7 @@ site/                  assets and pages of the project site
   error strings and limits are reproduced because they are the contract.
 - **Stdlib only**: `urllib`, `sqlite3`, `subprocess`, `http.server`, `json`,
   `tomllib`, `dataclasses`. `ffmpeg` is optional (Opus helpers only). PyObjC
-  Quartz is needed for the native macOS adapter.
+  Quartz is a fallback on macOS. Its AppKit dependency enables the image clipboard.
 - **Pluggable models**: any OpenAI-compatible endpoint, local CLI, Python
   callable, or the offline echo model.
 - **Testable offline**: `MemoryPlatform` records simulated input; the echo model

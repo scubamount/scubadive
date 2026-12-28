@@ -1,0 +1,118 @@
+namespace linkwin
+
+@derive(Copy, Eq)
+priv enum App { Calculator, Notepad, Explorer }
+
+@derive(Copy, Eq)
+priv enum Verb { Open, Focus, Editor, Zero }
+
+@derive(Copy, Eq)
+priv struct Action { app: App, verb: Verb }
+
+@derive(Copy, Eq)
+priv enum Request { Ping, Act(Action) }
+
+priv fn control(a: Action) -> bool { a.verb == .Editor || a.verb == .Zero }
+
+priv fn request(frame: str) -> Option<Request> {
+    if frame == "LINK/1 PING" { return .Some(.Ping) }
+    let action: Action = match frame {
+        "LINK/1 Open Calculator" => Action { app: .Calculator, verb: .Open },
+        "LINK/1 Open Notepad" => Action { app: .Notepad, verb: .Open },
+        "LINK/1 Open File Explorer" => Action { app: .Explorer, verb: .Open },
+        "LINK/1 Focus Calculator" => Action { app: .Calculator, verb: .Focus },
+        "LINK/1 Focus Notepad" => Action { app: .Notepad, verb: .Focus },
+        "LINK/1 Focus File Explorer" => Action { app: .Explorer, verb: .Focus },
+        "LINK/1 Focus Notepad editor" => Action { app: .Notepad, verb: .Editor },
+        "LINK/1 Focus Calculator zero" => Action { app: .Calculator, verb: .Zero },
+        _ => return .None,
+    }
+    .Some(.Act(action))
+}
+
+priv fn count(first: str) -> u64 {
+    if first.starts_with("LINK/1 ") { return 1 }
+    if first.len() != 13 || !first.starts_with("LINK/2 TASK ") { return 0 }
+    let n = first.byte(12)
+    if n < '2' || n > '8' { return 0 }
+    (n - '0').to_u64()
+}
+
+priv fn source_ok(label: str) -> bool {
+    if label.is_empty() || label.len() > 32 { return false }
+    for i in 0..label.len() {
+        let c = label.byte(i)
+        if !std.text.is_ascii_alnum(c) && (i == 0 || (c != '-' && c != '_')) { return false }
+    }
+    true
+}
+
+priv fn inspect(input: str) -> u64 {
+    if !input.ends_with("\n") || input.contains("\r") { return 0 }
+    let lines = input.lines()
+    if lines.is_empty() { return 0 }
+    let n = count(lines[0])
+    let start: u64 = if n > 1 { 1 } else { 0 }
+    if n == 0 || lines.len() != n + start { return 0 }
+    for i in start..lines.len() {
+        if request(lines[i]).is_none() { return 0 }
+    }
+    n
+}
+
+priv fn console_ok(id: u32, own: u32, elevated: u32, input_default: bool, thread_default: bool) -> bool {
+    id != 0 && id != std.u32.MAX && own == id && elevated == 0 && input_default && thread_default
+}
+
+priv fn expires(start: u64, task_end: u64) -> u64 {
+    std.num.min(task_end, start + 30000)
+}
+
+priv fn prompt_seconds(now: u64, deadline: u64) -> u32 {
+    if now >= deadline { return 0 }
+    ((deadline - now) / 1000).to_u32()
+}
+
+priv fn consent(answer: u32, now: u64, deadline: u64) -> Option<str> {
+    if answer == 32000 || now >= deadline { return .Some("EXPIRED") }
+    if answer == 7 { return .Some("DENIED") }
+    if answer != 6 { return .Some("UNAVAILABLE") }
+    .None
+}
+
+priv fn challenge(bytes: [u8]) -> str {
+    let alphabet = "0123456789abcdef"
+    let out = std.bytes.Bytes.with_capacity(32)
+    for b in bytes {
+        out.push_byte(alphabet.byte((b >> 4).to_u64()))
+        out.push_byte(alphabet.byte((b & 15).to_u64()))
+    }
+    out.to_str() ?? ""
+}
+
+priv fn live(id: str, line: str, now: u64, until: u64) -> bool {
+    id.len() == 32 && now < until && line == "LINK/1 LIVE $id"
+}
+
+@derive(Copy, Eq)
+priv struct Window { hwnd: u64, pid: u32 }
+
+priv fn selected(windows: [Window]) -> Option<Window> {
+    if windows.len() != 1 { return .None }
+    .Some(windows[0])
+}
+
+priv fn eligible(verb: Verb, pid: u32, owner: u32, kind: i32, offscreen: i32, password: i32, enabled: i32, focusable: i32) -> bool {
+    if pid == 0 || pid != owner || offscreen != 0 || password != 0 || enabled == 0 || focusable == 0 { return false }
+    match verb {
+        .Editor => kind == 50004 || kind == 50030,
+        .Zero => kind == 50000,
+        _ => false,
+    }
+}
+
+priv fn verified(a: Action, original: Option<Window>, front: Option<Window>, focused: bool) -> str {
+    if front.is_none() || (a.verb != .Open && original != front) { return "UNVERIFIED" }
+    if !control(a) { return "FRONT" }
+    if focused { "FOCUSED" } else { "UNVERIFIED" }
+}

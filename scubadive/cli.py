@@ -249,7 +249,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return serve(
         cfg,
         host=args.host or cfg.host,
-        port=args.port or cfg.port,
+        port=cfg.port if args.port is None else args.port,
         platform_name=args.platform,
     )
 

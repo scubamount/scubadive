@@ -1,0 +1,4 @@
+Package {
+    name: "link",
+    entry: "link.main",
+}

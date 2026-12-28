@@ -86,10 +86,16 @@ class Config:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Config":
-        models = [
-            ModelSpec(**{k: v for k, v in m.items() if k in field_names(ModelSpec)})
-            for m in data.get("models", [])
-        ]
+        if not isinstance(data, dict) or not isinstance(data.get("models", []), list):
+            raise ValueError("Expected a configuration object with a list of models.")
+        models = []
+        fields = field_names(ModelSpec)
+        for i, model in enumerate(data.get("models", [])):
+            if not isinstance(model, dict) or not isinstance(model.get("id"), str):
+                raise ValueError(
+                    f"Expected models[{i}] to be an object with a string id."
+                )
+            models.append(ModelSpec(**{k: v for k, v in model.items() if k in fields}))
         known = field_names(cls)
         kwargs = {k: v for k, v in data.items() if k in known and k != "models"}
         if "data_dir" in kwargs:

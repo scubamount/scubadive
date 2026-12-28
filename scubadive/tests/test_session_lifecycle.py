@@ -24,8 +24,12 @@ def service(spec, **kwargs):
 
     def request(method, path, obj=None):
         data = json.dumps(obj).encode() if obj is not None else None
-        req = Request(f"http://127.0.0.1:{server.server_port}/v1/session" + path,
-                      data=data, method=method, headers={"Content-Type": "application/json"})
+        req = Request(
+            f"http://127.0.0.1:{server.server_port}/v1/session" + path,
+            data=data,
+            method=method,
+            headers={"Content-Type": "application/json"},
+        )
         try:
             response = urlopen(req, timeout=5)
         except HTTPError as exc:
@@ -42,16 +46,25 @@ def service(spec, **kwargs):
 
 
 def test_drains_do_not_disconnect_event_delivery_and_sessions_do_not_share_queues():
-    spec = ModelSpec(id="e", provider="echo", extra={"replies": ["move 1,1", "move 2,2", "down left"]})
+    spec = ModelSpec(
+        id="e",
+        provider="echo",
+        extra={"replies": ["move 1,1", "move 2,2", "down left"]},
+    )
     with service(spec, platform_name="memory") as (req, app):
         sid = "/" + req("POST", "", {})[1]["id"]
         for expected in spec.extra["replies"].copy():
             assert req("POST", sid + "/input", {"text": "go"})[0] == 200
             events = req("GET", sid + "/events")[1]["events"]
-            assert [e["commands"] for e in events if e["type"] == "computer.commands"] == [[expected]]
+            assert [
+                e["commands"] for e in events if e["type"] == "computer.commands"
+            ] == [[expected]]
             assert req("GET", sid + "/events")[1]["events"] == []
         other = "/" + req("POST", "", {})[1]["id"]
-        assert req("POST", other + "/input", {"text": "go"})[1]["results"][0]["command"] == "move 1,1"
+        assert (
+            req("POST", other + "/input", {"text": "go"})[1]["results"][0]["command"]
+            == "move 1,1"
+        )
         s = app.sessions[sid[1:]]
         assert s.platform._buttons == {"left"}
         assert req("DELETE", sid)[0] == 200
@@ -63,12 +76,19 @@ def test_drains_do_not_disconnect_event_delivery_and_sessions_do_not_share_queue
 
 
 def test_api_rejects_malformed_input_and_reports_turn_failures():
-    spec = ModelSpec(id="e", provider="echo", extra={"replies": ["invalid", "", "up left", "hangup"]})
+    spec = ModelSpec(
+        id="e", provider="echo", extra={"replies": ["invalid", "", "up left", "hangup"]}
+    )
     with service(spec, platform_name="memory") as (req, _):
         sid = "/" + req("POST", "", {})[1]["id"]
         path = sid + "/input"
-        for invalid in ([], {"text": None}, {"text": "go", "max_steps": -1},
-                        {"text": "go", "live": True}, {"text": "go", "vision": True}):
+        for invalid in (
+            [],
+            {"text": None},
+            {"text": "go", "max_steps": -1},
+            {"text": "go", "live": True},
+            {"text": "go", "vision": True},
+        ):
             assert req("POST", path, invalid)[0] == 400
         for _ in range(3):
             status, body = req("POST", path, {"text": "work"})
@@ -91,26 +111,37 @@ def test_http_preserves_prior_receipts_if_provider_fails_mid_turn():
             raise RuntimeError("private provider detail")
         return "click 3,5"
 
-    with service(ModelSpec(id="script", provider="script", extra={"fn": provider})) as (req, _):
+    with service(ModelSpec(id="script", provider="script", extra={"fn": provider})) as (
+        req,
+        _,
+    ):
         sid = req("POST", "", {})[1]["id"]
         status, body = req("POST", f"/{sid}/input", {"text": "go", "max_steps": 2})
         assert status == 502 and not body["ok"]
         assert "private" not in json.dumps(body)
         assert [(r["effect"], r["reason"]) for r in body["record"]] == [
-            ("dispatched", "none"), ("rejected", "session_error")
+            ("dispatched", "none"),
+            ("rejected", "session_error"),
         ]
 
 
 @pytest.mark.parametrize("failure", [ModelError, URLError, RuntimeError])
-def test_provider_details_never_reach_cli_or_http_events(failure, tmp_path, monkeypatch, capsys):
+def test_provider_details_never_reach_cli_or_http_events(
+    failure, tmp_path, monkeypatch, capsys
+):
     def fail(*args, **kwargs):
         raise failure("fixture-private-detail")
 
-    monkeypatch.setattr("scubadive.models.urllib.request.urlopen", fail)
+    monkeypatch.setattr("urllib.request.urlopen", fail)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     cfg = tmp_path / "offline.toml"
-    cfg.write_text('[[models]]\nid="fixture"\nprovider="http"\nbase_url="http://fixture.invalid"\n')
-    assert main(["--config", str(cfg), "run", "--model", "fixture", "--verbose", "go"]) == 1
+    cfg.write_text(
+        '[[models]]\nid="fixture"\nprovider="http"\nbase_url="http://fixture.invalid"\n'
+    )
+    assert (
+        main(["--config", str(cfg), "run", "--model", "fixture", "--verbose", "go"])
+        == 1
+    )
     output = capsys.readouterr()
     with service(Config.load(cfg).models[0]) as (req, _):
         sid = "/" + req("POST", "", {})[1]["id"]
@@ -139,7 +170,10 @@ def test_failed_request_leaves_no_unmatched_prompt_or_stale_holds():
         s.send("retry")
         assert [m.role for m in requests[-1]] == ["system", "user", "assistant", "user"]
         assert "failed request" not in requests[-1][-1].content
-        assert "released" in requests[-1][-1].content and "held" not in requests[-1][-1].content
+        assert (
+            "released" in requests[-1][-1].content
+            and "held" not in requests[-1][-1].content
+        )
     finally:
         s.close()
 
@@ -169,8 +203,12 @@ def test_close_cancels_remaining_actions(pause_at):
         return True
 
     p = PausedClick()
-    s = Session(ModelSpec(id="m", provider="script", extra={"fn": model}), platform=p,
-                live=pause_at != "action", review=approve)
+    s = Session(
+        ModelSpec(id="m", provider="script", extra={"fn": model}),
+        platform=p,
+        live=pause_at != "action",
+        review=approve,
+    )
     with ThreadPoolExecutor(2) as pool:
         turn = pool.submit(s.send, "go", max_steps=2)
         try:
@@ -184,18 +222,23 @@ def test_close_cancels_remaining_actions(pause_at):
             assert [e[0] for e in p.events] == ["click"]
             assert s.record[0]["effect"] == "dispatched"
         else:
-            assert not p.events and calls == (["model"] if pause_at == "model" else ["model", "review"])
+            assert not p.events and calls == (
+                ["model"] if pause_at == "model" else ["model", "review"]
+            )
         with pytest.raises(SessionError, match="closed"):
             turn.result(timeout=3)
 
 
-@pytest.mark.parametrize(("command", "pause_after", "expected"), [
-    ("click 1,2", 1, ["move"]),
-    ("drag 1,2 3,4 5,6", 1, ["move"]),
-    ("drag 1,2 3,4 5,6", 3, ["move", "mouse_down", "move", "mouse_up"]),
-    ("press ctrl+k", 1, ["key_down", "key_up"]),
-    ("hold ctrl+k", 1, ["key_down", "key_up"]),
-])
+@pytest.mark.parametrize(
+    ("command", "pause_after", "expected"),
+    [
+        ("click 1,2", 1, ["move"]),
+        ("drag 1,2 3,4 5,6", 1, ["move"]),
+        ("drag 1,2 3,4 5,6", 3, ["move", "mouse_down", "move", "mouse_up"]),
+        ("press ctrl+k", 1, ["key_down", "key_up"]),
+        ("hold ctrl+k", 1, ["key_down", "key_up"]),
+    ],
+)
 def test_close_during_gesture_only_allows_cleanup(command, pause_after, expected):
     entered, resume = Event(), Event()
 
@@ -215,7 +258,12 @@ def test_close_during_gesture_only_allows_cleanup(command, pause_after, expected
 
     p = Paused()
     spec = ModelSpec(id="m", provider="script", extra={"fn": lambda messages: command})
-    s = Session(spec, platform=p, live=not command.startswith("hold"), review=lambda raw: raw == command)
+    s = Session(
+        spec,
+        platform=p,
+        live=not command.startswith("hold"),
+        review=lambda raw: raw == command,
+    )
     with ThreadPoolExecutor(2) as pool:
         turn = pool.submit(s.send, "go")
         try:
@@ -227,7 +275,9 @@ def test_close_during_gesture_only_allows_cleanup(command, pause_after, expected
         close.result(timeout=3)
         assert [e[0] for e in p.events] == expected
         assert not s.executor.any_held
-        assert [(r["effect"], r["reason"]) for r in s.record] == [("failed", "interrupted")]
+        assert [(r["effect"], r["reason"]) for r in s.record] == [
+            ("failed", "interrupted")
+        ]
         with pytest.raises(SessionError, match="closed"):
             turn.result(timeout=3)
 
@@ -242,7 +292,9 @@ def test_cancelled_chord_retains_both_interruption_and_failed_cleanup():
             raise OSError("release failed")
 
     platform = Stuck()
-    spec = ModelSpec(id="m", provider="script", extra={"fn": lambda messages: "press ctrl+k"})
+    spec = ModelSpec(
+        id="m", provider="script", extra={"fn": lambda messages: "press ctrl+k"}
+    )
     session = Session(spec, platform=platform, live=True, review=lambda _: True)
     with pytest.raises(ExecutorError, match="Could not release"):
         session.send("go")
@@ -250,7 +302,8 @@ def test_cancelled_chord_retains_both_interruption_and_failed_cleanup():
         session.close()
     assert platform._keys == {"ctrl"} and session.executor.any_held
     assert [(r["action"], r["reason"]) for r in session.record] == [
-        ("press", "interrupted"), ("release", "cleanup_error")
+        ("press", "interrupted"),
+        ("release", "cleanup_error"),
     ]
 
 
@@ -302,9 +355,18 @@ def test_task_commands_change_the_external_store_and_survive_reopen(tmp_path):
     store = TaskStore(path)
     store.create_task("First")
     store.create_task("Second", state="queued")
-    model = ModelSpec(id="e", provider="echo", extra={"replies": [
-        "task activate 2", "task finish 2 ok", "task dismiss 1 no", "task finish 99",
-    ]})
+    model = ModelSpec(
+        id="e",
+        provider="echo",
+        extra={
+            "replies": [
+                "task activate 2",
+                "task finish 2 ok",
+                "task dismiss 1 no",
+                "task finish 99",
+            ]
+        },
+    )
     s = Session(model, store=store, platform=MemoryPlatform())
     assert s.send("go")[0].ok and store.get_task(2).state == "active"
     assert s.send("go")[0].ok and s.send("go")[0].ok

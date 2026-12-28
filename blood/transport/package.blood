@@ -1,0 +1,10 @@
+Package {
+    name: "transport"
+    entry: "transport.main"
+    ffi: Ffi {}
+    deps: [
+        Dep { name: "link" }
+        Dep { name: "pair", allow_ffi: true }
+        Dep { name: "mac", allow_ffi: true }
+    ]
+}

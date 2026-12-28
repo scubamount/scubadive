@@ -1,0 +1,121 @@
+namespace preview
+
+priv fn reviewed_plan() -> State {
+    let s = state()
+    update(mut s, .Destination("studio"))
+    update(mut s, .Check)
+    update(mut s, .Edit("Scroll down in Safari"))
+    update(mut s, .Add)
+    update(mut s, .Review)
+    move s
+}
+
+test "only a reviewed request uses the sibling helper and individual canonical arguments" {
+    let s = reviewed_plan()
+    let path = "/Applications/Scubadive Link.app/Contents/MacOS/Scubadive Link"
+    assert s.page == .Review && command(s, path).is_none()
+    update(mut s, .Destination("different"))
+    update(mut s, .Undo)
+    update(mut s, .Platform(true))
+    update(mut s, .Send)
+    let .Some(cmd) = command(s, path) else { assert false; return }
+    assert cmd.program == "/Applications/Scubadive Link.app/Contents/MacOS/link"
+    assert cmd.args == ["--to", "studio", "--check", "Scroll down in Safari"]
+    assert command(s, "preview").is_none()
+    s.mac.steps[1] = "my inbox"
+    assert command(s, path).is_none()
+}
+
+test "cancel and suggestions do not start requests, and pairing labels remain platform-specific" {
+    let s = reviewed_plan()
+    update(mut s, .Cancel)
+    update(mut s, .Send)
+    assert s.page == .Draft
+    update(mut s, .Platform(true))
+    assert current(s).target.is_empty()
+    update(mut s, .Destination("desk-1"))
+    update(mut s, .Example("my downloads"))
+    update(mut s, .Use)
+    update(mut s, .Review)
+    update(mut s, .Send)
+    assert s.page == .Draft && current(s).steps.is_empty()
+    update(mut s, .Check)
+    for bad in ["", "-v", "windows:desk", "desk 1", "desk;echo"] {
+        update(mut s, .Destination(bad.clone()))
+        update(mut s, .Review)
+        assert s.page == .Draft
+    }
+    update(mut s, .Destination("desk-1"))
+    update(mut s, .Review)
+    update(mut s, .Send)
+    let .Some(cmd) = command(s, "/bundle/app") else { assert false; return }
+    assert cmd.args == ["--to", "windows:desk-1", "--check"]
+    assert !record(mut s, "1/1 PONG") && record(mut s, "1/1 CONSOLE")
+    finish(mut s, .Code(0), "")
+    assert s.receipt.success && s.receipt.summary == "Connection verified"
+    update(mut s, .Back)
+    update(mut s, .Platform(false))
+    assert destination(s) == "studio" && s.receipt.replies.is_empty()
+}
+
+test "partial output, mismatched replies and a nonzero exit cannot prove success" {
+    let s = reviewed_plan()
+    update(mut s, .Send)
+    let stream = Streams {}
+    stream.out.push_str("1/2 PO")
+    assert consume(mut s, mut stream) && s.receipt.replies.is_empty()
+    stream.out.push_str("NG\n2/2 SCRO")
+    assert consume(mut s, mut stream) && step_status(s, 0) == "Mac replied"
+    assert !record(mut s, "1/2 PONG") && !record(mut s, "2/2 FRONT")
+    stream.out.push_str("LLED\n")
+    assert consume(mut s, mut stream)
+    assert step_status(s, 1).contains("movement not verified")
+    assert !s.receipt.success && !record(mut s, "3/2 FRONT")
+    finish(mut s, .Code(1), "The connection closed abnormally.")
+    assert !s.receipt.success && s.receipt.summary == "Request not verified"
+}
+
+test "decline, interrupted release, missing final receipt and local stop remain distinct" {
+    let s = reviewed_plan()
+    update(mut s, .Send)
+    assert record(mut s, "1/2 PONG")
+    finish(mut s, .Code(1), "The other computer declined this step.")
+    assert step_status(s, 1) == "Declined" && s.receipt.summary == "Step 2 declined"
+    for status in [std.sys.Exit.Signal(9), .Code(0), .Code(1)] {
+        let lost = reviewed_plan()
+        update(mut lost, .Send)
+        assert record(mut lost, "1/2 PONG")
+        finish(mut lost, status, "")
+        assert !lost.receipt.success && step_status(lost, 1) == "Unknown"
+        assert lost.receipt.detail.contains("may have run")
+    }
+    let released = reviewed_plan()
+    update(mut released, .Send)
+    assert record(mut released, "1/2 PONG")
+    finish(mut released, .Code(1), "Result unverified after release. Check the target before retrying.")
+    assert step_status(released, 1) == "May have run" && released.receipt.summary.contains("unknown")
+    let stopped = reviewed_plan()
+    update(mut stopped, .Send)
+    update(mut stopped, .Stop)
+    finish(mut stopped, .Unknown, "")
+    assert stopped.receipt.summary == "Stopped locally" && stopped.receipt.detail.contains("Nothing was undone")
+    assert step_status(stopped, 1) == "Unknown"
+}
+
+test "a finished helper reports the result with its last reply" {
+    provide { std.sys.Host } {
+        let cmd = std.sys.command("/usr/bin/printf")
+        cmd.args = ["1/2 PONG\n2/2 SCROLLED\n"]
+        let options = std.sys.SpawnOptions { stdin: .Null, stdout: .Capture, stderr: .Capture, own_group: true, reset_sigpipe: true }
+        let child = std.sys.spawn_io(cmd, options)?
+        defer child.abort()
+        let deadline = std.perf.now_ns() + 2_000_000_000
+        while child.try_wait()?.is_none() { assert std.perf.now_ns() < deadline }
+        let s = reviewed_plan()
+        update(mut s, .Send)
+        let streams = Streams {}
+        let status = poll(mut s, mut child, mut streams)?
+        assert s.receipt.replies.len() == 2
+        assert status is .Some(.Code(0))
+    }
+}

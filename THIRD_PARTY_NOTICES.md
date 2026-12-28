@@ -1,17 +1,20 @@
 # Third-party notices
 
-The code of Scubadive is under the [MIT License](LICENSE). The files below belong to the
-project site and to the README, and they keep their own licenses. None of them is in the
-Python package.
+The code is open under the [MIT License](LICENSE).
+The Scuba Labs name, signs, pictures, films and design are not part of that license.
 
-## Flame Carbon 1.1.0
+The current README picture and finished site assets are listed in
+[SHA256SUMS](site/SHA256SUMS). Scuba Labs reserves its rights in this artwork,
+including the preview card and its copy with a hash in the filename.
+Existing licenses for the files below remain in effect.
 
-The files listed in [`flame-carbon.json`](flame-carbon.json) come from
-[Scuba Labs](https://github.com/scubamount/scuba-labs), under the Apache License,
-Version 2.0 ([text](LICENSES/Apache-2.0.txt)). They are unmodified: the design tokens, the
-marks and the README header, the signal flags, and the scripts, styles and prints for the
-lines, the divers and the scenes. `site/dist` holds copies of those that the built site uses.
-The notice of Scuba Labs for these files reads:
+## Previously released files: Flame Carbon 1.1.0
+
+The [Apache License 2.0](LICENSES/Apache-2.0.txt) notice here applies to the
+previously published [Scuba Labs](https://github.com/scubamount/scuba-labs)
+files identified by path and checksum in [`flame-carbon.json`](flame-carbon.json),
+not to the new artwork. Fonts and third-party code keep their own licenses.
+The original notice reads:
 
 ```
 Scuba Labs
@@ -25,11 +28,11 @@ Their licence texts are in design-system/fonts/.
 ```
 
 `diver.js` holds distance functions of [Inigo Quilez](https://iquilezles.org/articles/), under the
-MIT License. The text is in [`THIRD-PARTY.txt`](site/assets/THIRD-PARTY.txt), beside the script and
-on the site.
+MIT License. The text is in [`THIRD-PARTY.txt`](site/assets/THIRD-PARTY.txt) beside the script.
 
 ## Host Grotesk and Martian Mono
 
-The two typefaces in `site/assets/fonts/` are under the SIL Open Font License 1.1. Their
-texts are beside them: [Host Grotesk](site/assets/fonts/HostGrotesk-OFL.txt) and
-[Martian Mono](site/assets/fonts/MartianMono-OFL.txt).
+The fonts in `site/assets/fonts/` and `site/dist/assets/fonts/` are under the
+SIL Open Font License 1.1. The texts are beside them:
+[Host Grotesk](site/dist/assets/fonts/HostGrotesk-OFL.txt) and
+[Martian Mono](site/dist/assets/fonts/MartianMono-OFL.txt).

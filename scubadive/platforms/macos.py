@@ -9,7 +9,14 @@ from importlib import import_module
 from pathlib import Path
 from typing import Any
 
-from .base import DisplayInfo, PlatformCapabilities, PointerState, Screenshot, capture_rect, checked_png
+from .base import (
+    DisplayInfo,
+    PlatformCapabilities,
+    PointerState,
+    Screenshot,
+    capture_rect,
+    checked_png,
+)
 from .linux import _run
 from ..geometry import Picture
 
@@ -115,12 +122,15 @@ MODIFIER_FLAGS = {
 }
 
 
-def _have_quartz() -> bool:
+def _load_quartz():
     try:
-        import_module("Quartz")
-    except (ImportError, OSError):
-        return False
-    return True
+        return import_module("._coregraphics", __package__)
+    except (ImportError, OSError, AttributeError):
+        # Older systems can lack individual Core Graphics entry points.
+        try:
+            return import_module("Quartz")
+        except (ImportError, OSError):
+            return None
 
 
 class MacOSPlatform:
@@ -132,9 +142,13 @@ class MacOSPlatform:
         self._buttons: list[str] = []
         self._modifiers: set[str] = set()
         self._x = self._y = 0.0
-        self._available = not dry_run and _have_quartz()
+        self._bindings = None if dry_run else _load_quartz()
+        self._available = self._bindings is not None
         self.capabilities = PlatformCapabilities(
-            name=self.name, symbolic_hotkeys=False, confirm=True, local_mac=True,
+            name=self.name,
+            symbolic_hotkeys=False,
+            confirm=True,
+            local_mac=True,
             screenshots=self._available and bool(shutil.which("screencapture")),
             key_names=tuple(KEY_CODES) if self._available or dry_run else (),
             can_key_text=self._available or dry_run,
@@ -143,7 +157,7 @@ class MacOSPlatform:
     def _quartz(self, *, post: bool = False):
         if not self._available:
             raise OSError("macOS requires PyObjC Quartz")
-        quartz = import_module("Quartz")
+        quartz = self._bindings
 
         if post and not quartz.CGPreflightPostEventAccess():
             raise PermissionError("macOS denied Accessibility access for input")
@@ -160,8 +174,16 @@ class MacOSPlatform:
         result = []
         for did in display_ids[:count]:
             bounds = q.CGDisplayBounds(did)
-            result.append(DisplayInfo(str(did), bounds.origin.x, bounds.origin.y,
-                                      bounds.size.width, bounds.size.height, did == main))
+            result.append(
+                DisplayInfo(
+                    str(did),
+                    bounds.origin.x,
+                    bounds.origin.y,
+                    bounds.size.width,
+                    bounds.size.height,
+                    did == main,
+                )
+            )
         return result
 
     def _display(self, display_id: str = "") -> DisplayInfo:
@@ -172,6 +194,17 @@ class MacOSPlatform:
 
     def picture(self, display_id: str = "") -> Picture:
         return self._display(display_id).picture()
+
+    def open_observer(self, *, window: tuple[int, int] | None = None):
+        """Observe the display, or a window adapter's exact (owner PID, window ID)."""
+        if self.dry_run:
+            raise OSError("No screenshot available in dry run")
+        # Never replace a custom adapter's restricted screenshot with a display stream.
+        if window is None and (
+            type(self) is not MacOSPlatform or "screenshot" in vars(self)
+        ):
+            return None
+        return _Observer(self, window=window)
 
     def screenshot(self, display_id: str = "") -> Screenshot:
         display = self._display(display_id)
@@ -188,14 +221,17 @@ class MacOSPlatform:
             raise PermissionError("macOS denied Screen Recording access")
         x, y, w, h = capture_rect(display, region)
         mode = q.CGDisplayCopyDisplayMode(int(display.id))
-        if mode is None:
+        if not mode:
             raise OSError("Quartz could not determine display scale")
         # The command takes points. Retina PNGs contain backing pixels.
         pw = round(w * q.CGDisplayModeGetPixelWidth(mode) / display.width)
         ph = round(h * q.CGDisplayModeGetPixelHeight(mode) / display.height)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "capture.png"
-            _run(["screencapture", "-x", "-t", "png", f"-R{x},{y},{w},{h}", str(path)], timeout=15)
+            _run(
+                ["screencapture", "-x", "-t", "png", f"-R{x},{y},{w},{h}", str(path)],
+                timeout=15,
+            )
             png = checked_png(path.read_bytes(), pw, ph)
         return Screenshot(Picture(w, h), png, display.id, "screencapture")
 
@@ -203,8 +239,15 @@ class MacOSPlatform:
         if self.dry_run:
             return PointerState(self._x, self._y, "main")
         q = self._quartz()
-        loc = q.CGEventGetLocation(q.CGEventCreate(None))
+        loc = self._location(q)
         return PointerState(float(loc.x), float(loc.y), "main")
+
+    @staticmethod
+    def _location(q):
+        event = q.CGEventCreate(None)
+        if not event:
+            raise OSError("Quartz could not read the mouse position")
+        return q.CGEventGetLocation(event)
 
     def _mouse(self, button: str, action: str, point=None, count: int = 1) -> None:
         if self.dry_run:
@@ -215,11 +258,15 @@ class MacOSPlatform:
             "right": ("Right", q.kCGMouseButtonRight),
             "middle": ("Other", q.kCGMouseButtonCenter),
         }[button]
-        kind = q.kCGEventMouseMoved if action == "Moved" else getattr(q, f"kCGEvent{side}Mouse{action}")
+        kind = (
+            q.kCGEventMouseMoved
+            if action == "Moved"
+            else getattr(q, f"kCGEvent{side}Mouse{action}")
+        )
         if point is None:
-            point = q.CGEventGetLocation(q.CGEventCreate(None))
+            point = self._location(q)
         event = q.CGEventCreateMouseEvent(None, kind, point, code)
-        if event is None:
+        if not event:
             raise OSError("Quartz could not create a mouse event")
         if action in ("Down", "Up"):
             q.CGEventSetIntegerValueField(event, q.kCGMouseEventClickState, count)
@@ -253,8 +300,10 @@ class MacOSPlatform:
     def scroll(self, dy: int, dx: int = 0) -> None:
         if not self.dry_run:
             q = self._quartz(post=True)
-            event = q.CGEventCreateScrollWheelEvent(None, q.kCGScrollEventUnitPixel, 2, int(dy), int(dx))
-            if event is None:
+            event = q.CGEventCreateScrollWheelEvent(
+                None, q.kCGScrollEventUnitPixel, 2, int(dy), int(dx)
+            )
+            if not event:
                 raise OSError("Quartz could not create a wheel event")
             q.CGEventPost(q.kCGHIDEventTap, event)
         self._events.append(("scroll", dy, dx))
@@ -277,7 +326,7 @@ class MacOSPlatform:
         if not self.dry_run:
             q = self._quartz(post=True)
             event = q.CGEventCreateKeyboardEvent(None, KEY_CODES[key], down)
-            if event is None:
+            if not event:
                 raise OSError("Quartz could not create a keyboard event")
             q.CGEventSetFlags(event, flags)
             q.CGEventPost(q.kCGHIDEventTap, event)
@@ -294,13 +343,25 @@ class MacOSPlatform:
     def type_text(self, text: str) -> None:
         if not self.dry_run:
             q = self._quartz(post=True)
-            for ch in text:
-                units = len(ch.encode("utf-16-le")) // 2
+            # One event per character can overwhelm the receiving app. Keep each
+            # payload within 20 UTF-16 units and never split a surrogate pair.
+            start = 0
+            while start < len(text):
+                end = start
+                units = 0
+                while end < len(text):
+                    size = 2 if ord(text[end]) > 0xFFFF else 1
+                    if units + size > 20:
+                        break
+                    units += size
+                    end += 1
+                chunk = text[start:end]
+                start = end
                 for down in (True, False):
                     event = q.CGEventCreateKeyboardEvent(None, 0, down)
-                    if event is None:
+                    if not event:
                         raise OSError("Quartz could not create a text event")
-                    q.CGEventKeyboardSetUnicodeString(event, units, ch)
+                    q.CGEventKeyboardSetUnicodeString(event, units, chunk)
                     q.CGEventPost(q.kCGHIDEventTap, event)
         self._events.append(("type_text", text))
 
@@ -331,3 +392,62 @@ class MacOSPlatform:
         self._events.append(("sleep", ms))
         if not self.dry_run and ms > 0:
             time.sleep(ms / 1000.0)
+
+
+class _Observer:
+    def __init__(self, platform, *, window=None):
+        self.platform = platform
+        self.display = platform._display()
+        self.stream = None
+        self.closed = False
+        self.deadline = 0.0
+        self.last = None
+        self._check_access()
+        try:
+            from ._screen import ScreenStream
+        except (ImportError, OSError):
+            if window is not None:
+                raise OSError("Window observation requires ScreenCaptureKit") from None
+            return
+        try:
+            self.stream = ScreenStream(self.display, window=window)
+        except OSError:
+            if window is not None:
+                raise
+            # The single-shot fallback is bound to the same display ID.
+
+    def _check_access(self):
+        if not self.platform._quartz().CGPreflightScreenCaptureAccess():
+            self.close()
+            raise PermissionError("macOS denied Screen Recording access")
+
+    def after_input(self):
+        # A delayed response may be preceded by many identical compositor frames.
+        self.deadline = time.monotonic() + 0.45
+
+    def read(self):
+        import hashlib
+
+        if self.closed:
+            raise OSError("Screen observation closed")
+        if self.stream is not None:
+            self._check_access()
+        if self.platform._display() != self.display:
+            self.close()
+            raise OSError("Display changed. Start a new session.")
+        while True:
+            if self.stream is None:
+                shot = self.platform.screenshot(self.display.id)
+            else:
+                shot = self.stream.read()
+            digest = hashlib.sha256(shot.png).digest()
+            if digest != self.last or time.monotonic() >= self.deadline:
+                self.deadline = 0.0
+                self.last = digest
+                return shot
+
+    def close(self):
+        self.closed = True
+        if self.stream is not None:
+            self.stream.close()
+            self.stream = None

@@ -281,6 +281,33 @@ def test_review_rechecks_visual_target_before_dispatch():
     assert "changed" in s.last_error and not p.events
 
 
+def test_warm_observer_stops_on_hangup_and_never_reads_the_whole_desktop():
+    class Scoped(Frames):
+        closed = False
+
+        def open_observer(self):
+            return self
+
+        def screenshot(self, display_id=""):
+            raise AssertionError("unexpected fallback to desktop")
+
+        def read(self):
+            return Screenshot(self.picture(), png(3))
+
+        def close(self):
+            self.closed = True
+
+    p = Scoped()
+    model = Recorder("inspect", "hangup")
+    s = Session(model, platform=p, vision=True)
+    try:
+        s.send("look", max_steps=2)
+        assert base64.b64decode(model.calls[-1][-1].image) == png(3)
+        assert p.closed
+    finally:
+        s.close()
+
+
 def test_live_approval_requires_an_explicit_yes_and_feedback_reports_effect():
     p = MemoryPlatform(name="linux")
     model = Recorder("click", "circle 80,60,12 red", "click 80,60", "inspect")

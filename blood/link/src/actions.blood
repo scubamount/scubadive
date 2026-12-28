@@ -1,0 +1,141 @@
+namespace link
+
+priv struct Action { priv app: str, priv text: str }
+
+priv fn safe(task: str) -> bool { action_safe(task, false) }
+
+priv fn action_safe(task: str, windows: bool) -> bool {
+    if task.len() > 192 { return false }
+    for c in task.chars() {
+        if c < 32 || (c >= 127 && c <= 159) { return false }
+        if !windows && (c == 0x061c
+            || (c >= 0x200b && c <= 0x200f) || (c >= 0x2028 && c <= 0x202e)
+            || (c >= 0x2060 && c <= 0x206f) || c == 0xfeff) {
+            return false
+        }
+    }
+    true
+}
+
+// Blood's trim_view only recognizes ASCII whitespace. Rust trims Unicode White_Space.
+priv fn action_trim_end(s: str) -> u64 {
+    let end = s.len()
+    while end > 0 {
+        let prev = s.floor_char_boundary(end - 1)
+        if !std.text.is_whitespace(std.text.decode_char(s, prev).c) { break }
+        end = prev
+    }
+    end
+}
+
+priv fn action_bounds(s: str) -> (u64, u64) {
+    let start: u64 = 0
+    let end = action_trim_end(s)
+    while start < end {
+        let d = std.text.decode_char(s, start)
+        if !std.text.is_whitespace(d.c) { break }
+        start += d.len
+    }
+    (start, end)
+}
+
+priv fn lower_trimmed(task: str) -> str {
+    let (start, end) = action_bounds(task)
+    if start == 0 && end == task.len() { return std.text.ascii_lower_str(task) }
+    std.text.ascii_lower_str(task[start..end].clone())
+}
+
+priv fn action_make(verb: str, move app: str) -> Option<Action> {
+    let text = "$verb $app"
+    .Some(Action { app, text })
+}
+
+priv fn action_windows(name: str, focus: bool) -> Option<Action> {
+    let app = match name {
+        "calc" | "calculator" => "Calculator",
+        "notepad" => "Notepad",
+        "explorer" | "file explorer" => "File Explorer",
+        "notepad editor" if focus => return .Some(Action { app: "Notepad", text: "Focus Notepad editor" }),
+        "calculator zero" if focus => return .Some(Action { app: "Calculator", text: "Focus Calculator zero" }),
+        _ => return .None,
+    }
+    action_make(if focus { "Focus" } else { "Open" }, move app)
+}
+
+priv fn action_scroll(direction: str, name: str) -> Option<Action> {
+    let verb = match direction {
+        "scroll up" => "Scroll up in",
+        "scroll down" => "Scroll down in",
+        _ => return .None,
+    }
+    let app = match name {
+        "safari" => "Safari",
+        "chrome" => "Chrome",
+        "finder" => "Finder",
+        "textedit" => "TextEdit",
+        _ => return .None,
+    }
+    action_make(verb, move app)
+}
+
+priv fn action_mac(name: str, focus: bool) -> Option<Action> {
+    // Link rejects every nonempty follow-up, so match the entire remaining name.
+    let (start, end) = action_bounds(name)
+    let app = match name[start..end] {
+        "my browser" | "browser" | "the browser" | "default browser" | "my default browser"
+            | "the default browser" | "my web browser" | "web browser" => "Browser",
+        "chrome" | "google chrome" => "Chrome",
+        "safari" => "Safari",
+        "finder" => "Finder",
+        "notes" => "Notes",
+        "calendar" => "Calendar",
+        "mail" => "Mail",
+        "calculator" => "Calculator",
+        "text edit" | "textedit" => "TextEdit",
+        _ => return .None,
+    }
+    action_make(if focus { "Focus" } else { "Open" }, move app)
+}
+
+priv fn action_launch(name: str) -> Option<Action> {
+    for suffix in [" and bring to front", " and bring it to front", " and bring to the front", " and bring it to the front"] {
+        if name.ends_with(suffix) { return action_mac(name[..name.len() - suffix.len()], false) }
+    }
+    action_mac(name, false)
+}
+
+priv fn direct(task: str, windows: bool) -> Option<Action> {
+    if !action_safe(task, windows) { return .None }
+    action_parse(lower_trimmed(task), windows)
+}
+
+priv fn action_parse(lower: str, windows: bool) -> Option<Action> {
+    if !windows {
+        let at = lower.find(" in ") ?? lower.len()
+        if at < lower.len() {
+            return action_scroll(lower[..at], lower[at + 4..])
+        }
+    }
+    let end = lower.len()
+    while end > 0 && (lower.byte(end - 1) == '.' || lower.byte(end - 1) == '!') { end -= 1 }
+    if !windows { end = action_trim_end(lower[..end]) }
+    let head = lower[..end]
+    let start: u64 = if head.starts_with("please ") { 7 } else { 0 }
+    let command = head[start..]
+    if !windows && command.starts_with("bring ") {
+        let name = command[6..]
+        for suffix in [" to front", " to the front"] {
+            if name.ends_with(suffix) { return action_mac(name[..name.len() - suffix.len()], true) }
+        }
+        return .None
+    }
+    let (offset, focus): (u64, bool) = if command.starts_with("open ") { (5, false) }
+        else if command.starts_with("launch ") { (7, false) }
+        else if command.starts_with("focus ") { (6, true) }
+        else if command.starts_with("switch to ") { (10, true) }
+        else { return .None }
+    let name = command[offset..]
+    if windows { action_windows(name, focus) }
+    else if focus { action_mac(name, true) }
+    else { action_launch(name) }
+}

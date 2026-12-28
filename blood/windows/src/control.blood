@@ -1,0 +1,72 @@
+namespace linkwin
+
+priv fn editor_class(name: str) -> bool {
+    std.text.eq_ignore_ascii_case(name, "edit") || std.text.eq_ignore_ascii_case(name, "richeditd2dpt") ||
+        std.text.eq_ignore_ascii_case(name, "richedit20w") || std.text.eq_ignore_ascii_case(name, "richedit50w")
+}
+
+priv fn editor(root: u64) -> u64 needs { Win } {
+    let handles = Vec.filled<u64>(4096, 0)
+    let n = Win.enumerate(root, mut handles)
+    if n < 0 { return 0 }
+    let found: u64 = 0
+    for i in 0..n.to_u64() {
+        let hwnd = handles[i]
+        let .Some(name) = class_name(hwnd) else { return 0 }
+        if !editor_class(name) { continue }
+        if found != 0 || (std.text.eq_ignore_ascii_case(name, "edit") && Win.child_id(hwnd) != 15) { return 0 }
+        found = hwnd
+    }
+    if found == 0 || Win.child(root, found) == 0 || Win.visible(found) == 0 || Win.enabled(found) == 0 { return 0 }
+    found
+}
+
+priv fn matches_control(element: u64, verb: Verb, owner: u32) -> bool needs { Win } {
+    let p = Properties {}
+    if Win.properties(element, mut p) == 0 || !eligible(verb, p.pid, owner, p.kind, p.offscreen, p.password, p.enabled, p.focusable) { return false }
+    let buf = Vec.filled<u16>(256, 0)
+    let n = Win.identifier(element, if verb == .Editor { 1 } else { 0 }, mut buf)
+    if n <= 0 || n >= 256 { return false }
+    let .Ok(name) = try std.sys.utf16_slice_to_utf8(buf[0..n.to_u64()]) else { return false }
+    if verb == .Editor { editor_class(name) } else { name == "num0Button" }
+}
+
+// Each successful lookup returns one owned interface. Compare before release;
+// an AutomationId alone cannot identify the control across the approval gap.
+priv fn resolve(api: u64, w: Window, verb: Verb) -> u64 needs { Win } {
+    if Win.front() != w.hwnd { return 0 }
+    let root = Win.element(api, w.hwnd)
+    if root == 0 { return 0 }
+    defer Win.release(root)
+    let props = Properties {}
+    if Win.properties(root, mut props) == 0 || props.pid != w.pid { return 0 }
+    let item = Handle {}
+    if verb == .Editor {
+        let child = editor(w.hwnd)
+        if child == 0 { return 0 }
+        item.value = Win.element(api, child)
+    } else if verb == .Zero {
+        if Win.descendants(api, root, std.sys.utf8_to_utf16_nul("num0Button"), mut item) != 1 { return 0 }
+    }
+    if item.value == 0 { return 0 }
+    if !matches_control(item.value, verb, w.pid) {
+        Win.release(item.value)
+        return 0
+    }
+    item.value
+}
+
+priv fn same_control(api: u64, item: u64, w: Window, verb: Verb) -> bool needs { Win } {
+    let fresh = resolve(api, w, verb)
+    if fresh == 0 { return false }
+    defer Win.release(fresh)
+    Win.same(api, item, fresh) != 0 && Win.front() == w.hwnd
+}
+
+priv fn focus_control(api: u64, item: u64) -> bool needs { Win } {
+    if Win.focus_control(item) == 0 { return false }
+    let current = Win.focused(api)
+    if current == 0 { return false }
+    defer Win.release(current)
+    Win.same(api, item, current) != 0 && Win.has_focus(item) != 0
+}

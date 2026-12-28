@@ -20,8 +20,6 @@ import json
 import os
 import subprocess
 import tempfile
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional, Protocol
 
@@ -131,6 +129,9 @@ class OpenAICompatibleModel(ChatModel):
         return base + "/chat/completions"
 
     def complete(self, messages: list[ChatMessage], **kwargs: Any) -> str:
+        import urllib.error
+        import urllib.request
+
         body: dict[str, Any] = {
             "model": self.spec.model or kwargs.get("model") or self.spec.id,
             "messages": _messages_to_openai(messages),
@@ -209,7 +210,9 @@ class CommandModel(ChatModel):
                     input=payload.encode("utf-8"),
                     capture_output=True,
                     env=env,
-                    timeout=float(kwargs.get("timeout") or self.spec.extra.get("timeout") or 120),
+                    timeout=float(
+                        kwargs.get("timeout") or self.spec.extra.get("timeout") or 120
+                    ),
                     check=False,
                 )
             except subprocess.TimeoutExpired:

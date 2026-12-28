@@ -1,27 +1,77 @@
-<a href="https://scubamount.github.io/scubadive/"><img src="docs/brand/github-header.png" width="1280" alt="Scubadive. Give your AI a desktop."></a>
+<a href="https://scubamount.github.io/scubadive/"><img src="docs/brand/scubadive.png" width="1280" alt="Scubadive: Give your AI a desktop. A pointer selects a document in a file window."></a>
 
 # Scubadive
 
-**Give your AI a desktop.** Connect your own model to the screen, mouse and keyboard through Python. It can use the same menus and dialogs you do, even when an app has no API.
+**Give your AI a desktop.** Connect your own model to the screen, mouse and keyboard with the [Python controller](#install-the-python-controller). It can use the same menus and dialogs you do, even when an app has no API.
 
 [Follow a PDF export from File to Documents](#try-the-export-walkthrough), then try the chart guide or test what happens when you cancel. The walkthrough simulates the desktop. It never opens your files or calls a model.
 
+**Scubadive Link** is the default build. Use the Mac app or `scubadive-link`
+to plan named actions for another Mac or Windows PC. The person at the
+destination can decline each action. Only a connection check skips approval.
+Link does not transfer screenshots, file contents or arbitrary commands.
+
+## Build and install Link
+
+On Apple silicon with macOS 15 or later, install [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23),
+Clang 16 or newer and the Xcode command line tools. The first build needs
+the locked Blood UI packages cached or available to download. From the repo root:
+
+```sh
+make
+make install PREFIX="$HOME"
+"$HOME/bin/scubadive-link" --plan windows:desk --check 'Open Notepad'
+```
+
+This prints a plan without making a connection. The app is in
+`~/Applications/Scubadive-Link.app`. Keep it there for SSH pairing.
+The CLI links to the signed helper inside the app. Neither needs Python.
+Installation refuses to replace an existing app or command.
+
+- `make build` is the same as `make`. `make cli` builds only `blood/build/link`.
+- `make check-blood` checks the native build, policy tests and packaged command offline. `make check-plan` exercises just the portable planner and Windows inspector.
+- `make package` creates `blood/build/Scubadive-Link-macos-arm64.zip` with the app and command. The app is ad hoc signed, not notarized.
+- `make windows` stages the [Windows x64 build](blood/windows/README.md#build-the-windows-pair). Finish it on Windows with VS 2022 and the Windows SDK.
+
+See the [Link guide](blood/README.md) for staging with `DESTDIR`, connection
+setup and the [routing comparison](blood/README.md#speed-and-safety), including
+a Windows regression. Live consent and desktop effects still need a two-person check.
+
+## Python desktop controller
+
+The `scubadive` command controls the local desktop. It does not install or run Link.
+
 [Project site](https://scubamount.github.io/scubadive/) · [Command language](llm-wiki/command-language.md) · [Python and HTTP examples](llm-wiki/recipes.md)
 
-## Install
+### Install the Python controller
 
-Scubadive needs Python 3.11 or newer and nothing else.
+The core needs Python 3.11 or newer and nothing else. For warm Mac sessions,
+install from source. The released `scubadive-0.2.0.pyz` predates that option.
 
 | Route | Command |
 | --- | --- |
 | One file, no install | Download `scubadive-VERSION.pyz` from the [latest release](https://github.com/scubamount/scubadive/releases/latest), then `python3 scubadive-VERSION.pyz doctor` |
 | pipx or uv | `pipx install git+https://github.com/scubamount/scubadive` or `uv tool install git+https://github.com/scubamount/scubadive` |
 | From a checkout | `python3 -m pip install .` |
+| Keep a vision session open on macOS 14 or later | From a checkout, install the `macos` extra with `python3 -m pip install '.[macos]'` |
 
-For live input on macOS, add the Quartz bindings: install
-`'scubadive[macos] @ git+https://github.com/scubamount/scubadive'` with pipx or uv,
-or `'.[macos]'` from a checkout. The single file needs `pyobjc-framework-Quartz`
-in the Python that runs it.
+For a new Mac checkout, use a virtual environment so pip leaves the system
+Python alone:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install .
+```
+
+The source build calls macOS directly for the mouse, keyboard and display.
+On older Macs or without the `macos` extra, it takes a new screenshot with
+`screencapture` for each look. For the image clipboard or a missing Quartz
+binding, use `python3 -m pip install '.[macos]'`. With pipx or uv, install
+`'scubadive[macos] @ git+https://github.com/scubamount/scubadive'`.
+For a downloaded `.pyz`, install `pyobjc-framework-Quartz` in the Python
+that runs it. If uv says its bin directory is not on your PATH, use the
+full path it printed.
 
 Then ask your machine what it is missing:
 
@@ -31,6 +81,34 @@ scubadive doctor
 
 `doctor` names each helper that live input and capture need on this platform,
 says whether it is installed, and prints the fix. It sends no input.
+
+### Mac permissions
+
+Open **System Settings > Privacy & Security**. Allow the terminal or app
+that starts Scubadive under **Accessibility** for mouse and keyboard input,
+and **Screen & System Audio Recording** (called **Screen Recording** on
+older systems) for screenshots. Reopen the terminal and run `scubadive doctor`
+again. It checks existing permissions without requesting them.
+
+Without Accessibility, macOS refuses clicks and typing. Without Screen
+Recording, capture fails before a picture goes to the model. You can
+rehearse in memory without either permission. `run --vision` sends the
+whole display, so close private windows before using it.
+
+On macOS 14 or later, run `python3 -m pip install '.[macos]'` and configure
+a vision model. Use `scubadive run --vision` without a prompt to keep one
+session open. Add `--live` to review and send real input. The
+first look starts a ScreenCaptureKit stream. It keeps the latest display
+image in memory until `:quit`, hangup or session close. After a live click,
+the next look waits for changed pixels or up to 450 ms of quiet. A change
+does not prove that the intended action succeeded. Review still checks
+the picture again before sending input. A separate `exec` command still starts a new process.
+
+On one Mac with our own 320 × 90 point test panel, a warm session took
+**34 ms to read the digits, 31 ms to deliver a reviewed click and 108 ms
+for the full look, click and read-back loop**. These are separate medians
+from seven runs with local Tesseract, after warm-up. They exclude model
+thinking time. The test watched just the panel, not the whole display.
 
 ### Linux setup
 
@@ -58,8 +136,7 @@ at the desktop origin.
 
 ## Try the export walkthrough
 
-![Scubadive highlights Export in a simulated report editor. Beside it, an orange sun melts into the sea over the words Give your AI a desktop.](site/assets/og-card.png)
-
+![Scubadive: Give your AI a desktop. A pointer selects a document in a file window.](site/dist/assets/og-card.png)
 Open [the local site](site/dist/index.html) in a browser. The desktop cycles
 through an export, a guide to the chart tool and a test of the Cancel button.
 Choose **Pause** to inspect a step. With reduced motion enabled, choose **Play**
@@ -134,13 +211,12 @@ Only the `--record` file omits prompts, typed content, coordinates and images.
 The terminal, HTTP results, events and optional `--persist` history can contain
 private text. See [review limits](llm-wiki/recipes.md).
 
-## Development
+## Python and site development
 
-To reuse the four scroll scenes as a 12-second [HyperFrames composition](https://hyperframes.heygen.com/developers/overview),
+The site plays the walkthrough offline. For the original 12-second
+[HyperFrames composition](https://hyperframes.heygen.com/developers/overview),
 run `python3 tools/export_walkthrough.py export.html` with a new output path.
-The HTML embeds the illustrations and fonts. Preview it in a browser or load it
-in a HyperFrames host with the runtime enabled to seek between scenes. The
-site uses native scrolling and needs no player or network request for playback.
+It uses the same four steps and embeds the original illustrations and fonts.
 
 Install `pytest` for tests. The Python core uses the standard library. Native
 input and capture have separate dependencies.
@@ -156,7 +232,12 @@ After changing the source or guides, run both generators without `--check`,
 wiki first. The [wiki index](llm-wiki/index.md) links to the generated CLI,
 configuration, error, event, schema and test references.
 
-### Releasing
+Keep `site/dist/assets` in place when rebuilding the pages. The site check
+verifies the finished files and README picture against [SHA256SUMS](site/SHA256SUMS).
+If a file differs, restore it from the same revision. The older `site/assets`
+files are for the original walkthrough export, not the current Pages site.
+
+### Releasing the Python controller
 
 1. Set the same version in `pyproject.toml` and `scubadive/__init__.py`, and
    add a `## VERSION` section to [CHANGELOG.md](CHANGELOG.md).
@@ -169,7 +250,7 @@ download with `gh attestation verify FILE --repo scubamount/scubadive`. PyPI
 publishing runs only when the repository variable `PUBLISH_PYPI` is `true` and
 PyPI trusted publishing is configured for the `pypi` environment.
 
-## Origins and scope
+## Python controller origins and scope
 
 Scubadive is a clean-room Python implementation of a desktop command language.
 The [research notes](FINDINGS.md) and [evidence](rea-evidence/) describe the
@@ -179,6 +260,6 @@ microphone, WebRTC session, sign-in or remote pairing.
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). The files listed in [`flame-carbon.json`](flame-carbon.json)
-come from Scuba Labs under Apache-2.0, and the fonts of the site are under the OFL.
-See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+The code is open under the [MIT License](LICENSE).
+The Scuba Labs name, signs, pictures, films and design are not part of that license.
+See [third-party notices](THIRD_PARTY_NOTICES.md) for the fonts and previously released files.

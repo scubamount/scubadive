@@ -1,5 +1,9 @@
 # Design: a night dive down the page
 
+This describes the earlier Flame Carbon 1.1.0 edition in `site/assets`.
+The current [site](site/dist/index.html) uses finished assets in `site/dist/assets`.
+See [third-party notices](THIRD_PARTY_NOTICES.md) for the terms of each edition.
+
 This is the design of the project site under `site/`, built by
 `tools/build_site.py`. The headline is “Give your AI a desktop.” The
 illustration answers why: export a report, find a tool without clicking, or

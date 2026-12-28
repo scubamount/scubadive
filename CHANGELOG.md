@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+- On macOS 14 or later, install the `macos` extra to keep a screen capture
+  session open between looks. The platform guide now links to Mac permissions.
+- Invalid model lists, missing model IDs and out-of-range ports now give
+  a short error instead of a traceback.
+- `--port 0` picks a free port and prints the address to use.
+
 ## 0.2.0
 
 Cross-platform fixes found in live runs on Windows 11, KDE Plasma Wayland and

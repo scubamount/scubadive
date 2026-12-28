@@ -29,11 +29,16 @@ def run(monkeypatch):
 
 @pytest.mark.parametrize("name", ["linux", "macos", "windows", "wsl"])
 def test_explicit_dry_run_never_probes_or_dispatches(name, run, monkeypatch):
-    monkeypatch.setattr(shutil, "which", Mock(side_effect=AssertionError("tool lookup")))
+    monkeypatch.setattr(
+        shutil, "which", Mock(side_effect=AssertionError("tool lookup"))
+    )
     monkeypatch.setitem(sys.modules, "Quartz", None)
     platform = get_platform(name, dry_run=True)
     executor = DesktopExecutor(platform)
-    commands = [parse_command(c) for c in ("click 4,9", "press ctrl+k", "text Hello!", "scroll 20,-10")]
+    commands = [
+        parse_command(c)
+        for c in ("click 4,9", "press ctrl+k", "text Hello!", "scroll 20,-10")
+    ]
     results = executor.execute_reply(commands, platform.picture())
     assert len(results) == len(commands) and all(r.ok for r in results)
     assert (platform.pointer().x, platform.pointer().y) == (4, 9)
@@ -42,8 +47,16 @@ def test_explicit_dry_run_never_probes_or_dispatches(name, run, monkeypatch):
     run.assert_not_called()
 
 
-@pytest.mark.parametrize("method,args", [("move_to", (1, 2)), ("click", ()), ("key_down", ("k",)),
-                                          ("type_text", ("hi",)), ("set_clipboard", ("hi",))])
+@pytest.mark.parametrize(
+    "method,args",
+    [
+        ("move_to", (1, 2)),
+        ("click", ()),
+        ("key_down", ("k",)),
+        ("type_text", ("hi",)),
+        ("set_clipboard", ("hi",)),
+    ],
+)
 def test_linux_requires_session_helper_and_zero_exit(method, args, run, monkeypatch):
     run.return_value = subprocess.CompletedProcess([], 7, b"", b"sensitive")
     with pytest.raises(OSError, match="7") as error:
@@ -63,8 +76,10 @@ def test_x11_uses_only_x11_tools_and_both_scroll_axes(run):
     commands = [call.args[0] for call in run.call_args_list]
     assert commands[0][0] == "xdotool" and commands[0][-1] == "3"
     assert commands[1][-2:] == ["--", "--literal 'A$é"]
-    assert commands[2:4] == [["xdotool", "click", "--repeat", "2", "5"],
-                             ["xdotool", "click", "--repeat", "1", "7"]]
+    assert commands[2:4] == [
+        ["xdotool", "click", "--repeat", "2", "5"],
+        ["xdotool", "click", "--repeat", "1", "7"],
+    ]
     assert commands[4][0] == "xclip"
     assert run.call_args.kwargs["input"] == b"text"
 
@@ -78,8 +93,10 @@ def test_wayland_never_uses_xwayland_or_guesses_an_unknown_key(run, monkeypatch)
     p.mouse_down("right")
     p.mouse_up("right")
     assert [call.args[0] for call in run.call_args_list] == [
-        ["ydotool", "key", "29:1", "37:1"], ["ydotool", "key", "37:0", "29:0"],
-        ["ydotool", "click", "0x41"], ["ydotool", "click", "0x81"],
+        ["ydotool", "key", "29:1", "37:1"],
+        ["ydotool", "key", "37:0", "29:0"],
+        ["ydotool", "click", "0x41"],
+        ["ydotool", "click", "0x81"],
     ]
     with pytest.raises(ValueError):
         p.key_down("ä")
@@ -105,20 +122,34 @@ def test_headless_linux_cannot_dispatch(run, monkeypatch):
 
 def png(width, height):
     def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        return (
+            struct.pack(">I", len(data))
+            + kind
+            + data
+            + struct.pack(">I", zlib.crc32(kind + data))
+        )
 
     header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
     pixels = (b"\0" + b"\xff\x00\x00" * width) * height
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
-            + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", header)
+        + chunk(b"IDAT", zlib.compress(pixels))
+        + chunk(b"IEND", b"")
+    )
 
 
 def x11_capture(run, data, status=0):
     def helper(args, **kwargs):
         if args[0] == "xrandr":
-            return subprocess.CompletedProcess(args, 0, b"Screen 0: minimum 1 x 1, current 80 x 60, maximum 80 x 60\n"
-                                                        b"default connected primary 80x60+0+0")
+            return subprocess.CompletedProcess(
+                args,
+                0,
+                b"Screen 0: minimum 1 x 1, current 80 x 60, maximum 80 x 60\n"
+                b"default connected primary 80x60+0+0",
+            )
         return subprocess.CompletedProcess(args, status, data)
+
     run.side_effect = helper
 
 
@@ -136,15 +167,25 @@ def test_x11_capture_with_grim_installed_and_exact_crop(run):
     assert "7x9+2+4" in run.call_args.args[0]
 
 
-@pytest.mark.parametrize("data,status", [(b"", 0), (b"not a png", 0), (png(80, 60)[:-6], 0),
-                                         (png(80, 60), 3), (png(9, 8), 0)])
+@pytest.mark.parametrize(
+    "data,status",
+    [
+        (b"", 0),
+        (b"not a png", 0),
+        (png(80, 60)[:-6], 0),
+        (png(80, 60), 3),
+        (png(9, 8), 0),
+    ],
+)
 def test_x11_rejects_invalid_capture(run, data, status):
     x11_capture(run, data, status)
     with pytest.raises((OSError, ValueError)):
         get_platform("linux").screenshot()
 
 
-@pytest.mark.parametrize("region", [(-1, 0, 1, 1), (4, 8, 0, 3), (80, 5, 4, 1), (1.5, 0, 1, 1)])
+@pytest.mark.parametrize(
+    "region", [(-1, 0, 1, 1), (4, 8, 0, 3), (80, 5, 4, 1), (1.5, 0, 1, 1)]
+)
 def test_invalid_region_never_launches_capture(run, region):
     x11_capture(run, png(80, 60))
     with pytest.raises(ValueError):
@@ -155,8 +196,10 @@ def test_invalid_region_never_launches_capture(run, region):
 def test_hyprland_scales_points_and_offsets_crop(run, monkeypatch):
     monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
     monitors = b'[{"name":"DP-1","x":-80,"y":10,"width":160,"height":120,"scale":2}]'
-    run.side_effect = [subprocess.CompletedProcess([], 0, monitors),
-                       subprocess.CompletedProcess([], 0, png(7, 9))]
+    run.side_effect = [
+        subprocess.CompletedProcess([], 0, monitors),
+        subprocess.CompletedProcess([], 0, png(7, 9)),
+    ]
     crop = get_platform("linux").screenshot_region((2, 4, 7, 9))
     assert crop.picture == Picture(7, 9) and crop.display_id == "DP-1"
     assert run.call_args.args[0] == ["grim", "-s", "1", "-g", "-78,14 7x9", "-"]
@@ -165,6 +208,7 @@ def test_hyprland_scales_points_and_offsets_crop(run, monkeypatch):
 def test_hyprland_pointer_and_moves_use_same_picture_origin(run, monkeypatch):
     monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
     monitors = b'[{"name":"DP-1","x":-80,"y":10,"width":160,"height":120,"scale":2}]'
+
     def helper(args, **kwargs):
         if "monitors" in args:
             stdout = monitors
@@ -173,6 +217,7 @@ def test_hyprland_pointer_and_moves_use_same_picture_origin(run, monkeypatch):
         else:
             stdout = b"ok"
         return subprocess.CompletedProcess([], 0, stdout)
+
     run.side_effect = helper
     p = get_platform("linux")
     ptr = p.pointer()
@@ -195,6 +240,7 @@ def test_linux_image_clipboard_must_accept_the_png(run):
 
 @pytest.fixture
 def quartz(monkeypatch):
+    monkeypatch.setitem(sys.modules, "scubadive.platforms._coregraphics", None)
     q = Mock()
     monkeypatch.setitem(sys.modules, "Quartz", q)
     q.CGPreflightPostEventAccess.return_value = True
@@ -209,13 +255,43 @@ def quartz(monkeypatch):
     return q
 
 
-@pytest.mark.parametrize("method,args", [("move_to", (1, 2)), ("mouse_down", ()), ("click", ()),
-                                          ("scroll", (44,)), ("key_down", ("k",)), ("type_text", ("Hi",)),
-                                          ("screenshot", ())])
+@pytest.mark.parametrize(
+    "method,args",
+    [
+        ("move_to", (1, 2)),
+        ("mouse_down", ()),
+        ("click", ()),
+        ("scroll", (44,)),
+        ("key_down", ("k",)),
+        ("type_text", ("Hi",)),
+        ("screenshot", ()),
+    ],
+)
 def test_macos_requires_quartz(method, args, run, monkeypatch):
+    monkeypatch.setitem(sys.modules, "scubadive.platforms._coregraphics", None)
     monkeypatch.setitem(sys.modules, "Quartz", None)
     with pytest.raises(OSError, match="Quartz"):
         getattr(get_platform("macos"), method)(*args)
+    run.assert_not_called()
+
+
+@pytest.mark.parametrize("post,capture", [(False, True), (True, False), (False, False)])
+def test_macos_doctor_names_denied_operations(
+    post, capture, quartz, run, monkeypatch, capsys
+):
+    import json
+    from scubadive import doctor
+
+    monkeypatch.setattr(doctor, "detect_platform", lambda: "macos")
+    quartz.CGPreflightPostEventAccess.return_value = post
+    quartz.CGPreflightScreenCaptureAccess.return_value = capture
+    assert doctor.run(as_json=True) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert not report["ready"]
+    checks = {c["name"]: c for c in report["checks"]}
+    assert checks["Accessibility"]["ok"] is post
+    assert checks["Screen Recording"]["ok"] is capture
+    quartz.CGEventPost.assert_not_called()
     run.assert_not_called()
 
 
@@ -237,8 +313,11 @@ def test_macos_right_drag_and_unicode_key_flags(quartz, run):
     p.move_to(8, 9)
     p.mouse_up("right")
     events = [call.args for call in quartz.CGEventCreateMouseEvent.call_args_list]
-    assert [e[1] for e in events] == [quartz.kCGEventRightMouseDown, quartz.kCGEventRightMouseDragged,
-                                      quartz.kCGEventRightMouseUp]
+    assert [e[1] for e in events] == [
+        quartz.kCGEventRightMouseDown,
+        quartz.kCGEventRightMouseDragged,
+        quartz.kCGEventRightMouseUp,
+    ]
     assert all(e[-1] == quartz.kCGMouseButtonRight for e in events)
     p.key_down("ctrl")
     p.key_down("k")
@@ -252,16 +331,32 @@ def test_macos_right_drag_and_unicode_key_flags(quartz, run):
     assert quartz.CGEventKeyboardSetUnicodeString.call_args.args[-2:] == (2, "🎈")
 
 
+def test_macos_text_preserves_surrogate_pairs_at_the_payload_boundary(quartz):
+    text = "a" * 19 + "\U0001f388" + "é" * 20
+    get_platform("macos").type_text(text)
+    events = [
+        call.args[1:] for call in quartz.CGEventKeyboardSetUnicodeString.call_args_list
+    ]
+    assert events[::2] == events[1::2]
+    assert "".join(chunk for _, chunk in events[::2]) == text
+    for units, chunk in events:
+        assert len(chunk.encode("utf-16-le")) == 2 * units <= 40
+
+
 def test_macos_retina_capture_uses_point_rect_and_validates_pixel_size(quartz, run):
     data = png(160, 120)
+
     def save(args, **kwargs):
         if args[-1].endswith(".png"):
             Path(args[-1]).write_bytes(data)
         return subprocess.CompletedProcess(args, 0, b"not the screenshot")
+
     run.side_effect = save
     p = get_platform("macos")
     shot = p.screenshot()
-    assert shot.picture == Picture(80, 60) and shot.png == data and shot.display_id == "42"
+    assert (
+        shot.picture == Picture(80, 60) and shot.png == data and shot.display_id == "42"
+    )
     with pytest.raises(ValueError, match="dimensions"):
         p.screenshot_region((2, 4, 7, 9))
     data = png(14, 18)
@@ -269,6 +364,30 @@ def test_macos_retina_capture_uses_point_rect_and_validates_pixel_size(quartz, r
     assert crop.picture == Picture(7, 9) and crop.png == data
     assert "-R2,4,7,9" in run.call_args.args[0]
     assert not Path(run.call_args.args[0][-1]).exists()
+
+
+def test_macos_display_session_without_screenkit_uses_screencapture(
+    quartz, run, monkeypatch
+):
+    monkeypatch.setitem(sys.modules, "scubadive.platforms._screen", None)
+    image = png(160, 120)
+
+    def capture(args, **kwargs):
+        assert args[:-1] == ["screencapture", "-x", "-t", "png", "-R0,0,80,60"]
+        Path(args[-1]).write_bytes(image)
+        return subprocess.CompletedProcess(args, 0, b"")
+
+    run.side_effect = capture
+    observer = get_platform("macos").open_observer()
+    try:
+        shot = observer.read()
+        assert shot.display_id == "42" and shot.png == image
+        quartz.CGPreflightScreenCaptureAccess.return_value = False
+        with pytest.raises(PermissionError):
+            observer.read()
+        run.assert_called_once()
+    finally:
+        observer.close()
 
 
 def test_macos_rejects_capture_and_clipboard_helper_failures(quartz, run):
@@ -293,15 +412,29 @@ def test_macos_image_clipboard_is_typed_and_checked(quartz, run, monkeypatch):
         p.set_clipboard_image(shot)
     board.setData_forType_.return_value = True
     p.set_clipboard_image(shot)
-    assert board.setData_forType_.call_args.args == (shot.png, appkit.NSPasteboardTypePNG)
+    assert board.setData_forType_.call_args.args == (
+        shot.png,
+        appkit.NSPasteboardTypePNG,
+    )
     run.assert_not_called()
 
 
 @pytest.mark.parametrize("name", ["windows", "wsl"])
-@pytest.mark.parametrize("method,args", [("click", ()), ("move_to", (4, 5)), ("scroll", (10,)),
-                                          ("key_down", ("a",)), ("type_text", ("test",)),
-                                          ("set_clipboard", ("text",)), ("screenshot", ())])
-def test_windows_propagates_missing_or_failed_bridge(name, method, args, run, monkeypatch):
+@pytest.mark.parametrize(
+    "method,args",
+    [
+        ("click", ()),
+        ("move_to", (4, 5)),
+        ("scroll", (10,)),
+        ("key_down", ("a",)),
+        ("type_text", ("test",)),
+        ("set_clipboard", ("text",)),
+        ("screenshot", ()),
+    ],
+)
+def test_windows_propagates_missing_or_failed_bridge(
+    name, method, args, run, monkeypatch
+):
     run.return_value = subprocess.CompletedProcess([], 11, b"", b"sensitive")
     with pytest.raises(OSError, match="11") as error:
         getattr(get_platform(name), method)(*args)
@@ -356,7 +489,11 @@ def test_windows_scroll_and_cursor_use_signed_virtual_coordinates(name, run):
 def test_windows_screenshot_virtual_origin_and_region(name, run):
     p = get_platform(name)
     bounds = subprocess.CompletedProcess([], 0, b"-80 -5 120 60")
-    run.side_effect = [bounds, bounds, subprocess.CompletedProcess([], 0, base64.b64encode(png(7, 9)))]
+    run.side_effect = [
+        bounds,
+        bounds,
+        subprocess.CompletedProcess([], 0, base64.b64encode(png(7, 9))),
+    ]
     display = p.displays()[0]
     assert (display.x, display.y, display.width, display.height) == (-80, -5, 120, 60)
     crop = p.screenshot_region((2, 4, 7, 9))
@@ -366,7 +503,10 @@ def test_windows_screenshot_virtual_origin_and_region(name, run):
     run.side_effect = [bounds, subprocess.CompletedProcess([], 0, b"invalid")]
     with pytest.raises(ValueError):
         p.screenshot()
-    run.side_effect = [bounds, subprocess.CompletedProcess([], 0, base64.b64encode(png(120, 60)))]
+    run.side_effect = [
+        bounds,
+        subprocess.CompletedProcess([], 0, base64.b64encode(png(120, 60))),
+    ]
     with pytest.raises(ValueError, match="dimensions"):
         p.screenshot_region((2, 4, 7, 9))
 
@@ -376,7 +516,9 @@ def test_absent_region_cannot_expand_to_full_capture(name, run, quartz, monkeypa
     from scubadive.platforms import DisplayInfo
 
     platform = get_platform(name)
-    monkeypatch.setattr(platform, "displays", lambda: [DisplayInfo("42", 0, 0, 80, 60, True)])
+    monkeypatch.setattr(
+        platform, "displays", lambda: [DisplayInfo("42", 0, 0, 80, 60, True)]
+    )
     with pytest.raises(ValueError, match="region"):
         platform.screenshot_region(None)
     run.assert_not_called()
@@ -390,7 +532,9 @@ def test_png_with_valid_checksums_but_invalid_pixel_data_is_rejected(run, monkey
 
 
 def test_x11_scrot_uses_private_path_and_point_geometry(run, monkeypatch):
-    monkeypatch.setattr(shutil, "which", lambda tool: tool if tool in ("xrandr", "scrot") else None)
+    monkeypatch.setattr(
+        shutil, "which", lambda tool: tool if tool in ("xrandr", "scrot") else None
+    )
 
     def helper(args, **kwargs):
         if args[0] == "xrandr":
@@ -408,7 +552,9 @@ def test_x11_scrot_uses_private_path_and_point_geometry(run, monkeypatch):
 
 
 def test_x11_does_not_expose_literal_text_on_timeout(run):
-    run.side_effect = subprocess.TimeoutExpired(["xdotool", "type", "private literal"], 10)
+    run.side_effect = subprocess.TimeoutExpired(
+        ["xdotool", "type", "private literal"], 10
+    )
     with pytest.raises(OSError, match="timed out") as error:
         get_platform("linux").type_text("private literal")
     assert error.value.__cause__ is None

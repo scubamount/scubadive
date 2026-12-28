@@ -1,0 +1,16 @@
+namespace preview
+
+priv fn feedback(reason: str) -> str {
+    match reason {
+        "unsafe_input" => "Use one line of visible text, up to 192 bytes.",
+        "negated" => "This sounds like a request not to act.",
+        "compound" => "Write one action at a time.",
+        "conflict" => "More than one app matches. Name just one.",
+        "action" => "Try Open or Focus with a supported app name.",
+        "unsupported_input" => "Describe the task using English words and spaces.",
+        "unsupported_platform" => "That app is not available for this platform.",
+        "out_of_scope" => "Link only handles supported desktop actions.",
+        "low_confidence" => "No clear match. Try naming the app.",
+        _ => "No matching action. Try an example above.",
+    }
+}

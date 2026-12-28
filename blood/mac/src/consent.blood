@@ -1,0 +1,105 @@
+namespace mac
+
+pub linear struct Approval {
+    priv plan: Plan
+    priv identity: Identity
+    priv process: Option<Ref>
+    priv document: Option<Document>
+    priv deadline: u64
+    priv uid: u64
+}
+
+priv fn valid_source(source: str) -> bool {
+    if source.is_empty() || source.len() > 64 { return false }
+    for c in source.chars() {
+        if !(c >= '0' && c <= '9') && !(c >= 'A' && c <= 'Z') && !(c >= 'a' && c <= 'z') && c != ':' && c != '.' && c != '-' && c != '_' && c != '%' { return false }
+    }
+    true
+}
+
+priv fn response(error: i32, button: u64, time: u64, deadline: u64) -> Result<(), str> {
+    if time >= deadline { return .Err("EXPIRED") }
+    if error != 0 { return .Err("UNAVAILABLE") }
+    if button != 1 { return .Err("DENIED") }
+    .Ok(())
+}
+
+priv fn prompt(message: str, deadline: u64) -> Result<(), str> needs { Mac } {
+    let .Some(title) = cf("Scubadive Link: allow this action on this Mac?") else { return .Err("UNAVAILABLE") }
+    defer Native.release(title)
+    let .Some(body) = cf(message) else { return .Err("UNAVAILABLE") }
+    defer Native.release(body)
+    let .Some(deny) = cf("Deny") else { return .Err("UNAVAILABLE") }
+    defer Native.release(deny)
+    let .Some(allow) = cf("Allow once") else { return .Err("UNAVAILABLE") }
+    defer Native.release(allow)
+    let reply = Slot { raw: std.u64.MAX }
+    let time = now()
+    if time >= deadline { return .Err("EXPIRED") }
+    let error = Native.alert((deadline - time).to_f64() / 1000.0, 1, .None, .None, .None, title, body, deny, allow, .None, mut reply)
+    response(error, reply.raw, now(), deadline)
+}
+
+pub fn review(action: str, source: str, timeout_ms: u64) -> Result<Approval, str> needs { Mac } {
+    let deadline = now() + std.num.min(timeout_ms, 30000)
+    let .Some(plan) = parse(action) else { return .Err("INVALID") }
+    if !valid_source(source) { return .Err("INVALID") }
+    if timeout_ms == 0 { return .Err("EXPIRED") }
+    let .Some(uid) = console() else { return .Err("UNAVAILABLE") }
+    let pool = Native.pool()
+    defer Native.drain(pool)
+    let .Some(ws) = Native.workspace(Native.workspace_class()) else { return .Err("UNAVAILABLE") }
+    if !refresh(0.0) { return .Err("UNAVAILABLE") }
+    let .Some(target) = resolve(ws, plan) else { return .Err("APP") }
+    if plan.verb != .Open && target.process.is_none() { return .Err("NOTRUNNING") }
+    let document: Option<Document> = .None
+    if plan.verb is .Up | .Down {
+        let .Some(snapshot) = observe(ws, target.identity, deadline) else { return .Err("WINDOW") }
+        document = .Some(snapshot)
+    }
+    let prompt_result: Result<(), str> = if console() == .Some(uid) {
+        prompt("$action\n${target.identity.path}\n\nSSH source: $source\nAllow this step only. Expires within 30 seconds.", deadline)
+    } else { .Err("UNAVAILABLE") }
+    if prompt_result is .Err(reason) {
+        release_document(document)
+        return .Err(reason)
+    }
+    if console() != .Some(uid) {
+        release_document(document)
+        return .Err("UNAVAILABLE")
+    }
+    let process: Option<Ref> = if target.process is .Some(active) { .Some(Native.keep_process(active)) } else { .None }
+    .Ok(Approval { plan, identity: target.identity, process, document, deadline, uid })
+}
+
+priv fn release_process(process: Option<Ref>) needs { Mac } {
+    if process is .Some(active) { Native.release_process(active) }
+}
+
+pub fn cancel(move permit: Approval) needs { Mac } {
+    let Approval { document, process, .. } = permit
+    release_process(process)
+    release_document(document)
+}
+
+pub fn perform(move permit: Approval) -> str needs { Mac } {
+    let Approval { plan, identity, process, document, deadline, uid } = permit
+    defer release_process(process)
+    defer release_document(document)
+    if now() >= deadline { return "EXPIRED" }
+    if console() != .Some(uid) { return "UNAVAILABLE" }
+    let pool = Native.pool()
+    defer Native.drain(pool)
+    let .Some(ws) = Native.workspace(Native.workspace_class()) else { return "UNAVAILABLE" }
+    if !refresh(0.0) { return "UNAVAILABLE" }
+    let .Some(target) = resolve(ws, plan) else { return "CHANGED" }
+    if target.identity != identity { return "CHANGED" }
+    if process is .Some(original) {
+        let .Some(current) = target.process else { return "CHANGED" }
+        if Native.same_process(current, original) == 0 { return "CHANGED" }
+    }
+    if document is .Some(original) { return scroll_once(ws, identity, original, plan.verb, deadline, uid) }
+    if console() != .Some(uid) { return "UNAVAILABLE" }
+    if now() >= deadline { return "EXPIRED" }
+    activate(ws, target)
+}

@@ -1,0 +1,70 @@
+namespace transport
+
+priv const SECOND: u64 = 1_000_000_000
+priv const SESSION: u64 = 45 * SECOND
+priv const APPROVAL: u64 = 30 * SECOND
+priv const LIVE: u64 = 3 * SECOND
+
+priv fn remaining(deadline: u64) -> u64 {
+    let now = std.perf.now_ns()
+    if now < deadline { deadline - now } else { 0 }
+}
+
+// The count and first request may arrive in one read. Keep any surplus for
+// the next frame, never interpret a truncated or CR-terminated line.
+priv fn extract(mut buf: std.bytes.Bytes) -> Option<str> {
+    let bytes = buf.view_of()
+    for i in 0..std.num.min(bytes.len(), 96) {
+        let b = bytes[i]
+        if b == '\n' {
+            let line = buf.to_str_range(0, i) ?? ""
+            buf.consume(i + 1)
+            return .Some(line)
+        }
+        if b < 32 || b > 126 { return .Some("") }
+    }
+    if bytes.len() >= 96 { .Some("") } else { .None }
+}
+
+priv fn receive_fd(fd: i32, mut buf: std.bytes.Bytes, deadline: u64) -> Option<str> needs { std.os.Libc } {
+    loop {
+        let wait = remaining(deadline)
+        if wait == 0 { return .None }
+        if extract(mut buf) is .Some(line) { return .Some(line) }
+        let n = std.sys.read_fd_within(fd, "Link", mut buf, wait, false) ?? 0
+        if n == 0 { return .None }
+    }
+}
+
+priv fn request_count(frame: str) -> Option<u64> {
+    if frame.starts_with("LINK/1 ") { return .Some(1) }
+    if !frame.starts_with("LINK/2 TASK ") || frame.len() != 13 { return .None }
+    let count = frame.byte(12)
+    if count < '2' || count > '8' { return .None }
+    .Some((count - '0').to_u64())
+}
+
+priv fn request(frame: str) -> Option<str> {
+    if !frame.starts_with("LINK/1 ") { return .None }
+    let step = frame[7..]
+    if step == "PING" || link.canonical(step, false) { return .Some(step.clone()) }
+    .None
+}
+
+priv fn valid_port(s: str) -> bool {
+    if s.is_empty() || s.len() > 5 { return false }
+    for i in 0..s.len() {
+        if !std.text.is_ascii_digit(s.byte(i)) { return false }
+    }
+    let port = std.num.parse_u64(s) ?? 0
+    port > 0 && port <= 65535
+}
+
+priv fn source(connection: str) -> Option<str> {
+    if connection.len() > 128 { return .None }
+    let fields = std.text.split_views(connection, " ")
+    if fields.len() != 4 || !valid_port(fields[1]) || !valid_port(fields[3]) { return .None }
+    let .Ok(peer) = try std.sys.IpAddr.parse(fields[0]) else { return .None }
+    if (try std.sys.IpAddr.parse(fields[2])).is_err() { return .None }
+    .Some(peer.text())
+}

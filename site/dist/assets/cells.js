@@ -1,0 +1,1 @@
+import{pace as x}from"./light/pace.js";export function cells(e,l,c){const i=devicePixelRatio||1,t=Math.max(1,Math.round((innerWidth<700?2:3)*x.pick(1,1.4,2)*i))/i,h=Math.max(1,Math.ceil(l/t)),a=Math.max(1,Math.ceil(c/t));return e.style.width=`${h*t}px`,e.style.height=`${a*t}px`,{cell:t,width:h,height:a}}

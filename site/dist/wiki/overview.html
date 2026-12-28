@@ -11,16 +11,16 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://scubamount.github.io/scubadive/wiki/overview.html">
   <meta property="og:site_name" content="Scubadive">
-  <meta property="og:image" content="https://scubamount.github.io/scubadive/assets/og-card-83bd2c2e62db.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
+  <meta property="og:image" content="https://scubamount.github.io/scubadive/assets/og-card-402408ed0b61.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Scubadive: Give your AI a desktop. A pointer selects a document in a file window.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Overview | Scubadive wiki">
   <meta name="twitter:description" content="What the project is, how it is laid out, and how to run it.">
-  <meta name="twitter:image" content="https://scubamount.github.io/scubadive/assets/og-card-83bd2c2e62db.png">
-  <meta name="twitter:image:alt" content="Give your AI a desktop. An orange sun melts into the sea and runs over the words. A dive boat flies signal flags. Beside it, Export is highlighted in an illustrated report editor.">
-  <meta name="theme-color" content="#080B0D">
+  <meta name="twitter:image" content="https://scubamount.github.io/scubadive/assets/og-card-402408ed0b61.png">
+  <meta name="twitter:image:alt" content="Scubadive: Give your AI a desktop. A pointer selects a document in a file window.">
+  <meta name="theme-color" content="#12181B">
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
@@ -41,7 +41,7 @@
 
 <header class="site-header" id="top">
   <div class="container">
-    <a class="wordmark" href="../index.html" aria-label="Scubadive home"><svg viewBox="3 15 58 35" width="46" height="28" aria-hidden="true"><path d="M7 15h50l4 4v21l-8 10H40l-8-8-8 8H11L3 40V19z" fill="#FF7839"/><path d="M12 24l7 7-7 7" fill="none" stroke="#080B0D" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter"/><g transform="translate(29 19) scale(.76)"><path d="M8 4v23l6-6 5 8 4-3-5-7 9-3z" fill="none" stroke="#080B0D" stroke-width="3.1" stroke-linecap="square" stroke-linejoin="miter"/></g></svg><span>scubadive</span></a>
+    <a class="wordmark" href="../index.html" aria-label="Scubadive home"><img src="../assets/mark-header.svg" width="44" height="37" alt=""><span>scubadive</span></a>
     <nav class="primary-nav" aria-label="Primary">
       <a href="../index.html#run">Run</a>
       <a href="../index.html#language">Language</a>
@@ -83,7 +83,7 @@ llm-wiki/              this wiki
 site/                  assets and pages of the project site
 .github/workflows/     checks, project site and release</code></pre>
 <h2 id="design-principles">Design principles</h2>
-<ul><li><strong>Clean-room</strong>: original code and wording; no OpenAI code or assets. Observed error strings and limits are reproduced because they are the contract.</li><li><strong>Stdlib only</strong>: <code>urllib</code>, <code>sqlite3</code>, <code>subprocess</code>, <code>http.server</code>, <code>json</code>, <code>tomllib</code>, <code>dataclasses</code>. <code>ffmpeg</code> is optional (Opus helpers only). PyObjC Quartz is needed for the native macOS adapter.</li><li><strong>Pluggable models</strong>: any OpenAI-compatible endpoint, local CLI, Python callable, or the offline echo model.</li><li><strong>Testable offline</strong>: <code>MemoryPlatform</code> records simulated input; the echo model makes end-to-end tests deterministic.</li></ul>
+<ul><li><strong>Clean-room</strong>: original code and wording; no OpenAI code or assets. Observed error strings and limits are reproduced because they are the contract.</li><li><strong>Stdlib only</strong>: <code>urllib</code>, <code>sqlite3</code>, <code>subprocess</code>, <code>http.server</code>, <code>json</code>, <code>tomllib</code>, <code>dataclasses</code>. <code>ffmpeg</code> is optional (Opus helpers only). PyObjC Quartz is a fallback on macOS. Its AppKit dependency enables the image clipboard.</li><li><strong>Pluggable models</strong>: any OpenAI-compatible endpoint, local CLI, Python callable, or the offline echo model.</li><li><strong>Testable offline</strong>: <code>MemoryPlatform</code> records simulated input; the echo model makes end-to-end tests deterministic.</li></ul>
 <h2 id="known-omissions-out-of-clean-room-scope">Known omissions (out of clean-room scope)</h2>
 <ul><li>WebRTC/LiveKit transport and microphone/system-audio capture (only codec helpers exist).</li><li><code>files</code> / <code>history_blobs</code> / attachment APIs in <code>TaskStore</code> (tables exist, no accessors).</li><li>Emitting <code>session.history</code> / <code>memory.history.page</code> from <code>Session</code>.</li><li>A native glass-overlay renderer (drawings are modelled as data; there is no on-screen overlay window).</li><li>Sign-in/auth, Statsig analytics, and remote-engine pairing.</li></ul>
 <p>Next: <a href="agent-guide.html"><code>agent-guide.md</code></a> (for LLM agents) or <a href="architecture.html"><code>architecture.md</code></a>.</p>
@@ -93,7 +93,7 @@ site/                  assets and pages of the project site
 <div class="sea-floor" aria-hidden="true"><i class="far"></i><i class="mid"></i><i class="near"></i></div>
 <footer class="site-footer">
   <div class="container">
-    <p>Scubadive lets an AI model use your desktop. Open source, MIT licensed.</p>
+    <p>Scubadive lets an AI model use your desktop. The code is MIT licensed.</p>
     <nav aria-label="Footer">
       <a href="https://github.com/scubamount/scubadive" target="_blank" rel="noopener">Repository</a>
       <a href="../docs/protocol.html">Protocol</a>

@@ -208,6 +208,8 @@ def make_server(
         raise ValueError("The HTTP engine supports memory input only.")
     if host not in ("127.0.0.1", "localhost"):
         raise ValueError("The HTTP engine requires a loopback address.")
+    if type(port) is not int or not 0 <= port <= 65535:
+        raise ValueError("Use a port from 0 to 65535.")
     app = _App(config, observation_source)
     httpd = EngineServer((host, port), _make_handler(app))
     httpd.app = app
@@ -222,7 +224,7 @@ def serve(
 ) -> int:
     httpd = make_server(config, host, port, platform_name)
     print(
-        f"Scubadive engine listening on http://{host}:{port} (platform={httpd.app.platform_name})",
+        f"Scubadive engine listening on http://{host}:{httpd.server_port} (platform={httpd.app.platform_name})",
         flush=True,
     )
     try:

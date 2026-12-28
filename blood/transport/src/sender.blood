@@ -1,0 +1,97 @@
+namespace transport
+
+priv const RECEIVER: str = "~/Applications/Scubadive-Link.app/Contents/MacOS/link --receive"
+
+priv fn ssh_command(alias: str, budget: u64) -> std.sys.Command {
+    let cmd = std.sys.command("/usr/bin/ssh")
+    cmd.args = ["-T", "-oBatchMode=yes", "-oStrictHostKeyChecking=yes", "-oConnectTimeout=8",
+                "-oClearAllForwardings=yes", "-oForwardAgent=no", "-oForwardX11=no",
+                "-oPermitLocalCommand=no", "-oControlPath=none", "-oServerAliveInterval=5",
+                "-oServerAliveCountMax=2", "--", alias.clone(), RECEIVER]
+    cmd.timeout_ns = budget
+    cmd
+}
+
+priv fn ssh_turn(mut child: std.sys.IoChild, mut buf: std.bytes.Bytes, outgoing: str, end: u64) -> Option<str> {
+    if remaining(end) == 0 || (try child.write_all(outgoing)).is_err() { return .None }
+    loop {
+        let wait = remaining(end)
+        if wait == 0 { return .None }
+        let n = child.read_stdout_within(mut buf, wait) ?? 0
+        if n == 0 { return .None }
+        if extract(mut buf) is .Some(line) {
+            if !buf.is_empty() { return .None }
+            return .Some(line)
+        }
+    }
+}
+
+priv fn final_error(mut s: Exchange) {
+    s.error = if s.released { "The connection closed abnormally. Check the target before retrying." }
+        else { "Unexpected data or a failed connection after the last reply." }
+}
+
+priv fn run_ssh(mut s: Exchange, steps: [str], command: std.sys.Command) needs { std.sys.Process, std.sys.Stdio } {
+    let options = std.sys.SpawnOptions.piped()
+    options.stderr = .Null
+    let .Ok(child) = try std.sys.spawn_io(command, options) else {
+        s.error = "Could not start the SSH client."
+        return
+    }
+    let buf = std.bytes.Bytes.new()
+    drive(mut s, steps) { outgoing, end => ssh_turn(mut child, mut buf, outgoing, end) }
+    if !s.error.is_empty() {
+        std.sys.IoChild.abort(move child)
+        return
+    }
+    child.close_stdin()
+    let wait = std.num.min(remaining(s.deadline), 2 * SECOND)
+    let extra = child.read_stdout_within(mut buf, wait) ?? 1
+    if extra != 0 {
+        std.sys.IoChild.abort(move child)
+        final_error(mut s)
+        return
+    }
+    let .Ok(.Code(0)) = try std.sys.IoChild.close_exit(move child) else { final_error(mut s); return }
+}
+
+priv fn run_pair(mut s: Exchange, steps: [str], label: str)
+    needs { std.os.Libc, std.sys.Fs, std.sys.Net, std.sys.Unix, std.sys.Stdio } {
+    let .Ok(fd) = try pair.accept(label, s.deadline) else {
+        s.error = "No Windows console joined. Check the pairing label and start a fresh request."
+        return
+    }
+    defer { let _ = try std.sys.Net.close(move fd) }
+    let number = fd.borrow().raw_fd()
+    let buf = std.bytes.Bytes.new()
+    drive(mut s, steps) { outgoing, end =>
+        if remaining(end) == 0 || (try std.sys.Net.send(fd, outgoing)).is_err() { return .None }
+        let frame = receive_fd(number, mut buf, end)
+        if !buf.is_empty() { return .None }
+        move frame
+    }
+    if s.error.is_empty() {
+        let wait = std.num.min(remaining(s.deadline), 2 * SECOND)
+        let extra = std.sys.read_fd_within(number, "Link", mut buf, wait, false) ?? 1
+        if extra != 0 { final_error(mut s) }
+    }
+}
+
+priv fn send(dest: str, steps: [str]) -> u8
+    needs { std.os.Libc, std.sys.Fs, std.sys.Net, std.sys.Unix, std.sys.Process, std.sys.Stdio } {
+    let .Some(windows) = link.platform(dest) else {
+        std.sys.Stdio.eprintln("Use a short SSH alias or windows:label, starting with a letter or digit.")
+        return 2
+    }
+    if link.frames(windows, steps).is_none() {
+        std.sys.Stdio.eprintln("Review all steps. Use one to eight exact actions or --check. Nothing was sent.")
+        return 2
+    }
+    let budget = if steps.len() == 1 && steps[0] == "--check" { 20 * SECOND } else { SESSION }
+    let s = Exchange { windows, deadline: std.perf.now_ns() + budget }
+    if windows { run_pair(mut s, steps, dest[8..]) }
+    else { run_ssh(mut s, steps, ssh_command(dest, budget)) }
+    if s.error.is_empty() { return 0 }
+    std.sys.Stdio.eprintln(s.error)
+    1
+}

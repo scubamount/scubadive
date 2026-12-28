@@ -1,0 +1,106 @@
+namespace parity
+
+priv fn run(program: str, flag: str, input: str) -> str needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let cmd = std.sys.command(program)
+    cmd.args = [flag.clone()]
+    cmd.timeout_ns = 5_000_000_000
+    let child = std.sys.spawn_stdin(cmd)?
+    let written = try child.write_all(input)
+    if written is .Err(e) {
+        std.sys.PipeChild.abort(move child)
+        fail e
+    }
+    let output = std.sys.PipeChild.close(move child)?
+    if output.status != .Code(0) || output.timed_out { fail std.sys.Nonzero { output } }
+    output.stdout
+}
+
+priv struct Times {
+    priv direct: Vec<u64> = []
+    priv other: Vec<u64> = []
+}
+
+priv fn route(row: str, mut times: Times) -> Option<str> {
+    let .Ok(parts) = try row.rsplit_once("\t") else { return .None }
+    let n = std.num.parse_u64(parts.after) ?? std.u64.MAX
+    if n == std.u64.MAX { return .None }
+    let name = parts.before
+    if name.starts_with("direct\t") { times.direct.push(n) }
+    else if name.starts_with("suggest\t") || name == "none\tnone" { times.other.push(n) }
+    else { return .None }
+    .Some(name)
+}
+
+priv fn median(mut values: Vec<u64>) -> u64 {
+    values.sort()
+    let i = values.len() / 2
+    if values.len() % 2 == 1 { return values[i] }
+    values[i - 1] + (values[i] - values[i - 1]) / 2
+}
+
+priv fn compare(flag: str, cases_in: Vec<str>, original: str, port: str) -> bool needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let old = original.lines()
+    let new = port.lines()
+    if old.len() != cases_in.len() || new.len() != cases_in.len() {
+        std.sys.Stdio.eprintln("$flag expected ${cases_in.len()} rows; got ${old.len()} and ${new.len()}")
+        return false
+    }
+    let before = Times {}
+    let after = Times {}
+    let wrong: u64 = 0
+    let routes = flag.starts_with("--route")
+    for i in 0..old.len() {
+        let same = if routes {
+            let left = route(old[i], mut before)
+            let right = route(new[i], mut after)
+            left.is_some() && left == right
+        } else { old[i] == new[i] }
+        if flag == "--route" && i < LABELED.len() {
+            let row = LABELED[i]
+            same = same && new[i].starts_with("${row.1}\t${row.2}\t")
+        }
+        if !same {
+            wrong += 1
+            if wrong <= 6 {
+                std.sys.Stdio.eprintln("$flag row ${i + 1}: ${cases_in[i]}\n  Build 10: ${old[i]}\n  Blood:    ${new[i]}")
+            }
+        }
+    }
+    std.sys.Stdio.write_out("$flag: ${old.len() - wrong}/${old.len()} match\n")?
+    if routes && wrong == 0 && !before.direct.is_empty() && !before.other.is_empty() {
+        let d0 = median(mut before.direct)
+        let d1 = median(mut after.direct)
+        let n0 = median(mut before.other)
+        let n1 = median(mut after.other)
+        std.sys.Stdio.write_out("  Median ns (Build 10 / Blood), direct: $d0 / $d1, other: $n0 / $n1\n")?
+    }
+    wrong == 0
+}
+
+pub fn main() -> u8 needs { std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.sys.Nonzero } {
+    let args = std.os.args()
+    if args.len() != 2 || args[0] == args[1] {
+        std.sys.Stdio.eprintln("Usage: parity BUILD_10_EXECUTABLE BLOOD_EXECUTABLE")
+        return 2
+    }
+    let tasks = cases()
+    let input = std.text.join(tasks, "\n")
+    input.push("\n")
+    let ok = true
+    for flag in ["--route", "--route-windows", "--explain", "--explain-windows"] {
+        let original = run(args[0], flag, input)?
+        let port = run(args[1], flag, input)?
+        if !compare(flag, tasks, original, port)? { ok = false }
+    }
+    if ok { 0 } else { 1 }
+}
+
+test "the comparison ignores elapsed time but not route changes or lost replies" {
+    provide { std.sys.Stdio.Capture } {
+        let tasks: Vec<str> = ["my notes", "my inbox"]
+        let expected = "suggest\tNotes\t15\nsuggest\tMail\t22\n"
+        assert compare("--route-windows", tasks, expected, "suggest\tNotes\t31\nsuggest\tMail\t40\n")?
+        assert !compare("--route-windows", tasks, expected, "suggest\tNotes\t15\ndirect\tMail\t22\n")?
+        assert !compare("--route-windows", tasks, expected, "suggest\tNotes\t15\n")?
+    }
+}

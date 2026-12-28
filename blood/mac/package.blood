@@ -1,0 +1,28 @@
+Package {
+    name: "mac"
+    ffi: Ffi {
+        macos: Link {
+            frameworks: ["CoreFoundation", "AppKit", "ApplicationServices", "CoreServices"]
+            libs: ["objc"]
+        }
+        symbols: [
+            "geteuid", "stat", "realpath", "proc_pidpath", "clock_gettime_nsec_np", "CFRunLoopRunInMode",
+            "objc_autoreleasePoolPush", "objc_autoreleasePoolPop", "objc_retain", "objc_release", "isEqual:",
+            "CFStringCreateWithBytes", "CFStringGetCString", "CFStringGetTypeID",
+            "CFBooleanGetTypeID", "CFBooleanGetValue", "CFNumberGetTypeID", "CFNumberGetValue",
+            "CFArrayGetCount", "CFArrayGetTypeID", "CFArrayGetValueAtIndex", "CFDictionaryGetValue",
+            "CFGetTypeID", "CFRelease", "CFRetain", "CFEqual", "CFUserNotificationDisplayAlert",
+            "CGSessionCopyCurrentDictionary", "CGWindowListCopyWindowInfo", "CGRectMakeWithDictionaryRepresentation",
+            "CGPreflightPostEventAccess", "CGEventCreateScrollWheelEvent2", "CGEventSetLocation", "CGEventSetFlags",
+            "CGEventPostToPid", "CGEventSourceFlagsState", "CGEventSourceButtonState",
+            "AXIsProcessTrusted", "AXUIElementCreateApplication", "AXUIElementCreateSystemWide",
+            "AXUIElementGetPid", "AXUIElementGetTypeID", "AXUIElementSetMessagingTimeout",
+            "AXUIElementCopyAttributeValue", "AXUIElementCopyAttributeValues", "AXUIElementCopyElementAtPosition",
+            "AXValueGetTypeID", "AXValueGetValue",
+            "NSWorkspace", "NSRunningApplication", "NSURL", "NSBundle", "sharedWorkspace", "URLWithString:",
+            "URLForApplicationWithBundleIdentifier:", "URLForApplicationToOpenURL:", "bundleWithURL:",
+            "path", "bundleIdentifier", "bundleURL", "executableURL", "frontmostApplication", "isTerminated",
+            "runningApplicationsWithBundleIdentifier:", "activationPolicy", "processIdentifier", "activateWithOptions:", "openURL:"
+        ]
+    }
+}

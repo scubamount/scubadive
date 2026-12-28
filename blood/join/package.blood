@@ -1,0 +1,14 @@
+Package {
+    name: "linkjoin"
+    entry: "linkjoin.main"
+    ffi: Ffi {
+        symbols: [
+            "GetSystemDirectoryW", "GetModuleFileNameW", "GetTickCount64", "Sleep",
+            "CreatePipe", "SetHandleInformation", "CloseHandle", "GetStdHandle", "DuplicateHandle", "GetCurrentProcess",
+            "GetProcessHeap", "HeapAlloc", "HeapFree", "InitializeProcThreadAttributeList", "DeleteProcThreadAttributeList",
+            "UpdateProcThreadAttribute", "CreateProcessW", "WaitForSingleObject", "GetExitCodeProcess", "TerminateProcess",
+            "PeekNamedPipe", "ReadFile", "WriteFile", "pipe", "read", "write", "close"
+        ]
+        windows: Link { libs: ["kernel32"] }
+    }
+}

@@ -27,6 +27,37 @@ def test_cli_models(capsys, tmp_path):
     assert "local" in out and "qwen" in out
 
 
+@pytest.mark.parametrize(
+    "document", [[], {"models": "local"}, {"models": [{"model": "local"}]}]
+)
+def test_cli_reports_malformed_model_configuration(tmp_path, capsys, document):
+    cfg = tmp_path / "models.json"
+    cfg.write_text(json.dumps(document))
+    assert main(["--config", str(cfg), "models"]) == 1
+    assert "model" in capsys.readouterr().err.lower()
+
+
+def test_serve_reports_invalid_port(capsys):
+    assert main(["serve", "--port", "65536"]) == 1
+    assert "port" in capsys.readouterr().err.lower()
+
+
+def test_serve_reports_the_bound_port(tmp_path, monkeypatch, capsys):
+    from scubadive.server import EngineServer
+
+    cfg = tmp_path / "config.toml"
+    with make_server(Config(), port=0) as occupied:
+        cfg.write_text(f"port = {occupied.server_port}")
+
+        def check_address(server):
+            address = capsys.readouterr().out
+            assert server.server_port != 0
+            assert f":{server.server_port} " in address
+
+        monkeypatch.setattr(EngineServer, "serve_forever", check_address)
+        assert main(["--config", str(cfg), "serve", "--port", "0"]) == 0
+
+
 def test_cli_parse(capsys):
     rc = main(["parse", "move 10,20\nclick\nscroll -5"])
     assert rc == 0
