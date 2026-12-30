@@ -1,0 +1,6 @@
+Package {
+    name: "pair.ping"
+    entry: "pair.ping.main"
+    ffi: Ffi {}
+    deps: [Dep { name: "pair", allow_ffi: true }]
+}

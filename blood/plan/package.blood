@@ -1,0 +1,5 @@
+Package {
+    name: "plan"
+    entry: "plan.main"
+    deps: [Dep { name: "link" }]
+}

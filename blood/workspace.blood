@@ -1,4 +1,4 @@
 Workspace {
-    toolchain: "0.0.23"
-    members: ["link", "parity", "preview", "transport", "mac", "pair"]
+    toolchain: "0.0.28"
+    members: ["link", "parity", "plan", "preview", "transport", "mac", "pair", "pair/tests"]
 }

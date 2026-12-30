@@ -1,0 +1,5 @@
+namespace plan
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    link.diagnostics(std.os.args())?
+}

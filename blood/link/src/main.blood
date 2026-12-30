@@ -46,7 +46,3 @@ pub fn diagnostics(args: [str]) -> u8 needs { std.sys.Stdio } fails { std.sys.Io
     std.sys.Stdio.write_err_bytes(USAGE)?
     2
 }
-
-pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
-    diagnostics(std.os.args())?
-}
