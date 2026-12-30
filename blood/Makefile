@@ -52,9 +52,9 @@ $(ARCHIVE): $(APP)/Contents/_CodeSignature/CodeResources install.sh package.sh |
 windows:
 	BLOOD="$(BLOOD)" sh build-windows.sh "$(WINDOWS_OUT)"
 
-build/plan: $(COMMON)
+build/plan: $(COMMON) plan/package.blood plan/src/main.blood
 	mkdir -p build
-	$(BLOOD) build --release link.main -o $@
+	$(BLOOD) build --release plan.main -o $@
 	touch -c $@
 
 build/inspect: Makefile windows/package.blood windows/workspace.blood $(wildcard windows/src/*.blood)
@@ -71,7 +71,8 @@ check-blood: package build/inspect check test
 check:
 	$(BLOOD) check transport.main
 	$(BLOOD) check preview.main
-	$(BLOOD) lint link/src transport/src pair/src mac/src preview/src parity/src
+	$(BLOOD) check plan.main
+	$(BLOOD) lint link/src transport/src pair/src mac/src preview/src parity/src plan/src
 	cd windows && $(BLOOD) check && $(BLOOD) lint
 	cd join && $(BLOOD) check && $(BLOOD) lint
 

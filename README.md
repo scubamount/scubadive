@@ -13,7 +13,7 @@ Link does not transfer screenshots, file contents or arbitrary commands.
 
 ## Build and install Link
 
-On Apple silicon with macOS 15 or later, install [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23),
+On Apple silicon with macOS 15 or later, install [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28),
 Clang 16 or newer and the Xcode command line tools. The first build needs
 the locked Blood UI packages cached or available to download. From the repo root:
 

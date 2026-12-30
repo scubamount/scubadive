@@ -31,7 +31,7 @@ stage() (
         echo "Missing compiler flags for $2" >&2
         exit 1
     fi
-    # Blood 0.0.23 emits a space-separated list of single-word compiler flags.
+    # The manifest's cflags line is a space-separated list of single-word flags.
     set -f
     set -- $flags
     set +f

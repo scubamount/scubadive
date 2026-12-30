@@ -1,14 +1,10 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-# Compile only the fixture and the real library sources, outside the parent workspace.
-mkdir "$work/src"
-cp package.blood "$work/"
-cp src/pair.blood src/frames.blood tests/ping.blood "$work/src/"
+blood build pair.ping.main --dev -o "$work/ping"
 cd "$work"
-blood build pair.ping.main --dev -o ./ping
 mkfifo ready
 label="ping$$"
 ./ping sender "$label" 2>ready &

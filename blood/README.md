@@ -6,7 +6,7 @@ Request a named action on a second computer. The sender is a native Mac app or c
 
 ## Build on Apple silicon
 
-From the **repository root** on macOS 15 or newer, use [Blood 0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23), Clang 16 or newer and the Xcode command line tools (Make, SDK, `codesign` and `ditto`). Make runs `blood pkg fetch` for the locked UI dependencies before invoking the compiler. The first build needs network access unless those packages are already cached. Neither Link nor its installer runs Python.
+From the **repository root** on macOS 15 or newer, use [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28), Clang 16 or newer and the Xcode command line tools (Make, SDK, `codesign` and `ditto`). Make runs `blood pkg fetch` for the locked UI dependencies before invoking the compiler. The first build needs network access unless those packages are already cached. Neither Link nor its installer runs Python.
 
 ```sh
 blood --version
@@ -32,7 +32,7 @@ make install DESTDIR="$stage" PREFIX=/opt/link
 
 `make check-blood` builds and checks the Mac package, lints the sources, runs native consent, refusal, relay and plan tests, and exercises the packaged command outside the checkout. It does not connect to a peer, request approval or control a desktop. To prohibit package downloads with a warm cache, use `BLOOD_OFFLINE=1 make check-blood`.
 
-`make check-plan` needs a POSIX host supported by Blood, Make and Clang, not a Mac desktop or Windows SDK. It builds the offline-only `link.main` and a host build of the Windows `--inspect` command. It checks the exact frames, rejection of an invalid last step, and a denied transcript. Neither binary in this check sends requests.
+`make check-plan` needs a POSIX host supported by Blood, Make and Clang, not a Mac desktop or Windows SDK. It builds the offline-only `plan.main` and a host build of the Windows `--inspect` command. It checks the exact frames, rejection of an invalid last step, and a denied transcript. Neither binary in this check sends requests.
 
 ### First try: no connection
 
