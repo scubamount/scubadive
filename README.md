@@ -84,13 +84,30 @@ says whether it is installed, and prints the fix. It sends no input.
 
 ### Mac permissions
 
-Open **System Settings > Privacy & Security**. Allow the terminal or app
-that starts Scubadive under **Accessibility** for mouse and keyboard input,
-and **Screen & System Audio Recording** (called **Screen Recording** on
-older systems) for screenshots. Reopen the terminal and run `scubadive doctor`
-again. It checks existing permissions without requesting them.
+Two lists in **System Settings > Privacy & Security** matter. Add the terminal
+or app that you start Scubadive from to both.
 
-Without Accessibility, macOS refuses clicks and typing. Without Screen
+For mouse and keyboard input, the list depends on your macOS version:
+
+| macOS | List |
+| --- | --- |
+| 27.3 or later | **System & App Protection Override** |
+| 27.0 to 27.2 | **Device Control and Data Access** |
+| 26 or earlier | **Accessibility** |
+
+On 27.3 or later, click **+**, add the terminal and choose **Override System
+Protections**. **Choose Apps** is not enough, because Scubadive sends input to
+the whole screen. If the terminal is already listed and `scubadive doctor`
+still reports a problem, remove it and add it again.
+
+For screenshots, use **Screen & System Audio Recording** (called **Screen
+Recording** on older systems).
+
+These permissions belong to the terminal, so every program you run in it gets
+them. Reopen the terminal and run `scubadive doctor` again. It checks existing
+permissions without requesting them.
+
+Without input access, macOS refuses clicks and typing. Without Screen
 Recording, capture fails before a picture goes to the model. You can
 rehearse in memory without either permission. `run --vision` sends the
 whole display, so close private windows before using it.
