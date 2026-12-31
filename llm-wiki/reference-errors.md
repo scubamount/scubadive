@@ -295,27 +295,27 @@ protocol, and model layers produce; tests assert many of them verbatim.
 ## `scubadive.platforms.macos`
 
 - L159: `macOS requires PyObjC Quartz`
-- L163: `macOS denied Accessibility access for input`
-- L172: `Quartz could not enumerate active displays`
-- L193: `Unknown display`
-- L201: `No screenshot available in dry run`
-- L218: `No screenshot available in dry run`
-- L221: `macOS denied Screen Recording access`
-- L225: `Quartz could not determine display scale`
-- L249: `Quartz could not read the mouse position`
-- L270: `Quartz could not create a mouse event`
-- L307: `Quartz could not create a wheel event`
-- L314: `Unsupported key {key!r}. Use text for literal text.`
-- L324: `Unsupported modifier {name!r}`
-- L330: `Quartz could not create a keyboard event`
-- L363: `Quartz could not create a text event`
-- L370: `macOS symbolic hotkey bindings are unavailable`
-- L385: `Image clipboard requires PyObjC AppKit`
-- L389: `macOS could not write the PNG to the clipboard`
-- L410: `Window observation requires ScreenCaptureKit`
-- L422: `macOS denied Screen Recording access`
-- L432: `Screen observation closed`
-- L437: `Display changed. Start a new session.`
+- L163: `macOS denied mouse and keyboard access; run scubadive doctor`
+- L174: `Quartz could not enumerate active displays`
+- L195: `Unknown display`
+- L203: `No screenshot available in dry run`
+- L220: `No screenshot available in dry run`
+- L223: `macOS denied Screen Recording access`
+- L227: `Quartz could not determine display scale`
+- L251: `Quartz could not read the mouse position`
+- L272: `Quartz could not create a mouse event`
+- L309: `Quartz could not create a wheel event`
+- L316: `Unsupported key {key!r}. Use text for literal text.`
+- L326: `Unsupported modifier {name!r}`
+- L332: `Quartz could not create a keyboard event`
+- L365: `Quartz could not create a text event`
+- L372: `macOS symbolic hotkey bindings are unavailable`
+- L387: `Image clipboard requires PyObjC AppKit`
+- L391: `macOS could not write the PNG to the clipboard`
+- L412: `Window observation requires ScreenCaptureKit`
+- L424: `macOS denied Screen Recording access`
+- L434: `Screen observation closed`
+- L439: `Display changed. Start a new session.`
 
 ## `scubadive.platforms.wsl`
 

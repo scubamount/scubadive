@@ -295,6 +295,33 @@ def test_macos_doctor_names_denied_operations(
     run.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "version,pane,override",
+    [
+        ("26.4.1", "Accessibility", False),
+        ("27.0", "Device Control and Data Access", False),
+        ("27.2.1", "Device Control and Data Access", False),
+        ("27.3", "System & App Protection Override", True),
+        ("28.0", "System & App Protection Override", True),
+    ],
+)
+def test_macos_doctor_names_the_settings_list_of_this_release(
+    version, pane, override, quartz, monkeypatch, capsys
+):
+    import json
+    from scubadive import doctor
+
+    monkeypatch.setattr(doctor, "detect_platform", lambda: "macos")
+    monkeypatch.setattr(doctor._platform, "mac_ver", lambda: (version, ("",) * 3, ""))
+    quartz.CGPreflightPostEventAccess.return_value = False
+    assert doctor.run(as_json=True) == 1
+    checks = {c["name"]: c for c in json.loads(capsys.readouterr().out)["checks"]}
+    fix = checks["Accessibility"]["fix"]
+    assert f"Privacy & Security > {pane}" in fix
+    # Choose Apps, the default button, does not allow whole-screen input.
+    assert ("Override System Protections" in fix) is override
+
+
 def test_macos_permission_denial_prevents_dispatch(quartz, run):
     quartz.CGPreflightPostEventAccess.return_value = False
     quartz.CGPreflightScreenCaptureAccess.return_value = False

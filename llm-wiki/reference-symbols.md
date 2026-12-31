@@ -104,7 +104,7 @@ Source: `scubadive/doctor.py` (module docstring: `scubadive doctor`: say what th
 
 - Line 21.
 
-- `run(as_json: bool=False) -> int` (line 213)
+- `run(as_json: bool=False) -> int` (line 242)
 
 ## `scubadive.drawings`
 
@@ -421,32 +421,32 @@ Source: `scubadive/platforms/macos.py` (module docstring: macOS desktop input vi
 
 - Line 136.
   - `__init__(self, *, dry_run: bool=False, **_: Any)` (line 139)
-  - `displays(self) -> list[DisplayInfo]` (line 166)
-  - `picture(self, display_id: str='') -> Picture` (line 195)
-  - `open_observer(self, *, window: tuple[int, int] | None=None)` (line 198): Observe the display, or a window adapter's exact (owner PID, window ID).
-  - `screenshot(self, display_id: str='') -> Screenshot` (line 209)
-  - `screenshot_region(self, region) -> Screenshot` (line 213)
-  - `pointer(self) -> PointerState` (line 238)
-  - `move_to(self, x: float, y: float, duration_ms: float=0.0) -> None` (line 275)
-  - `click(self, button: str='left', count: int=1) -> None` (line 283)
-  - `mouse_down(self, button: str='left') -> None` (line 289)
-  - `mouse_up(self, button: str='left') -> None` (line 294)
-  - `scroll(self, dy: int, dx: int=0) -> None` (line 300)
-  - `key_down(self, key: str, modifiers: list[str] | None=None) -> None` (line 335)
-  - `key_up(self, key: str, modifiers: list[str] | None=None) -> None` (line 339)
-  - `type_text(self, text: str) -> None` (line 343)
-  - `symbolic_hotkey(self, name: str) -> None` (line 368)
-  - `set_clipboard(self, text: str) -> None` (line 373)
-  - `set_clipboard_image(self, shot: Screenshot) -> None` (line 378)
-  - `sleep_ms(self, ms: float) -> None` (line 391)
+  - `displays(self) -> list[DisplayInfo]` (line 168)
+  - `picture(self, display_id: str='') -> Picture` (line 197)
+  - `open_observer(self, *, window: tuple[int, int] | None=None)` (line 200): Observe the display, or a window adapter's exact (owner PID, window ID).
+  - `screenshot(self, display_id: str='') -> Screenshot` (line 211)
+  - `screenshot_region(self, region) -> Screenshot` (line 215)
+  - `pointer(self) -> PointerState` (line 240)
+  - `move_to(self, x: float, y: float, duration_ms: float=0.0) -> None` (line 277)
+  - `click(self, button: str='left', count: int=1) -> None` (line 285)
+  - `mouse_down(self, button: str='left') -> None` (line 291)
+  - `mouse_up(self, button: str='left') -> None` (line 296)
+  - `scroll(self, dy: int, dx: int=0) -> None` (line 302)
+  - `key_down(self, key: str, modifiers: list[str] | None=None) -> None` (line 337)
+  - `key_up(self, key: str, modifiers: list[str] | None=None) -> None` (line 341)
+  - `type_text(self, text: str) -> None` (line 345)
+  - `symbolic_hotkey(self, name: str) -> None` (line 370)
+  - `set_clipboard(self, text: str) -> None` (line 375)
+  - `set_clipboard_image(self, shot: Screenshot) -> None` (line 380)
+  - `sleep_ms(self, ms: float) -> None` (line 393)
 
 ### `class _Observer`
 
-- Line 397.
-  - `__init__(self, platform, *, window=None)` (line 398)
-  - `after_input(self)` (line 424)
-  - `read(self)` (line 428)
-  - `close(self)` (line 449)
+- Line 399.
+  - `__init__(self, platform, *, window=None)` (line 400)
+  - `after_input(self)` (line 426)
+  - `read(self)` (line 430)
+  - `close(self)` (line 451)
 
 
 ## `scubadive.platforms.windows`

@@ -2,7 +2,7 @@
 
 Generated inventory of test modules and test functions under
 `scubadive/tests/`. Run them with `python3 -m pytest scubadive/tests -q`.
-Test functions: **256**. Parameterized cases and skips depend on the run.
+Test functions: **257**. Parameterized cases and skips depend on the run.
 
 
 ## `scubadive/tests/test_cli_server.py` (12 functions)
@@ -120,7 +120,7 @@ Test functions: **256**. Parameterized cases and skips depend on the run.
 - `test_openai_compatible_image_message`
 - `test_openai_compatible_http_error`
 
-## `scubadive/tests/test_native_adapters.py` (28 functions)
+## `scubadive/tests/test_native_adapters.py` (29 functions)
 
 - `test_explicit_dry_run_never_probes_or_dispatches`
 - `test_linux_requires_session_helper_and_zero_exit`
@@ -135,6 +135,7 @@ Test functions: **256**. Parameterized cases and skips depend on the run.
 - `test_linux_image_clipboard_must_accept_the_png`
 - `test_macos_requires_quartz`
 - `test_macos_doctor_names_denied_operations`
+- `test_macos_doctor_names_the_settings_list_of_this_release`
 - `test_macos_permission_denial_prevents_dispatch`
 - `test_macos_right_drag_and_unicode_key_flags`
 - `test_macos_text_preserves_surrogate_pairs_at_the_payload_boundary`

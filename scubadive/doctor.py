@@ -154,6 +154,24 @@ def _linux_checks() -> list[Check]:
     return checks
 
 
+def _mac_input_fix() -> str:
+    """Name the Settings list that allows input on this macOS.
+
+    Apple renamed Accessibility in 27.0 and split it in 27.3, where Choose Apps
+    lets an app control single apps but still refuses events for the whole screen.
+    """
+    release = tuple(int(n) for n in _platform.mac_ver()[0].split(".") if n)
+    where = "System Settings > Privacy & Security"
+    if release >= (27, 3):
+        return (
+            f"Open {where} > System & App Protection Override. If your terminal is "
+            "listed, remove it first. Click +, add it, choose Override System "
+            "Protections, then reopen it."
+        )
+    pane = "Device Control and Data Access" if release >= (27,) else "Accessibility"
+    return f"Allow your terminal under {where} > {pane}, then reopen it."
+
+
 def _mac_checks() -> list[Check]:
     from .platforms.macos import _load_quartz
 
@@ -177,9 +195,20 @@ def _mac_checks() -> list[Check]:
         ),
     ]
     if quartz is not None:
-        for name, test, detail in (
-            ("Accessibility", "CGPreflightPostEventAccess", "mouse and keyboard"),
-            ("Screen Recording", "CGPreflightScreenCaptureAccess", "screenshots"),
+        for name, test, detail, fix in (
+            (
+                "Accessibility",
+                "CGPreflightPostEventAccess",
+                "mouse and keyboard",
+                _mac_input_fix(),
+            ),
+            (
+                "Screen Recording",
+                "CGPreflightScreenCaptureAccess",
+                "screenshots",
+                "Allow your terminal under System Settings > Privacy & Security > "
+                "Screen Recording, then reopen it.",
+            ),
         ):
             allowed = getattr(quartz, test, None)
             checks.append(
@@ -187,7 +216,7 @@ def _mac_checks() -> list[Check]:
                     name,
                     bool(allowed and allowed()),
                     detail,
-                    f"Allow your terminal under System Settings > Privacy & Security > {name}, then reopen it.",
+                    fix,
                 )
             )
     return checks

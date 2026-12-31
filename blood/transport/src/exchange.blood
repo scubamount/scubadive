@@ -33,7 +33,7 @@ priv fn refusal(body: str) -> str {
         "UNAVAILABLE" => "The receiver needs an unlocked console and a signed-in user.",
         "APP" => "The receiver could not verify the installed app.",
         "NOTRUNNING" => "The requested app has no running window.",
-        "WINDOW" => "Check the active window and Accessibility access on the Mac.",
+        "WINDOW" => "Check the active window and the permission to control apps on the Mac.",
         "AMBIGUOUS" => "More than one window matched. Leave one eligible window open.",
         "CONTROL" => "The receiver could not identify one eligible control.",
         "CHANGED" => "The target changed or the operating system refused the action.",

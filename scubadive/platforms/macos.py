@@ -160,7 +160,9 @@ class MacOSPlatform:
         quartz = self._bindings
 
         if post and not quartz.CGPreflightPostEventAccess():
-            raise PermissionError("macOS denied Accessibility access for input")
+            raise PermissionError(
+                "macOS denied mouse and keyboard access; run scubadive doctor"
+            )
         return quartz
 
     def displays(self) -> list[DisplayInfo]:

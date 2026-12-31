@@ -7,6 +7,9 @@
 - Invalid model lists, missing model IDs and out-of-range ports now give
   a short error instead of a traceback.
 - `--port 0` picks a free port and prints the address to use.
+- On macOS 27, `scubadive doctor` and the README name the Settings list that
+  allows mouse and keyboard input. Apple renamed Accessibility in 27.0 and
+  again in 27.3.
 
 ## 0.2.0
 
