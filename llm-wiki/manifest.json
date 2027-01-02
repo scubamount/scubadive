@@ -44,11 +44,11 @@
       "sha256": "d21c52e1c10ef6586fac0f177c3f80eb9e4ed32c2ffb0159cdca620a6728277f"
     },
     {
-      "bytes": 4877,
+      "bytes": 4902,
       "curated": true,
       "description": "What each platform needs, and what has been tested on it.",
       "path": "platforms.md",
-      "sha256": "19006fc19f226bb69980821ea50a5bb57332fd43a63d11e48a30cd3c6932e612"
+      "sha256": "f832cb0f1a0b2ad4c842322521af884ebc0a0e848b7711c647e854f54211a338"
     },
     {
       "bytes": 7683,

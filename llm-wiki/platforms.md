@@ -20,9 +20,9 @@ The [CI definition](../.github/workflows/ci.yml) lists the checks. For the resul
 [run for the revision](https://github.com/scubamount/scubadive/actions/workflows/ci.yml)
 before relying on a row. Only the Linux X11 fixture is designed to operate a
 real test window. Native macOS, Windows, WSL and Wayland remain unverified.
-A skipped or unavailable job gives no evidence. Require a passing matrix on
-the exact commit before tagging a preview. Never run untrusted PR code on a
-personal desktop to fill a missing row.
+GitHub runs the Python matrix on Linux and Windows. Before tagging a preview,
+the matrix and `tools/check-mac.sh` on a Mac must both pass on the exact
+commit to tag. Never run untrusted PR code on a personal desktop.
 
 ## Choosing an adapter
 
