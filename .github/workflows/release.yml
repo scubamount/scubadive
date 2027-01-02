@@ -1,6 +1,7 @@
 name: Release
 
-# Build once, test the built files on every OS, then publish.
+# Before pushing a v* tag, tools/check-mac.sh must pass on the commit to tag.
+# GitHub builds once, tests those files on Linux and Windows, then publishes.
 #   - Pull requests and pushes to main: build and test only (a dry run).
 #   - A v* tag (for example v0.2.0): also create the GitHub Release with the
 #     wheel, source archive, single-file .pyz, SHA256SUMS and build provenance.
@@ -71,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
         python-version: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

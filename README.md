@@ -29,7 +29,7 @@ The CLI links to the signed helper inside the app. Neither needs Python.
 Installation refuses to replace an existing app or command.
 
 - `make build` is the same as `make`. `make cli` builds only `blood/build/link`.
-- `make check-blood` checks the native build, policy tests and packaged command offline. `make check-plan` exercises just the portable planner and Windows inspector.
+- `make check-blood` checks the native Mac build, policy tests and packaged command offline. GitHub runs `make check-plan` on Linux for the portable planner and Windows inspector, plus routing, pairing, preview and relay tests.
 - `make package` creates `blood/build/Scubadive-Link-macos-arm64.zip` with the app and command. The app is ad hoc signed, not notarized.
 - `make windows` stages the [Windows x64 build](blood/windows/README.md#build-the-windows-pair). Finish it on Windows with VS 2022 and the Windows SDK.
 
@@ -245,6 +245,12 @@ python3 tools/build_wiki.py --check
 python3 tools/build_site.py --check
 ```
 
+GitHub runs the Python checks on Linux and Windows with Python 3.11 and 3.12.
+Before merging, run `tools/check-mac.sh --report` on a Mac with `uv` and the
+[Link build tools](blood/README.md). It tests the last commit in clean copies,
+including `make check-blood`, and posts the result to GitHub. Omit `--report`
+to keep the result local.
+
 After changing the source or guides, run both generators without `--check`,
 wiki first. The [wiki index](llm-wiki/index.md) links to the generated CLI,
 configuration, error, event, schema and test references.
@@ -258,10 +264,13 @@ files are for the original walkthrough export, not the current Pages site.
 
 1. Set the same version in `pyproject.toml` and `scubadive/__init__.py`, and
    add a `## VERSION` section to [CHANGELOG.md](CHANGELOG.md).
-2. Push a tag: `git tag vVERSION && git push origin vVERSION`.
+2. Run `tools/check-mac.sh` on a Mac. It must pass on the exact commit you
+   will tag. It builds the release files once and tests them with Python 3.11,
+   3.12 and 3.13.
+3. Push a tag: `git tag vVERSION && git push origin vVERSION`.
 
 The Release workflow builds the wheel, source archive and `.pyz` once, tests
-those exact files on macOS, Windows and Linux with Python 3.11 to 3.13, then
+those exact files on Linux and Windows with Python 3.11 to 3.13, then
 creates the GitHub Release with `SHA256SUMS` and build provenance. Verify a
 download with `gh attestation verify FILE --repo scubamount/scubadive`. PyPI
 publishing runs only when the repository variable `PUBLISH_PYPI` is `true` and
