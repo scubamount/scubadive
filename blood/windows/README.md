@@ -6,7 +6,7 @@ This receiver handles one task from a local relay. It can open or focus Calculat
 
 ## Try a plan without touching the desktop
 
-Run these commands in `blood/windows` with Blood 0.0.28 and Clang 16 or later. This folder is a separate workspace. `--inspect` checks one complete plan on stdin, not an exchange with a running PC. It cannot show a prompt or dispatch an action.
+Run these commands in `blood/windows` with Blood 0.0.30 and Clang 18 or later (Apple Clang 17 or later). This folder is a separate workspace. `--inspect` checks one complete plan on stdin, not an exchange with a running PC. It cannot show a prompt or dispatch an action.
 
 ```sh
 mkdir -p build
@@ -30,7 +30,7 @@ Apple Clang warned about adding an MSVC version to the target triple for each sh
 
 ## Build the Windows pair
 
-Start on a Mac with Blood 0.0.28 and Clang 16 or later. From the repository root:
+Start on a Mac with Blood 0.0.30 and Clang 18 or later (Apple Clang 17 or later). From the repository root:
 
 ```sh
 make windows

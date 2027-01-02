@@ -2,7 +2,7 @@
 
 ## Build both executables
 
-On a Mac with Blood 0.0.28 and Clang 16 or later, start at the repository root:
+On a Mac with Blood 0.0.30 and Clang 18 or later (Apple Clang 17 or later), start at the repository root:
 
 ```sh
 cd blood

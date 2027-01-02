@@ -25,7 +25,7 @@ The receiver adds the wire prefix. `INVALID` means an unsupported request or sou
 
 Link compares canonical bundle and executable paths, file identities, the running process and the console user again after approval. Scroll also compares the window number, bounds, Accessibility window and content objects, and a bounded sample of control labels and positions. The sample stays local, skips text field contents and is not a complete document comparison. An app can change content in place. The checks and OS dispatch are not atomic. The platform cannot revoke an event already posted or restrict what an SSH account can do outside Link.
 
-From the `blood` workspace on Apple silicon with Blood 0.0.28:
+From the `blood` workspace on Apple silicon with Blood 0.0.30:
 
 ```sh
 blood check mac/src/*.blood

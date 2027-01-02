@@ -6,7 +6,7 @@ Request a named action on a second computer. The sender is a native Mac app or c
 
 ## Build on Apple silicon
 
-From the **repository root** on macOS 15 or newer, use [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28), Clang 16 or newer and the Xcode command line tools (Make, SDK, `codesign` and `ditto`). Make runs `blood pkg fetch` for the locked UI dependencies before invoking the compiler. The first build needs network access unless those packages are already cached. Neither Link nor its installer runs Python.
+From the **repository root** on macOS 15 or newer, use [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30), Clang 18 or newer (Apple Clang 17 or newer) and the Xcode command line tools (Make, SDK, `codesign` and `ditto`). Make runs `blood pkg fetch` for the locked UI dependencies before invoking the compiler. The first build needs network access unless those packages are already cached. Neither Link nor its installer runs Python.
 
 ```sh
 blood --version
